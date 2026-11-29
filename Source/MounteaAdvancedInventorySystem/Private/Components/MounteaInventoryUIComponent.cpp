@@ -245,7 +245,7 @@ void UMounteaInventoryUIComponent::RemoveInventoryWidget_Implementation()
 	}	
 	else
 	{
-		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::General::Remove, InventoryWidget);
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::Inventory::Close, InventoryWidget);
 		InventoryWidget = nullptr;
 	}
 
