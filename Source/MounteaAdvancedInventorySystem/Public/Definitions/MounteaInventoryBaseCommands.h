@@ -93,10 +93,14 @@ namespace InventoryUICommands
 	{
 		inline const FString Add(TEXT("AddModalWindow"));
 		inline const FString Remove(TEXT("RemoveModalWindow"));
+		inline const FString AddChild(TEXT("AddChildModalWindow"));
+		inline const FString RemoveChild(TEXT("RemoveChildModalWindow"));
 
 		inline const TSet<FString> All = {
 			Add,
-			Remove
+			Remove,
+			AddChild,
+			RemoveChild
 		};
 	}
 
