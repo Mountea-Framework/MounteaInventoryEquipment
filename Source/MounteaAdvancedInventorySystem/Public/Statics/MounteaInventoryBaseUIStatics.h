@@ -29,6 +29,8 @@ class UMounteaAdvancedInventorySharedHUDSubsystem;
 class UUserWidget;
 class UWidget;
 
+struct FInventoryNotificationData;
+
 /**
  * 
  */
