@@ -20,6 +20,7 @@ struct FGameplayTag;
 struct FInventoryNotificationData;
 
 class UWidget;
+class UMounteaInventoryScriptableAction;
 
 UINTERFACE(MinimalAPI, BlueprintType, Blueprintable)
 class UMounteaAdvancedInventorySharedHUDInterface : public UInterface
@@ -73,6 +74,42 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory")
 	void ExecuteWidgetCommand(const FString& Command, UObject* OptionalPayload);
 	virtual void ExecuteWidgetCommand_Implementation(const FString& Command, UObject* OptionalPayload) = 0;
+	
+	// --- Header
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header")
+	UWidget* GetWrapperHeaderWidget() const;
+	virtual UWidget* GetWrapperHeaderWidget_Implementation() const = 0;
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header")
+	void SetWrapperHeaderWidget(UWidget* WrapperHeaderWidget);
+	virtual void SetWrapperHeaderWidget_Implementation(UWidget* WrapperHeaderWidget) = 0;
+	
+	// --- Footer
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	UWidget* GetWrapperFooterWidget() const;
+	virtual UWidget* GetWrapperFooterWidget_Implementation() const = 0;
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	void SetWrapperFooterWidget(UWidget* WrapperFooterWidget);
+	virtual void SetWrapperFooterWidget_Implementation(UWidget* WrapperFooterWidget) = 0;
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	TArray<UMounteaInventoryScriptableAction*> GetFooterActions() const;
+	virtual TArray<UMounteaInventoryScriptableAction*> GetFooterActions_Implementation() const = 0;
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	void SetFooterActions(TArray<UMounteaInventoryScriptableAction*> NewFooterActions);
+	virtual void SetFooterActions_Implementation(TArray<UMounteaInventoryScriptableAction*> NewFooterActions) = 0;
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	void AddFooterAction(UMounteaInventoryScriptableAction* NewAction);
+	virtual void AddFooterAction_Implementation(UMounteaInventoryScriptableAction* NewAction) = 0;
+	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	void RemoveFooterAction(UMounteaInventoryScriptableAction* ActionToRemove);
+	virtual void RemoveFooterAction_Implementation(UMounteaInventoryScriptableAction* ActionToRemove) = 0;
 	
 	// --- Notification
 
