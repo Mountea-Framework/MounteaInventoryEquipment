@@ -12,6 +12,9 @@
 
 #include "Statics/MounteaInventoryStatics.h"
 
+#include "Algo/Copy.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/ActorComponent.h"
 #include "Decorations/MounteaCallbackInventoryItemAction.h"
 #include "Decorations/MounteaInventoryItemAction.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
@@ -19,6 +22,9 @@
 #include "Definitions/MounteaInventoryBaseUIEnums.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Definitions/MounteaEquipmentBaseDataTypes.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Settings/MounteaAdvancedInventorySettingsConfig.h"
@@ -183,16 +189,77 @@ UMounteaAdvancedInventorySettings* UMounteaInventoryStatics::GetInventorySetting
 UMounteaAdvancedInventorySettingsConfig* UMounteaInventoryStatics::GetInventorySettingsConfig()
 {
 	const auto settings = GetDefault<UMounteaAdvancedInventorySettings>();
-	if (!settings) return nullptr;
+	if (!settings) 
+		return nullptr;
 	return settings->AdvancedInventorySettingsConfig.LoadSynchronous();
 }
 
 UPrimaryDataAsset* UMounteaInventoryStatics::GetTemplateConfig(const FString& Key)
 {
 	const auto config = GetInventorySettingsConfig();
-	if (!config) return nullptr;
+	if (!config) 
+		return nullptr;
 	const auto templateConfig = config->TemplatesConfig.Find(Key);
 	return templateConfig ? templateConfig->LoadSynchronous() : nullptr;
+}
+
+static TArray<UObject*, TInlineAllocator<3>> GetRelatedInventoryTargets(UObject* Target)
+{
+	if (const UUserWidget* widget = Cast<UUserWidget>(Target))
+		return {widget->GetOwningPlayerPawn(), widget->GetOwningPlayer(), widget->GetOwningPlayerState()};
+
+	if (const UActorComponent* component = Cast<UActorComponent>(Target))
+		return {component->GetOwner()};
+
+	if (const APlayerController* controller = Cast<APlayerController>(Target))
+		return {controller->GetPawn(), controller->GetPlayerState<APlayerState>(), controller->GetOwner()};
+
+	if (const APawn* pawn = Cast<APawn>(Target))
+		return {pawn->GetController(), pawn->GetPlayerState(), pawn->GetOwner()};
+
+	if (const APlayerState* playerState = Cast<APlayerState>(Target))
+		return {playerState->GetPlayerController(), playerState->GetPawn(), playerState->GetOwner()};
+
+	if (const AActor* actor = Cast<AActor>(Target))
+		return {actor->GetOwner()};
+
+	return {};
+}
+
+TScriptInterface<IMounteaAdvancedInventoryInterface> UMounteaInventoryStatics::GetInventoryInterface(UObject* Target)
+{
+	if (!IsValid(Target))
+		return nullptr;
+
+	constexpr int32 maxSearchLevels = 8;
+	TArray<UObject*, TInlineAllocator<8>> currentLevel = {Target};
+	TArray<UObject*, TInlineAllocator<8>> visited;
+
+	for (int32 depth = 0; depth < maxSearchLevels && !currentLevel.IsEmpty(); ++depth)
+	{
+		visited.Append(currentLevel);
+		TArray<UObject*, TInlineAllocator<8>> nextLevel;
+		const auto isNewTarget = [&visited, &nextLevel](UObject* Object)
+		{
+			return IsValid(Object) && !visited.Contains(Object) && !nextLevel.Contains(Object);
+		};
+
+		for (UObject* candidate : currentLevel)
+		{
+			bool found = false;
+			const auto inventory = UMounteaInventorySystemStatics::GetSingleInterfaceByClass(
+				candidate, UMounteaAdvancedInventoryInterface::StaticClass(), found);
+
+			if (found && IsValid(inventory.GetObject()))
+				return inventory.GetObject();
+
+			Algo::CopyIf(GetRelatedInventoryTargets(candidate), nextLevel, isNewTarget);
+		}
+
+		currentLevel = MoveTemp(nextLevel);
+	}
+
+	return nullptr;
 }
 
 FMounteaInventoryItem UMounteaInventoryStatics::NewInventoryItem(const FGuid& ItemGuid)
@@ -333,11 +400,14 @@ FString UMounteaInventoryStatics::GetInventoryCategoryKey(const FMounteaInventor
 
 FInventoryRarity UMounteaInventoryStatics::GetInventoryRarity(const FMounteaInventoryItem& Item)
 {
-	if (!Item.Template) return FInventoryRarity();
+	if (!Item.Template) 
+		return FInventoryRarity();
 	const auto settings = GetDefault<UMounteaAdvancedInventorySettings>();
-	if (!settings) return FInventoryRarity();
+	if (!settings) 
+		return FInventoryRarity();
 	const auto advancedInventorySettingsConfig = settings->AdvancedInventorySettingsConfig.LoadSynchronous();
-	if (!advancedInventorySettingsConfig) return FInventoryRarity();
+	if (!advancedInventorySettingsConfig) 
+		return FInventoryRarity();
 	const auto rarityKey = Item.Template->ItemRarity;
 	return advancedInventorySettingsConfig->AllowedRarities.Contains(rarityKey) ? advancedInventorySettingsConfig->AllowedRarities.FindChecked(rarityKey) : FInventoryRarity();
 }

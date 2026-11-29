@@ -233,7 +233,21 @@ public:
 #pragma endregion
 	
 #pragma region Inventory
-	//--- Inventory
+
+	/**
+	 * Finds the nearest inventory on the target, an actor component, or a related owner.
+	 * Widgets start with their owning pawn, controller and player state. Actors follow ownership
+	 * and possession links, including a controller's pawn. Each object is checked once across up to eight levels.
+	 *
+	 * @param Target The object to query for the advanced inventory interface.
+	 *
+	 * @return The resolved inventory interface, or an empty interface if no inventory is available.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Inventory|Helpers",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Get Inventory Interface")
+	static TScriptInterface<IMounteaAdvancedInventoryInterface> GetInventoryInterface(UObject* Target);
 	
 	/**
 	 * Creates a new inventory item associated with the given unique identifier.
