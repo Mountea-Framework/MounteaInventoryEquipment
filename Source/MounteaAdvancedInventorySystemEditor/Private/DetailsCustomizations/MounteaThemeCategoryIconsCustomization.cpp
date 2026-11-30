@@ -271,7 +271,7 @@ void FMounteaThemeCategoryIconsCustomization::CustomizeDetails(IDetailLayoutBuil
 		});
 
 	const auto categories = GetDefault<UMounteaAdvancedInventorySettings>()->GetAllowedCategories();
-	auto& category = DetailBuilder.EditCategory(TEXT("Theme|Category Icons"));
+	auto& category = DetailBuilder.EditCategory(TEXT("Category Icons"));
 
 	category.InitiallyCollapsed(false);
 
