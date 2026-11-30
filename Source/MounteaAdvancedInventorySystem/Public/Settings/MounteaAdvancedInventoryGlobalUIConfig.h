@@ -77,6 +77,24 @@ public:
 		meta=(ForceShowPluginContent),
 		meta=(ForceShowEngineContent))
 	TSoftClassPtr<UUserWidget> UserInterfaceWrapperClass;
+
+	// ---- Item Actions
+
+	/** Widget class used to display a shared list of item actions, such as actions in the wrapper footer. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Action",
+		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryItemActionsContainerWidgetInterface"),
+		meta=(NoResetToDefault),
+		meta=(ForceShowPluginContent),
+		meta=(ForceShowEngineContent))
+	TSoftClassPtr<UUserWidget> ItemActionsContainerWidgetClass;
+
+	/** Widget class used to display one item action in a shared action list. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Action",
+		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryItemActionWidgetInterface"),
+		meta=(NoResetToDefault),
+		meta=(ForceShowPluginContent),
+		meta=(ForceShowEngineContent))
+	TSoftClassPtr<UUserWidget> ItemActionWidgetClass;
 	
 	// ---- Notifications
 
