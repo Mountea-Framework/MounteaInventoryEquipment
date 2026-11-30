@@ -34,15 +34,18 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaInventoryNotificationWidgetInte
 
 public:
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification",
+		DisplayName="Create Notification")
 	void CreateNotification(const FInventoryNotificationData& NotificationData, const TScriptInterface<IMounteaInventoryNotificationContainerWidgetInterface>& Container);
 	virtual void CreateNotification_Implementation(const FInventoryNotificationData& NotificationData, const TScriptInterface<IMounteaInventoryNotificationContainerWidgetInterface>& Container) = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification",
+		DisplayName="Expire Notification")
 	void ExpireNotification();
 	virtual void ExpireNotification_Implementation() = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification",
+		DisplayName="Delete Notification")
 	void DeleteNotification();
 	virtual void DeleteNotification_Implementation() = 0;
 };

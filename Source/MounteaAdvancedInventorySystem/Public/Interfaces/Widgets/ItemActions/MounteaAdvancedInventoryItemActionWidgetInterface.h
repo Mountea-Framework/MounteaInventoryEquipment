@@ -48,7 +48,8 @@ public:
 	 * 
 	 * @param Payload Contextual payload holding information about the Item Action Widget context.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
+		DisplayName="Initialize Inventory Action")
 	void InitializeInventoryAction(const UMounteaJsonObject* Payload);
 	virtual void InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload) = 0;
 
@@ -57,7 +58,8 @@ public:
 	 * 
 	 * @return The item action data associated with this widget.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
+		DisplayName="Is Action Enabled")
 	bool IsActionEnabled() const;
 	virtual bool IsActionEnabled_Implementation() const = 0;
 
@@ -66,7 +68,8 @@ public:
 	 * 
 	 * @return True if the action is valid, false otherwise.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
+		DisplayName="Is Action Valid")
 	bool IsActionValid() const;
 	virtual bool IsActionValid_Implementation() const = 0;
 
@@ -76,7 +79,8 @@ public:
 	 * This function is typically called when the user clicks or interacts with the item action button.
 	 * It should handle the logic for performing the action, such as using, equipping, or dropping the item.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
+		DisplayName="Execute Item Action")
 	void ExecuteItemAction();
 	virtual void ExecuteItemAction_Implementation() = 0;
 
@@ -85,7 +89,8 @@ public:
 	 * 
 	 * @return The soft class reference to the item action.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
+		DisplayName="Get Item Action")
 	TSoftClassPtr<UMounteaSelectableInventoryItemAction> GetItemAction() const;
 	virtual TSoftClassPtr<UMounteaSelectableInventoryItemAction> GetItemAction_Implementation() const = 0;
 };

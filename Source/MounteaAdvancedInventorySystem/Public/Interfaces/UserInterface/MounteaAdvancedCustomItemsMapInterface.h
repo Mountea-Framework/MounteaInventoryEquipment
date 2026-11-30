@@ -46,7 +46,8 @@ public:
 	 *
 	 * @return Custom items map if any entries are present.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map",
+		DisplayName="Get Custom Items Map")
 	TMap<FGameplayTag,FInventoryUICustomData> GetCustomItemsMap() const;
 	virtual TMap<FGameplayTag,FInventoryUICustomData> GetCustomItemsMap_Implementation() const = 0;
 
@@ -56,7 +57,8 @@ public:
 	 * @param ItemTag   Gameplay tag representing the custom item key.
 	 * @param ItemId    Guid value associated with the item.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map",
+		DisplayName="Add Custom Item To Map")
 	void AddCustomItemToMap(const FGameplayTag& ItemTag, const FGuid& ItemId);
 	virtual void AddCustomItemToMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) = 0;
 
@@ -66,14 +68,16 @@ public:
 	 *
 	 * @param OtherItems   Map of custom items to merge in.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map",
+		DisplayName="Append Custom Items Map")
 	void AppendCustomItemsMap(const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems);
 	virtual void AppendCustomItemsMap_Implementation(const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems) = 0;
 
 	/**
 	 * Clears all entries from the custom items map.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map",
+		DisplayName="Clear Custom Items Map")
 	void ClearCustomItemsMap();
 	virtual void ClearCustomItemsMap_Implementation() = 0;
 
@@ -85,7 +89,8 @@ public:
 	 *
 	 * @return True if an entry was removed, false otherwise.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map",
+		DisplayName="Remove Custom Item From Map")
 	bool RemoveCustomItemFromMap(const FGameplayTag& ItemTag, const FGuid& ItemId);
 	virtual bool RemoveCustomItemFromMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) = 0;
 
@@ -98,7 +103,8 @@ public:
 	 * @param ItemId Item guid to search for
 	 * @return True if item is stored in such container, false otherwise
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Custom Items Map",
+		DisplayName="Is Item Stored In Custom Map")
 	bool IsItemStoredInCustomMap(const FGameplayTag& ItemTag, const FGuid& ItemId);
 	virtual bool IsItemStoredInCustomMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) = 0;
 };

@@ -42,7 +42,8 @@ public:
 	 *
 	 * @return True if the wrapper widget was created successfully, otherwise false.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager",
+		DisplayName="Create Wrapper Widget")
 	bool CreateWrapperWidget();
 	virtual bool CreateWrapperWidget_Implementation() = 0;
 
@@ -51,14 +52,16 @@ public:
 	 *
 	 * @return Wrapper widget if available, otherwise nullptr.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager",
+		DisplayName="Get Wrapper Widget")
 	UUserWidget* GetWrapperWidget() const;
 	virtual UUserWidget* GetWrapperWidget_Implementation() const = 0;
 
 	/**
 	 * Removes and cleans up the main wrapper widget.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager",
+		DisplayName="Remove Wrapper Widget")
 	void RemoveWrapperWidget();
 	virtual void RemoveWrapperWidget_Implementation() = 0;
 	
@@ -71,27 +74,32 @@ public:
 	 * @param Command Command to Process
 	 * @param OptionalPayload Optional Payload to pass with the command
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory",
+		DisplayName="Execute Widget Command")
 	void ExecuteWidgetCommand(const FString& Command, UObject* OptionalPayload);
 	virtual void ExecuteWidgetCommand_Implementation(const FString& Command, UObject* OptionalPayload) = 0;
 	
 	// --- Header
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header",
+		DisplayName="Get Wrapper Header Widget")
 	UWidget* GetWrapperHeaderWidget() const;
 	virtual UWidget* GetWrapperHeaderWidget_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header",
+		DisplayName="Set Wrapper Header Widget")
 	void SetWrapperHeaderWidget(UWidget* WrapperHeaderWidget);
 	virtual void SetWrapperHeaderWidget_Implementation(UWidget* WrapperHeaderWidget) = 0;
 	
 	// --- Footer
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer",
+		DisplayName="Get Wrapper Footer Widget")
 	UWidget* GetWrapperFooterWidget() const;
 	virtual UWidget* GetWrapperFooterWidget_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer",
+		DisplayName="Set Wrapper Footer Widget")
 	void SetWrapperFooterWidget(UWidget* WrapperFooterWidget);
 	virtual void SetWrapperFooterWidget_Implementation(UWidget* WrapperFooterWidget) = 0;
 	
@@ -101,7 +109,8 @@ public:
 	 * Retrieves the notification container widget.
 	 * @return A pointer to the notification container widget.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications",
+		DisplayName="Get Notification Container")
 	UWidget* GetNotificationContainer() const;
 	virtual UWidget* GetNotificationContainer_Implementation() const = 0;
 
@@ -109,7 +118,8 @@ public:
 	 * Sets the notification container widget.
 	 * @param NewNotificationContainer - The new notification container widget.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications",
+		DisplayName="Set Notification Container")
 	void SetNotificationContainer(UWidget* NewNotificationContainer);
 	virtual void SetNotificationContainer_Implementation(UWidget* NewNotificationContainer) = 0;
 
@@ -117,14 +127,16 @@ public:
 	 * Creates a new inventory notification.
 	 * @param NotificationData - The data defining the notification.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications",
+		DisplayName="Create Inventory Notification")
 	void CreateInventoryNotification(const FInventoryNotificationData& NotificationData);
 	virtual void CreateInventoryNotification_Implementation(const FInventoryNotificationData& NotificationData) = 0;
 
 	/**
 	 * Removes all active inventory notifications.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Notifications",
+		DisplayName="Remove Inventory Notifications")
 	void RemoveInventoryNotifications();
 	virtual void RemoveInventoryNotifications_Implementation() = 0;
 	

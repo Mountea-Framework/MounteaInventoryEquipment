@@ -41,7 +41,8 @@ public:
 	 * 
 	 * @param ActiveCategoryId 
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
+		DisplayName="Set Active Category ID")
 	void SetActiveCategoryId(const FString& ActiveCategoryId);
 	virtual void SetActiveCategoryId_Implementation(const FString& ActiveCategoryId) = 0;
 
@@ -49,7 +50,8 @@ public:
 	 * 
 	 * @return 
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
+		DisplayName="Get Active Category ID")
 	FString GetActiveCategoryId() const;
 	virtual FString GetActiveCategoryId_Implementation() const = 0;
 };

@@ -65,14 +65,16 @@ public:
 	 * @param Item     Inventory item to be represented by this widget.
 	 * @param Quantity Initial quantity of the item to display.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Initialize Item Widget")
 	void InitializeItemWidget(const FMounteaInventoryItem& Item, const int32 Quantity);
 	virtual void InitializeItemWidget_Implementation(const FMounteaInventoryItem& Item, const int32 Quantity) = 0;
 	
 	/**
 	 * Selects this inventory item in the UI.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Select Item")
 	void SelectItem();
 	virtual void SelectItem_Implementation() = 0;
 	
@@ -83,7 +85,8 @@ public:
 	 *
 	 * @return A copy of the item’s data structure describing quantity and contained item state.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Get Inventory Data")
 	FInventoryItemData GetInventoryData() const;
 	virtual FInventoryItemData GetInventoryData_Implementation() const = 0;
 
@@ -94,7 +97,8 @@ public:
 	 *
 	 * @param InventoryData Data describing the item and its quantity.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Set Inventory Data")
 	void SetInventoryData(const FInventoryItemData& InventoryData);
 	virtual void SetInventoryData_Implementation(const FInventoryItemData& InventoryData) = 0;
 
@@ -103,7 +107,8 @@ public:
 	 *
 	 * @return GUID identifying the item, or invalid GUID if no valid item exists.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Get Inventory Item ID")
 	FGuid GetInventoryItemId() const;
 	virtual FGuid GetInventoryItemId_Implementation() const = 0;
 
@@ -116,7 +121,8 @@ public:
 	 *
 	 * @param Quantity The current quantity to visually reflect.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Refresh Item Widget")
 	void RefreshItemWidget(const int32 Quantity);
 	virtual void RefreshItemWidget_Implementation(const int32 Quantity) = 0;
 
@@ -125,7 +131,8 @@ public:
 	 *
 	 * @return Widget representing the slot that contains this item instance.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Get Parent Slot")
 	UUserWidget* GetParentSlot() const;
 	virtual UUserWidget* GetParentSlot_Implementation() const = 0;
 	
@@ -136,7 +143,8 @@ public:
 	 *
 	 * @param ParentSlot Widget representing the inventory slot owning this item.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Set Parent Slot")
 	void SetParentSlot(UUserWidget* ParentSlot);
 	virtual void SetParentSlot_Implementation(UUserWidget* ParentSlot) = 0;
 
@@ -150,7 +158,8 @@ public:
 	 *
 	 * @param bIsSelected Whether the widget should be rendered as highlighted.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Highlight Item")
 	void HighlightItem(const bool bIsSelected = false);
 	virtual void HighlightItem_Implementation(const bool bIsSelected = false) = 0;
 
@@ -162,7 +171,8 @@ public:
 	 * @param Registrar Object implementing IMounteaItemWidgetEventRegistrarInterface.
 	 * @see IMounteaItemWidgetEventRegistrarInterface
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Set Item Widget Event Registrar")
 	void SetItemWidgetEventRegistrar(UObject* Registrar);
 	virtual void SetItemWidgetEventRegistrar_Implementation(UObject* Registrar) = 0;
 
@@ -171,7 +181,8 @@ public:
 	 * @return Object implementing IMounteaItemWidgetEventRegistrarInterface, or nullptr if unset.
 	 * @see IMounteaItemWidgetEventRegistrarInterface
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
+		DisplayName="Get Item Widget Event Registrar")
 	UObject* GetItemWidgetEventRegistrar() const;
 	virtual UObject* GetItemWidgetEventRegistrar_Implementation() const = 0;
 };

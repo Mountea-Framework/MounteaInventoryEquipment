@@ -37,11 +37,13 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryModalContentWi
 
 public:
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal|Content")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal|Content",
+		DisplayName="Construct Modal Content")
 	void ConstructModalContent(UMounteaJsonObject* InPayload);
 	virtual void ConstructModalContent_Implementation(UMounteaJsonObject* InPayload) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal",
+		DisplayName="Start Expiration")
 	void StartExpiration(const float WidgetLifetime);
 	virtual void StartExpiration_Implementation(const float WidgetLifetime) = 0;
 

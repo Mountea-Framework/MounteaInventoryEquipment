@@ -36,15 +36,18 @@ public:
 	 *
 	 * @param SlotId Inventory Slot this Tooltip shows information for..
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip",
+		DisplayName="Set Tooltip Item")
 	void SetTooltipItem(const FInventorySlot& SlotId);
 	virtual void SetTooltipItem_Implementation(const FInventorySlot& SlotId) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip",
+		DisplayName="Set Tooltip Header")
 	void SetTooltipHeader(const FText& HeaderText);
 	virtual void SetTooltipHeader_Implementation(const FText& HeaderText) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip",
+		DisplayName="Set Tooltip Body")
 	void SetTooltipBody(const FText& BodyText);
 	virtual void SetTooltipBody_Implementation(const FText& BodyText) = 0;
 };

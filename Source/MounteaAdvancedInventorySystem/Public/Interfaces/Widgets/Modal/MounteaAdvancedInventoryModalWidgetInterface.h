@@ -37,15 +37,18 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryModalWidgetInt
 
 public:
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal",
+		DisplayName="Add Modal Content To Modal Window")
 	void AddModalContentToModalWindow(UUserWidget* ModalContentWidget, UMounteaJsonObject* Payload);
 	virtual void AddModalContentToModalWindow_Implementation(UUserWidget* ModalContentWidget, UMounteaJsonObject* Payload) = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal",
+		DisplayName="Modal Content Confirmed")
 	void ModalContentConfirmed(UObject* Payload);
 	virtual void ModalContentConfirmed_Implementation(UObject* Payload) = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal",
+		DisplayName="Modal Content Cancelled")
 	void ModalContentCancelled();
 	virtual void ModalContentCancelled_Implementation() = 0;
 	

@@ -49,7 +49,8 @@ public:
 	 * @param Binding The delegate to invoke once the widget fires its event.
 	 * @return True if the binding was registered, false otherwise (invalid widget/unbound delegate).
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Item",
+		DisplayName="Bind Item Widget Selected")
 	bool BindItemWidgetSelected(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding);
 	virtual bool BindItemWidgetSelected_Implementation(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding) = 0;
 
@@ -60,7 +61,8 @@ public:
 	 * @param Binding The delegate to remove.
 	 * @return True if a binding was removed, false otherwise.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Item",
+		DisplayName="Unbind Item Widget Selected")
 	bool UnbindItemWidgetSelected(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding);
 	virtual bool UnbindItemWidgetSelected_Implementation(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding) = 0;
 
@@ -71,7 +73,8 @@ public:
 	 * @param ItemId The item identifier carried by the event.
 	 * @return True if the event was delivered to at least one listener, false otherwise.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Item",
+		DisplayName="Trigger Item Widget Selected")
 	bool TriggerItemWidgetSelected(UObject* ItemWidget, const FGuid& ItemId);
 	virtual bool TriggerItemWidgetSelected_Implementation(UObject* ItemWidget, const FGuid& ItemId) = 0;
 };

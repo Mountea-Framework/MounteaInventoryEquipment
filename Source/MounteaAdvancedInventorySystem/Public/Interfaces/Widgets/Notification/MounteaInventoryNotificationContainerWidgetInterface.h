@@ -35,19 +35,23 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaInventoryNotificationContainerW
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification",
+		DisplayName="Add Notification")
 	void AddNotification(UUserWidget* NewNotification);
 	virtual void AddNotification_Implementation(UUserWidget* NewNotification) = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification",
+		DisplayName="Remove Notification")
 	void RemoveNotification(UUserWidget* Notification);
 	virtual void RemoveNotification_Implementation(UUserWidget* Notification) = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification",
+		DisplayName="Clear Notifications")
 	void ClearNotifications();
 	virtual void ClearNotifications_Implementation() = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Notification",
+		DisplayName="Set Notifications Container Visibility")
 	void SetNotificationsContainerVisibility(const bool bShowContainer);
 	virtual void SetNotificationsContainerVisibility_Implementation(const bool bShowContainer) = 0;
 };
