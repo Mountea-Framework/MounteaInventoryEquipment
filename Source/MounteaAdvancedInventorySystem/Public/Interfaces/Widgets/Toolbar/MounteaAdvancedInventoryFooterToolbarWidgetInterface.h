@@ -74,7 +74,8 @@ public:
 	 *
 	 * @param ActionToRemove Action to remove from the footer toolbar.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
+		DisplayName="Remove Footer Action")
 	void RemoveFooterAction(UMounteaInventoryScriptableAction* ActionToRemove);
 	virtual void RemoveFooterAction_Implementation(UMounteaInventoryScriptableAction* ActionToRemove) = 0;
 
