@@ -15,7 +15,9 @@
 #include "ContentBrowserModule.h"
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "FileHelpers.h"
+#include "HAL/IConsoleManager.h"
 #include "IContentBrowserSingleton.h"
+#include "Modules/ModuleManager.h"
 
 #include "AssetActions/MounteaAdvancedEquipmentComponent_AssetAction.h"
 #include "AssetActions/MounteaAdvancedEquipmentSettingsConfig_AssetAction.h"
@@ -89,6 +91,11 @@ TSharedPtr<SMounteaInventoryTemplateEditor> CurrentEditor;
 
 void FMounteaAdvancedInventorySystemEditor::StartupModule()
 {
+	FModuleManager::Get().LoadModuleChecked(TEXT("UMGEditor"));
+
+	if (IConsoleVariable* exposeUIComponents = IConsoleManager::Get().FindConsoleVariable(TEXT("Widget.ExposeUIComponents")))
+		exposeUIComponents->Set(true, ECVF_SetByPluginLowPriority);
+
 	// Load WebBrowser module - SWebBrowserView only creates a browser if the module is already loaded
 	// (normally done by the WebBrowserWidget plugin, which we do not want to require)
 	{
