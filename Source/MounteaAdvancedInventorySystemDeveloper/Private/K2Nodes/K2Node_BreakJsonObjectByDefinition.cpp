@@ -402,6 +402,14 @@ FText UK2Node_BreakJsonObjectByDefinition::GetNodeTitle(ENodeTitleType::Type Tit
 	return functionName;
 }
 
+void UK2Node_BreakJsonObjectByDefinition::GetPinHoverText(const UEdGraphPin& Pin, FString& HoverTextOut) const
+{
+	Super::GetPinHoverText(Pin, HoverTextOut);
+
+	if (IsGeneratedFieldPin(&Pin))
+		HoverTextOut += FString::Printf(TEXT("\nType: %s"), *UEdGraphSchema_K2::TypeToText(Pin.PinType).ToString());
+}
+
 FText UK2Node_BreakJsonObjectByDefinition::GetTooltipText() const
 {
 	return LOCTEXT("BreakJsonObjectByDefinition_Tooltip",

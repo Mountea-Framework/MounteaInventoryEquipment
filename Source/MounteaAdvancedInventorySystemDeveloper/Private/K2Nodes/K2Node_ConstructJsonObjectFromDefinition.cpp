@@ -547,6 +547,14 @@ FText UK2Node_ConstructJsonObjectFromDefinition::GetNodeTitle(ENodeTitleType::Ty
 	return functionName;
 }
 
+void UK2Node_ConstructJsonObjectFromDefinition::GetPinHoverText(const UEdGraphPin& Pin, FString& HoverTextOut) const
+{
+	Super::GetPinHoverText(Pin, HoverTextOut);
+
+	if (IsGeneratedFieldPin(&Pin))
+		HoverTextOut += FString::Printf(TEXT("\nType: %s"), *UEdGraphSchema_K2::TypeToText(Pin.PinType).ToString());
+}
+
 FText UK2Node_ConstructJsonObjectFromDefinition::GetTooltipText() const
 {
 	return LOCTEXT("ConstructJsonObjectFromDefinition_Tooltip",
