@@ -18,6 +18,7 @@
 #include "K2Node_CallFunction.h"
 #include "K2Node_IfThenElse.h"
 #include "KismetCompiler.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "K2Nodes/MounteaAdvancedInventoryK2NodeWidget.h"
@@ -193,7 +194,21 @@ void UK2Node_BreakJsonObjectByDefinition::ExpandNode(FKismetCompilerContext& Com
 
 		UEdGraphPin* getterValuePin = getterNode->FindPinChecked(TEXT("Value"));
 		getterValuePin->PinType = targetFieldPin->PinType;
-		CompilerContext.MovePinLinksToIntermediate(*targetFieldPin, *getterValuePin);
+
+		if (!field.bRequired && field.DefaultIntValue != 0 &&
+			field.FieldValueType.ContainerType == EPinContainerType::None &&
+			field.FieldValueType.PinCategory == UEdGraphSchema_K2::PC_Int)
+		{
+			UK2Node_CallFunction* selectNode = CompilerContext.SpawnIntermediateNode<UK2Node_CallFunction>(this, SourceGraph);
+			selectNode->SetFromFunction(UKismetMathLibrary::StaticClass()->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UKismetMathLibrary, SelectInt)));
+			selectNode->AllocateDefaultPins();
+			schema->TryCreateConnection(getterValuePin, selectNode->FindPinChecked(TEXT("A")));
+			schema->TryCreateConnection(getterNode->GetReturnValuePin(), selectNode->FindPinChecked(TEXT("bPickA")));
+			selectNode->FindPinChecked(TEXT("B"))->DefaultValue = FString::FromInt(field.DefaultIntValue);
+			CompilerContext.MovePinLinksToIntermediate(*targetFieldPin, *selectNode->GetReturnValuePin());
+		}
+		else
+			CompilerContext.MovePinLinksToIntermediate(*targetFieldPin, *getterValuePin);
 
 		if (field.bRequired)
 		{

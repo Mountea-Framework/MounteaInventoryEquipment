@@ -173,6 +173,9 @@ static void SetDefinitionFieldDefaultValue(UMounteaJsonObject* Target, const FMo
 	if (!UMounteaAdvancedInventoryJsonStatics::IsValidJsonObject(Target) || Field.FieldName.IsNone())
 		return;
 
+	if (!Field.bRequired && Field.bOmitIfUnset)
+		return;
+
 	const FEdGraphPinType pinType = Field.FieldValueType;
 	const FString fieldName = Field.FieldName.ToString();
 	const TSharedPtr<FJsonObject> jsonObject = Target->GetSharedJsonObject();
@@ -185,8 +188,13 @@ static void SetDefinitionFieldDefaultValue(UMounteaJsonObject* Target, const FMo
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int64 ||
+	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int)
+	{
+		jsonObject->SetNumberField(fieldName, Field.DefaultIntValue);
+		return;
+	}
+
+	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int64 ||
 		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Real ||
 		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Byte)
 	{

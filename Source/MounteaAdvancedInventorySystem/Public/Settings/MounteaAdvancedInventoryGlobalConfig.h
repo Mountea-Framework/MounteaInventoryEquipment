@@ -42,6 +42,14 @@ public:
 		meta=(NoResetToDefault))
 	bool bRequired = true;
 
+	/** Default value for scalar int32 fields, including a missing optional field read by a Break node. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="JSON Definition")
+	int32 DefaultIntValue = 0;
+
+	/** Omits optional fields from initial JSON defaults. Construct also omits unconnected scalar int32 pins at their configured default. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="JSON Definition")
+	bool bOmitIfUnset = false;
+
 public:
 
 	bool IsValid() const
@@ -111,16 +119,18 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryGlobalConfig :
 	GENERATED_BODY()
 
 public:
-	
+
 #if WITH_EDITOR
 	
 	/** Broadcast by RecalculateDependencies; the editor module listens and runs the dependency scan. */
 	static inline FMounteaOnRecalculateJsonDefinitionDependencies OnRecalculateDependencies;
 	
 	/**
-	 * Populates this global config asset with the default JSON object definitions.
+	 * Installs the built-in JSON definitions, including footer action requests and snapshots.
+	 * Replaces definitions with matching keys and preserves other project definitions.
 	 */
 	UFUNCTION(CallInEditor, Category="Defaults",
+		meta=(MounteaSetter),
 		DisplayName="Setup Defaults")
 	void SetupDefaults();
 	
