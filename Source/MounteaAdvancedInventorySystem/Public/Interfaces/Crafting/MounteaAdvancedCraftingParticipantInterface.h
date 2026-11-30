@@ -46,59 +46,73 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedCraftingParticipantInte
 
 public:
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Known Recipes")
 	TArray<UMounteaRecipeTemplate*> GetKnownRecipes() const;
 	virtual TArray<UMounteaRecipeTemplate*> GetKnownRecipes_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Recipes")
 	TArray<UMounteaRecipeTemplate*> GetRecipes(const FGameplayTag& CraftingStationType) const;
 	virtual TArray<UMounteaRecipeTemplate*> GetRecipes_Implementation(const FGameplayTag& CraftingStationType) const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Recipe")
 	UMounteaRecipeTemplate* GetRecipe(const FGuid& RecipeGuid) const;
 	virtual UMounteaRecipeTemplate* GetRecipe_Implementation(const FGuid& RecipeGuid) const = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Is Recipe Known")
 	bool IsRecipeKnown(UMounteaRecipeTemplate* RecipeTemplate) const;
 	virtual bool IsRecipeKnown_Implementation(UMounteaRecipeTemplate* RecipeTemplate) const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Learn Recipe")
 	bool LearnRecipe(UMounteaRecipeTemplate* RecipeTemplate);
 	virtual bool LearnRecipe_Implementation(UMounteaRecipeTemplate* RecipeTemplate) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Forget Recipe")
 	bool ForgetRecipe(UMounteaRecipeTemplate* RecipeTemplate);
 	virtual bool ForgetRecipe_Implementation(UMounteaRecipeTemplate* RecipeTemplate) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Is Crafting Possible")
 	bool IsCraftingPossible(UMounteaRecipeTemplate* TemplateToCraft) const;
 	virtual bool IsCraftingPossible_Implementation(UMounteaRecipeTemplate* TemplateToCraft) const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Start Crafting")
 	FMounteaCraftingResult StartCrafting(UMounteaRecipeTemplate* TemplateToCraft);
 	virtual FMounteaCraftingResult StartCrafting_Implementation(UMounteaRecipeTemplate* TemplateToCraft) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Stop Crafting")
 	void StopCrafting();
 	virtual void StopCrafting_Implementation() = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Parent Inventory")
 	TScriptInterface<IMounteaAdvancedInventoryInterface> GetParentInventory() const;
 	virtual TScriptInterface<IMounteaAdvancedInventoryInterface> GetParentInventory_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Set Parent Inventory")
 	bool SetParentInventory(const TScriptInterface<IMounteaAdvancedInventoryInterface>& NewParentInventory);
 	virtual bool SetParentInventory_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& NewParentInventory) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Start Using Crafting Station")
 	bool StartUsingCraftingStation(const TScriptInterface<IMounteaAdvancedCraftingStationInterface>& Station);
 	virtual bool StartUsingCraftingStation_Implementation(const TScriptInterface<IMounteaAdvancedCraftingStationInterface>& Station) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Stop Using Crafting Station")
 	bool StopUsingCraftingStation();
 	virtual bool StopUsingCraftingStation_Implementation() = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Crafting Station")
 	TScriptInterface<IMounteaAdvancedCraftingStationInterface> GetCraftingStation() const;
 	virtual TScriptInterface<IMounteaAdvancedCraftingStationInterface> GetCraftingStation_Implementation() const = 0;
 	

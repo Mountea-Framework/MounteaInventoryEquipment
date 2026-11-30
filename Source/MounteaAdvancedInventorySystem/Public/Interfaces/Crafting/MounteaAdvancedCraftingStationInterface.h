@@ -34,35 +34,43 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedCraftingStationInterfac
 
 public:
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Can Be Used")
 	bool CanBeUsed() const;
 	virtual bool CanBeUsed_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Start Using")
 	bool StartUsing(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Participant);
 	virtual bool StartUsing_Implementation(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Participant) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Stop Using")
 	bool StopUsing(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Participant);
 	virtual bool StopUsing_Implementation(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Participant) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Crafting Place Type")
 	FGameplayTag GetCraftingPlaceType() const;
 	virtual FGameplayTag GetCraftingPlaceType_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Is Crafting Place Occupied")
 	bool IsCraftingPlaceOccupied() const;
 	virtual bool IsCraftingPlaceOccupied_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Crafting Place Capacity")
 	int32 GetCraftingPlaceCapacity() const;
 	virtual int32 GetCraftingPlaceCapacity_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Get Crafting Station State")
 	ECraftingStationState GetCraftingStationState() const;
 	virtual ECraftingStationState GetCraftingStationState_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Crafting",
+		DisplayName="Set Crafting Station State")
 	bool SetCraftingStationState(const ECraftingStationState NewCraftingStationState);
 	virtual bool SetCraftingStationState_Implementation(const ECraftingStationState NewCraftingStationState) = 0;
 	

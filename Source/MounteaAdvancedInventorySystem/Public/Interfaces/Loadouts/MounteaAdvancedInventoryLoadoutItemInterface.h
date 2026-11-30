@@ -29,19 +29,23 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryLoadoutItemInt
 
 public:
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item",
+		DisplayName="Get Item Template")
 	UMounteaInventoryItemTemplate* GetItemTemplate() const;
 	virtual UMounteaInventoryItemTemplate* GetItemTemplate_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item",
+		DisplayName="Get Quantity")
 	int32 GetQuantity() const;
 	virtual int32 GetQuantity_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item",
+		DisplayName="Is Using Random Quantity")
 	bool IsUsingRandomQuantity() const;
 	virtual bool IsUsingRandomQuantity_Implementation() const = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts|Item",
+		DisplayName="Get Random Quantity Range")
 	FVector2f GetRandomQuantityRange() const;
 	virtual FVector2f GetRandomQuantityRange_Implementation() const = 0;
 };

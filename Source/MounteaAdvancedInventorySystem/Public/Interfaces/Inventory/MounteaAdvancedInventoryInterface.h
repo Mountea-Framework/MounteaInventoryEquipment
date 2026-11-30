@@ -161,7 +161,8 @@ public:
 	 *
 	 * @return The owning actor for this Dialogue Inventory Component.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Get Owning Actor")
 	AActor* GetOwningActor() const;
 	virtual AActor* GetOwningActor_Implementation() const = 0;
 
@@ -172,7 +173,8 @@ public:
 	* @param Item The item to add
 	* @return True if item was added successfully
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Add Item")
 	bool AddItem(const FMounteaInventoryItem& Item);
 	virtual bool AddItem_Implementation(const FMounteaInventoryItem& Item) = 0;
 
@@ -181,7 +183,8 @@ public:
 	* @param ItemGuid GUID of item to remove
 	* @return True if item was removed
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management") 
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Remove Item")
 	bool RemoveItem(const FGuid& ItemGuid);
 	virtual bool RemoveItem_Implementation(const FGuid& ItemGuid) = 0;
 
@@ -190,7 +193,8 @@ public:
 	* @param Item Item to check
 	* @return True if item can be added
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Can Add Item")
 	bool CanAddItem(const FMounteaInventoryItem& Item) const;
 	virtual bool CanAddItem_Implementation(const FMounteaInventoryItem& Item) const = 0;
 
@@ -201,7 +205,8 @@ public:
 	* @param Durability Initial durability
 	* @return True if item was added successfully
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Add Item From Template")
 	bool AddItemFromTemplate(UMounteaInventoryItemTemplate* Template, const int32 Quantity = 1, const float Durability = 1.f);
 	virtual bool AddItemFromTemplate_Implementation(UMounteaInventoryItemTemplate* Template, const int32 Quantity = 1, const float Durability = 1.f) = 0;
 
@@ -211,7 +216,8 @@ public:
 	* @param Quantity Amount to remove
 	* @return True if items were removed
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Remove Item From Template")
 	bool RemoveItemFromTemplate(UMounteaInventoryItemTemplate* Template, const int32 Quantity = 1);
 	virtual bool RemoveItemFromTemplate_Implementation(UMounteaInventoryItemTemplate* Template, const int32 Quantity = 1) = 0;
 
@@ -221,7 +227,8 @@ public:
 	* @param Quantity Amount to validate
 	* @return True if item can be added
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Can Add Item From Template")
 	bool CanAddItemFromTemplate(UMounteaInventoryItemTemplate* Template, const int32 Quantity = 1) const;
 	virtual bool CanAddItemFromTemplate_Implementation(UMounteaInventoryItemTemplate* Template, const int32 Quantity = 1) const = 0;
 
@@ -230,7 +237,8 @@ public:
 	* @param SearchParams Search params to search by.
 	* @return Found item or nullptr
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Search")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Search",
+		DisplayName="Find Item")
 	FMounteaInventoryItem FindItem(const FInventoryItemSearchParams& SearchParams) const;
 	virtual FMounteaInventoryItem FindItem_Implementation(const FInventoryItemSearchParams& SearchParams) const = 0;
 
@@ -239,7 +247,8 @@ public:
 	* @param SearchParams Search params to search by.
 	* @return Found item index or -1
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Search")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Search",
+		DisplayName="Find Item Index")
 	int32 FindItemIndex(const FInventoryItemSearchParams& SearchParams) const;
 	virtual int32 FindItemIndex_Implementation(const FInventoryItemSearchParams& SearchParams) const = 0;
 
@@ -248,7 +257,8 @@ public:
 	* @param SearchParams Search params to search by.
 	* @return Found items or empty array
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Search")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Search",
+		DisplayName="Find Items")
 	TArray<FMounteaInventoryItem> FindItems(const FInventoryItemSearchParams& SearchParams) const;
 	virtual TArray<FMounteaInventoryItem> FindItems_Implementation(const FInventoryItemSearchParams& SearchParams) const = 0;
 
@@ -256,14 +266,16 @@ public:
 	* Gets all items in inventory
 	* @return Array of inventory items
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Get All Items")
 	TArray<FMounteaInventoryItem> GetAllItems() const;
 	virtual TArray<FMounteaInventoryItem> GetAllItems_Implementation() const = 0;
 
 	/**
 	* Clears all items from inventory
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Clear Inventory")
 	void ClearInventory();
 	virtual void ClearInventory_Implementation() = 0;
 
@@ -273,7 +285,8 @@ public:
 	 * @param SearchParams The search parameters used to locate the item.
 	 * @return True if an item matching the search parameters exists in the inventory, false otherwise.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Has Item")
 	bool HasItem(const FInventoryItemSearchParams& SearchParams) const;
 	virtual bool HasItem_Implementation(const FInventoryItemSearchParams& SearchParams) const = 0;
 
@@ -285,7 +298,8 @@ public:
 	* @param Amount Amount to increase
 	* @return True if successful
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Stack")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Stack",
+		DisplayName="Increase Item Quantity")
 	bool IncreaseItemQuantity(const FGuid& ItemGuid, int32 Amount = 1);
 	virtual bool IncreaseItemQuantity_Implementation(const FGuid& ItemGuid, int32 Amount = 1) = 0;
 	
@@ -295,7 +309,8 @@ public:
 	* @param Amount Amount to decrease
 	* @return True if successful
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Stack")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Stack",
+		DisplayName="Decrease Item Quantity")
 	bool DecreaseItemQuantity(const FGuid& ItemGuid, int32 Amount = 1);
 	virtual bool DecreaseItemQuantity_Implementation(const FGuid& ItemGuid, int32 Amount = 1) = 0;
 
@@ -307,7 +322,8 @@ public:
 	* @param DeltaDurability Change in durability
 	* @return True if successful
 	*/
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Durability")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Durability",
+		DisplayName="Modify Item Durability")
 	bool ModifyItemDurability(const FGuid& ItemGuid, float DeltaDurability);
 	virtual bool ModifyItemDurability_Implementation(const FGuid& ItemGuid, float DeltaDurability) = 0;
 
@@ -318,7 +334,8 @@ public:
 	 * 
 	 * @param Notification 
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Notifications")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Notifications",
+		DisplayName="Process Inventory Notification")
 	void ProcessInventoryNotification(const FInventoryNotificationData& Notification);
 	virtual void ProcessInventoryNotification_Implementation(const FInventoryNotificationData& Notification) = 0;
 
