@@ -106,7 +106,7 @@ UWidget* UMounteaInventoryBaseUIStatics::GetUIComponentOwnerWidget(UUIComponent*
 	return IsValid(Component) ? Component->GetOwner().Get() : nullptr;
 }
 
-TArray<UUIComponent*> UMounteaInventoryBaseUIStatics::GetAllWidgetComponentsByClass(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter)
+TArray<UUIComponent*> UMounteaInventoryBaseUIStatics::GetAllWidgetComponentsByClass(UWidget* RootWidget, const TSubclassOf<UUIComponent> ComponentClass, bool& bResult, const TSubclassOf<UWidget> WidgetClassFilter)
 {
 	TArray<UUIComponent*> components;
 	VisitWidgetComponents(RootWidget, ComponentClass, WidgetClassFilter, [&components](UWidget*, UUIComponent* Component)
@@ -115,10 +115,11 @@ TArray<UUIComponent*> UMounteaInventoryBaseUIStatics::GetAllWidgetComponentsByCl
 		return false;
 	});
 
+	bResult = components.Num() > 0;
 	return components;
 }
 
-TArray<UWidget*> UMounteaInventoryBaseUIStatics::GetAllWidgetsWithComponent(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter)
+TArray<UWidget*> UMounteaInventoryBaseUIStatics::GetAllWidgetsWithComponent(UWidget* RootWidget, const TSubclassOf<UUIComponent> ComponentClass, const TSubclassOf<UWidget> WidgetClassFilter)
 {
 	TArray<UWidget*> widgets;
 	VisitWidgetComponents(RootWidget, ComponentClass, WidgetClassFilter, [&widgets](UWidget* Widget, UUIComponent*)
@@ -132,8 +133,9 @@ TArray<UWidget*> UMounteaInventoryBaseUIStatics::GetAllWidgetsWithComponent(UWid
 	return widgets;
 }
 
-UWidget* UMounteaInventoryBaseUIStatics::FindFirstWidgetWithTag(UWidget* RootWidget, FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, TSubclassOf<UWidget> WidgetClassFilter)
+UWidget* UMounteaInventoryBaseUIStatics::FindFirstWidgetWithTag(UWidget* RootWidget, FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, bool& bResult, const TSubclassOf<UWidget> WidgetClassFilter)
 {
+	bResult = false;
 	MatchingComponent = nullptr;
 
 	if (!Tag.IsValid())
@@ -150,7 +152,9 @@ UWidget* UMounteaInventoryBaseUIStatics::FindFirstWidgetWithTag(UWidget* RootWid
 		return true;
 	});
 
-	return GetUIComponentOwnerWidget(MatchingComponent);
+	const auto returnValue = GetUIComponentOwnerWidget(MatchingComponent);
+	bResult = IsValid(returnValue);
+	return returnValue;
 }
 
 namespace MounteaWidgetTheme

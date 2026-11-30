@@ -53,16 +53,23 @@ bool FMounteaWidgetComponentLookupTest::RunTest(const FString& Parameters)
 
 	auto* outerTags = attach(footer, slot);
 	auto* innerTags = attach(nested, innerSlot);
-	const auto components = FLookup::GetAllWidgetComponentsByClass(footer, UUIComponent::StaticClass(), UNamedSlot::StaticClass());
+	bool bResult = false;
+	const auto components = FLookup::GetAllWidgetComponentsByClass(footer, UUIComponent::StaticClass(), bResult, UNamedSlot::StaticClass());
+	TestTrue(TEXT("Finding components sets the result"), bResult);
 	TestTrue(TEXT("Base-class filter includes both nested tag components in tree order"),
 		components.Num() == 2 && components[0] == outerTags && components[1] == innerTags);
+	TestTrue(TEXT("An owner filter with no matching components returns an empty array"),
+		FLookup::GetAllWidgetComponentsByClass(footer, UUIComponent::StaticClass(), bResult, UVerticalBox::StaticClass()).IsEmpty());
+	TestFalse(TEXT("An empty component search clears the result"), bResult);
 	const auto widgets = FLookup::GetAllWidgetsWithComponent(nested, UMounteaInventoryWidgetTagsComponent::StaticClass());
 	TestTrue(TEXT("Nested root excludes the outer slot"), widgets.Num() == 1 && widgets[0] == innerSlot);
 	TestEqual(TEXT("Owner is the attached widget"), FLookup::GetUIComponentOwnerWidget(innerTags), static_cast<UWidget*>(innerSlot));
 	UMounteaInventoryWidgetTagsComponent* match = nullptr;
-	TestEqual(TEXT("Matching root precedes its children"), FLookup::FindFirstWidgetWithTag(slot, tag, match), static_cast<UWidget*>(slot));
+	TestEqual(TEXT("Matching root precedes its children"), FLookup::FindFirstWidgetWithTag(slot, tag, match, bResult), static_cast<UWidget*>(slot));
+	TestTrue(TEXT("Finding a tagged widget sets the result"), bResult);
 	TestEqual(TEXT("Matched component belongs to returned slot"), match, outerTags);
-	TestNull(TEXT("Parent tag does not match exactly"), FLookup::FindFirstWidgetWithTag(footer, tag.RequestDirectParent(), match));
+	TestNull(TEXT("Parent tag does not match exactly"), FLookup::FindFirstWidgetWithTag(footer, tag.RequestDirectParent(), match, bResult));
+	TestFalse(TEXT("A tag miss clears the result"), bResult);
 	TestNull(TEXT("A miss clears the component output"), match);
 	TestTrue(TEXT("Widget class filter excludes tagged slots"), FLookup::GetAllWidgetsWithComponent(footer, UUIComponent::StaticClass(), UVerticalBox::StaticClass()).IsEmpty());
 	return true;
