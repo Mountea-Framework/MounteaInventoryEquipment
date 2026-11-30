@@ -15,6 +15,10 @@
 #include "UObject/Interface.h"
 #include "MounteaAdvancedInventoryFooterToolbarWidgetInterface.generated.h"
 
+struct FMounteaActionsGroup;
+
+class UMounteaInventoryScriptableAction;
+
 UINTERFACE(MinimalAPI, BlueprintType, Blueprintable)
 class UMounteaAdvancedInventoryFooterToolbarWidgetInterface : public UInterface
 {
@@ -32,5 +36,47 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryFooterToolbarW
 	GENERATED_BODY()
 
 public:
+
+	/**
+	 * Gets the action groups currently displayed by the footer toolbar.
+	 *
+	 * @return Array of footer action groups available for display or execution.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
+		DisplayName="Get Footer Actions")
+	TArray<FMounteaActionsGroup> GetFooterActions() const;
+	virtual TArray<FMounteaActionsGroup> GetFooterActions_Implementation() const = 0;
+
+	/**
+	 * Replaces the footer toolbar actions with the provided scriptable actions.
+	 *
+	 * @param NewFooterActions Actions to display or execute from the footer toolbar.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
+		DisplayName="Set Footer Actions")
+	void SetFooterActions(const TArray<FMounteaActionsGroup>& NewFooterActions);
+	virtual void SetFooterActions_Implementation(const TArray<FMounteaActionsGroup>& NewFooterActions) = 0;
+
+	/**
+	 * Adds a scriptable action to the footer toolbar under the specified action group.
+	 *
+	 * @param NewAction Action to add to the footer toolbar.
+	 * @param ActionGroup Footer action group used to categorize or place the action.
+	 * @param Order Optional insertion order within the action group. Uses INDEX_NONE to append or use the default ordering behavior.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
+		DisplayName="Add Footer Action")
+	void AddFooterAction(UMounteaInventoryScriptableAction* NewAction, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) const FGameplayTag& ActionGroup, int32 Order = INDEX_NONE);
+	virtual void AddFooterAction_Implementation(UMounteaInventoryScriptableAction* NewAction, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) const FGameplayTag& ActionGroup, int32 Order = INDEX_NONE) = 0;
+
+	/**
+	 * Removes a scriptable action from the footer toolbar.
+	 *
+	 * @param ActionToRemove Action to remove from the footer toolbar.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer")
+	void RemoveFooterAction(UMounteaInventoryScriptableAction* ActionToRemove);
+	virtual void RemoveFooterAction_Implementation(UMounteaInventoryScriptableAction* ActionToRemove) = 0;
+
 
 };

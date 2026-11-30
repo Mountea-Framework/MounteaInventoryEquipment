@@ -95,22 +95,6 @@ public:
 	void SetWrapperFooterWidget(UWidget* WrapperFooterWidget);
 	virtual void SetWrapperFooterWidget_Implementation(UWidget* WrapperFooterWidget) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
-	TArray<UMounteaInventoryScriptableAction*> GetFooterActions() const;
-	virtual TArray<UMounteaInventoryScriptableAction*> GetFooterActions_Implementation() const = 0;
-	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
-	void SetFooterActions(TArray<UMounteaInventoryScriptableAction*> NewFooterActions);
-	virtual void SetFooterActions_Implementation(TArray<UMounteaInventoryScriptableAction*> NewFooterActions) = 0;
-	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
-	void AddFooterAction(UMounteaInventoryScriptableAction* NewAction);
-	virtual void AddFooterAction_Implementation(UMounteaInventoryScriptableAction* NewAction) = 0;
-	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer")
-	void RemoveFooterAction(UMounteaInventoryScriptableAction* ActionToRemove);
-	virtual void RemoveFooterAction_Implementation(UMounteaInventoryScriptableAction* ActionToRemove) = 0;
-	
 	// --- Notification
 
 	/**
