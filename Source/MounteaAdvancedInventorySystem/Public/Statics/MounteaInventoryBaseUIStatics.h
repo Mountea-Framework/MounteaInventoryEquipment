@@ -28,8 +28,10 @@ class UMounteaAdvancedInventoryGlobalUIConfig;
 class UMounteaAdvancedInventorySharedHUDSubsystem;
 class UUserWidget;
 class UWidget;
+class UMounteaInventoryScriptableAction;
 
 struct FInventoryNotificationData;
+struct FMounteaActionsGroup;
 
 /**
  * 
@@ -228,6 +230,100 @@ public:
 		meta=(Keywords="clear,reset"),
 		DisplayName="Cleanup Modal Window")
 	static bool CleanupModalWindow(UObject* Target);
+
+	/**
+	 * Retrieves the Header widget from the wrapper HUD interface.
+	 *
+	 * @param Target Object implementing the shared HUD interface that provides the wrapper Header widget.
+	 * @return Header widget instance, or nullptr when the target is invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaGetter),
+		DisplayName="Get Wrapper Header Widget")
+	static UWidget* GetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
+
+	/**
+	 * Assigns the Header widget used by the shared HUD wrapper.
+	 *
+	 * @param Target HUD interface implementation that receives the Header widget assignment.
+	 * @param WrapperHeaderWidget Widget to use as the wrapper Header, or null to clear the current Header.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaSetter),
+		DisplayName="Set Wrapper Header Widget")
+	static void SetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperHeaderWidget);
+
+	/**
+	 * Retrieves the footer widget from the wrapper HUD interface.
+	 *
+	 * @param Target Object implementing the shared HUD interface that provides the wrapper footer widget.
+	 * @return Footer widget instance, or nullptr when the target is invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaGetter),
+		DisplayName="Get Wrapper Footer Widget")
+	static UWidget* GetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
+
+	/**
+	 * Assigns the footer widget used by the shared HUD wrapper.
+	 *
+	 * @param Target HUD interface implementation that receives the footer widget assignment.
+	 * @param WrapperFooterWidget Widget to use as the wrapper footer, or null to clear the current footer.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaSetter),
+		DisplayName="Set Wrapper Footer Widget")
+	static void SetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperFooterWidget);
+
+	/**
+	 * Retrieves footer action groups from an object implementing the footer toolbar widget interface.
+	 *
+	 * @param Target Object queried for footer actions.
+	 * @return Array of footer action groups, or an empty array when the target is invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Get Footer Actions")
+	static TArray<FMounteaActionsGroup> GetFooterActions(UObject* Target);
+
+	/**
+	 * Applies the supplied footer action groups to a target footer toolbar widget that implements the inventory footer toolbar interface.
+	 *
+	 * @param Target Object that receives the footer actions; ignored when invalid.
+	 * @param NewFooterActions Action groups to display or bind in the footer toolbar.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Set Footer Actions")
+	static void SetFooterActions(UObject* Target, const TArray<FMounteaActionsGroup>& NewFooterActions);
+
+	/**
+	 * Adds a scriptable action to the footer action set for the specified target and group.
+	 *
+	 * @param Target Object that receives or owns the footer action registration.
+	 * @param NewAction Scriptable action to add to the footer.
+	 * @param ActionGroup Gameplay tag identifying the footer action group.
+	 * @param Order Sort order used to position the action within its group. Optional, if left to default action is added as last.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Add Footer Action")
+	static void AddFooterAction(UObject* Target, UMounteaInventoryScriptableAction* NewAction, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) const FGameplayTag& ActionGroup, const int32 Order = -1);
+
+	/**
+	 * Removes a scriptable action from a footer toolbar widget through the inventory footer toolbar interface.
+	 *
+	 * @param Target Object expected to implement the footer toolbar widget interface.
+	 * @param ActionToRemove Scriptable action instance to remove from the footer toolbar.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Remove Footer Action")
+	static void RemoveFooterAction(UObject* Target, UMounteaInventoryScriptableAction* ActionToRemove);
 
 	/**
 	 * Calculates the position and rotation of each child widget so they fan out evenly along a semi-elliptical

@@ -29,12 +29,14 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Widget.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Interfaces/UserInterface/MounteaAdvancedInventorySharedHUDInterface.h"
 #include "Interfaces/Widgets/MounteaInventorySystemWrapperWidgetInterface.h"
+#include "Interfaces/Widgets/Toolbar/MounteaAdvancedInventoryFooterToolbarWidgetInterface.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
@@ -545,6 +547,66 @@ bool UMounteaInventoryBaseUIStatics::AddModalWindow(UObject* Target, UUserWidget
 bool UMounteaInventoryBaseUIStatics::CleanupModalWindow(UObject* Target)
 {
 	return IsValidBaseUIHandler(Target) ? IMounteaInventorySystemWrapperWidgetInterface::Execute_CleanupModalWindow(Target) : false;
+}
+
+UWidget* UMounteaInventoryBaseUIStatics::GetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target)
+{
+	return Target.GetObject() ? IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperHeaderWidget(Target.GetObject()) : nullptr;
+}
+
+void UMounteaInventoryBaseUIStatics::SetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperHeaderWidget)
+{
+	if (Target.GetObject())
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_SetWrapperHeaderWidget(Target.GetObject(), WrapperHeaderWidget);
+}
+
+UWidget* UMounteaInventoryBaseUIStatics::GetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target)
+{
+	return Target.GetObject() ? IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperFooterWidget(Target.GetObject()) : nullptr;
+}
+
+void UMounteaInventoryBaseUIStatics::SetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperFooterWidget)
+{
+	if (Target.GetObject())
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_SetWrapperFooterWidget(Target.GetObject(), WrapperFooterWidget);
+}
+
+TArray<FMounteaActionsGroup> UMounteaInventoryBaseUIStatics::GetFooterActions(UObject* Target)
+{
+	if (!IsValid(Target))
+		return {};
+
+	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_GetFooterActions(Target);
+}
+
+void UMounteaInventoryBaseUIStatics::SetFooterActions(UObject* Target, const TArray<FMounteaActionsGroup>& NewFooterActions)
+{
+	if (!IsValid(Target))
+		return;
+
+	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_SetFooterActions(Target, NewFooterActions);
+}
+
+void UMounteaInventoryBaseUIStatics::AddFooterAction(UObject* Target, UMounteaInventoryScriptableAction* NewAction, const FGameplayTag& ActionGroup, const int32 Order)
+{
+	if (!IsValid(Target))
+		return;
+
+	if (!IsValid(NewAction))
+		return;
+
+	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_AddFooterAction(Target, NewAction, ActionGroup, Order);
+}
+
+void UMounteaInventoryBaseUIStatics::RemoveFooterAction(UObject* Target, UMounteaInventoryScriptableAction* ActionToRemove)
+{
+	if (!IsValid(Target))
+		return;
+
+	if (!IsValid(ActionToRemove))
+		return;
+
+	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_RemoveFooterAction(Target, ActionToRemove);
 }
 
 TMap<int32, FMounteaTransformedWidgetPositionData> UMounteaInventoryBaseUIStatics::CalculateArcWidgetLayout(
