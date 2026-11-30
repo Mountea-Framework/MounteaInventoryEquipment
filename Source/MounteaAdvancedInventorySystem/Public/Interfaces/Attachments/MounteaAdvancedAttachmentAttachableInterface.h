@@ -160,7 +160,7 @@ public:
 	 *
 	 * @param Target Target container interface.
 	 * @param SlotId Destination slot identifier.
-	 * @return True if attachment succeeded.
+	 * @return True if the container accepts the attachment or submits its server request; otherwise false.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
 		DisplayName="Attach To Slot")
@@ -171,7 +171,7 @@ public:
 	 * Attempts to attach this object to a container using container-defined slot resolution.
 	 *
 	 * @param Target Target container interface.
-	 * @return True if attachment succeeded.
+	 * @return True if a suitable slot accepts the attachment or submits its server request; otherwise false.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
 		DisplayName="Attach To Container")

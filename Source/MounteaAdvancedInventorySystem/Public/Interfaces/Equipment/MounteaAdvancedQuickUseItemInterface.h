@@ -30,6 +30,12 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedQuickUseItemInterface
 
 public:
 
+	/**
+	 * Assigns the static mesh displayed by this quick-use item when supported.
+	 *
+	 * @param NewStaticMesh Static mesh to assign.
+	 * @return True if the mesh was assigned successfully; otherwise false, including when unsupported.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Quick Use",
 		DisplayName="Set Static Mesh")
 	bool SetStaticMesh(UStaticMesh* NewStaticMesh);
@@ -39,6 +45,12 @@ public:
 		return false;
 	}
 
+	/**
+	 * Assigns the skeletal mesh displayed by this quick-use item when supported.
+	 *
+	 * @param NewSkeletalMesh Skeletal mesh to assign.
+	 * @return True if the mesh was assigned successfully; otherwise false, including when unsupported.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Quick Use",
 		DisplayName="Set Skeletal Mesh")
 	bool SetSkeletalMesh(USkeletalMesh* NewSkeletalMesh);
