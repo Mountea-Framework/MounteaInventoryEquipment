@@ -33,7 +33,6 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/Widget.h"
-#include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
@@ -186,7 +185,7 @@ namespace MounteaWidgetTheme
 		return true;
 	}
 
-	bool Supports(UClass* WidgetClass, const EMounteaWidgetThemeStyleType StyleType)
+	bool Supports(const UClass* WidgetClass, const EMounteaWidgetThemeStyleType StyleType)
 	{
 		switch (StyleType)
 		{
@@ -686,42 +685,36 @@ void UMounteaInventoryBaseUIStatics::SetWrapperFooterWidget(const TScriptInterfa
 		IMounteaAdvancedInventorySharedHUDInterface::Execute_SetWrapperFooterWidget(Target.GetObject(), WrapperFooterWidget);
 }
 
-TArray<FMounteaActionsGroup> UMounteaInventoryBaseUIStatics::GetFooterActions(UObject* Target)
+UMounteaJsonObject* UMounteaInventoryBaseUIStatics::GetFooterActions(UObject* Target)
 {
-	if (!IsValid(Target))
-		return {};
+	if (!IsValid(Target) || !Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		return nullptr;
 
 	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_GetFooterActions(Target);
 }
 
-void UMounteaInventoryBaseUIStatics::SetFooterActions(UObject* Target, const TArray<FMounteaActionsGroup>& NewFooterActions)
+void UMounteaInventoryBaseUIStatics::SetFooterActions(UObject* Target, const UMounteaJsonObject* Payload)
 {
-	if (!IsValid(Target))
-		return;
-
-	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_SetFooterActions(Target, NewFooterActions);
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_SetFooterActions(Target, Payload);
 }
 
-void UMounteaInventoryBaseUIStatics::AddFooterAction(UObject* Target, UMounteaInventoryScriptableAction* NewAction, const FGameplayTag& ActionGroup, const int32 Order)
+void UMounteaInventoryBaseUIStatics::AddFooterAction(UObject* Target, const UMounteaJsonObject* Payload)
 {
-	if (!IsValid(Target))
-		return;
-
-	if (!IsValid(NewAction))
-		return;
-
-	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_AddFooterAction(Target, NewAction, ActionGroup, Order);
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_AddFooterAction(Target, Payload);
 }
 
-void UMounteaInventoryBaseUIStatics::RemoveFooterAction(UObject* Target, UMounteaInventoryScriptableAction* ActionToRemove)
+void UMounteaInventoryBaseUIStatics::RemoveFooterAction(UObject* Target, const UMounteaJsonObject* Payload)
 {
-	if (!IsValid(Target))
-		return;
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_RemoveFooterAction(Target, Payload);
+}
 
-	if (!IsValid(ActionToRemove))
-		return;
-
-	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_RemoveFooterAction(Target, ActionToRemove);
+void UMounteaInventoryBaseUIStatics::ResetFooterActions(UObject* Target, const UMounteaJsonObject* Payload)
+{
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_ResetFooterActions(Target, Payload);
 }
 
 TMap<int32, FMounteaTransformedWidgetPositionData> UMounteaInventoryBaseUIStatics::CalculateArcWidgetLayout(

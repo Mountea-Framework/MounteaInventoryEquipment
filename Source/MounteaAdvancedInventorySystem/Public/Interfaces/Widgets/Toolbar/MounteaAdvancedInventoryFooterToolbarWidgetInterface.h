@@ -15,9 +15,7 @@
 #include "UObject/Interface.h"
 #include "MounteaAdvancedInventoryFooterToolbarWidgetInterface.generated.h"
 
-struct FMounteaActionsGroup;
-
-class UMounteaInventoryScriptableAction;
+class UMounteaJsonObject;
 
 UINTERFACE(MinimalAPI, BlueprintType, Blueprintable)
 class UMounteaAdvancedInventoryFooterToolbarWidgetInterface : public UInterface
@@ -27,7 +25,7 @@ class UMounteaAdvancedInventoryFooterToolbarWidgetInterface : public UInterface
 
 /**
  * MounteaAdvancedInventoryFooterToolbarWidgetInterface
- * Bottom bar widget: screen actions and toast messages. Empty marker for now.
+ * Bottom bar widget that presents JSON-backed groups of screen actions.
  *
  * @see [User Interface](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/UserInterface)
  */
@@ -38,46 +36,56 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryFooterToolbarW
 public:
 
 	/**
-	 * Gets the action groups currently displayed by the footer toolbar.
+	 * Gets a FooterActionsSnapshot of the action groups currently displayed by the footer toolbar.
+	 * Each entry in "groups" contains "groupId" and "entries", an array of ItemSelected_ItemAction payloads.
 	 *
-	 * @return Array of footer action groups available for display or execution.
+	 * @return JSON snapshot preserving the displayed order and each action's target inventory and item GUID, or nullptr when unavailable.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
 		DisplayName="Get Footer Actions")
-	TArray<FMounteaActionsGroup> GetFooterActions() const;
-	virtual TArray<FMounteaActionsGroup> GetFooterActions_Implementation() const = 0;
+	UMounteaJsonObject* GetFooterActions() const;
+	virtual UMounteaJsonObject* GetFooterActions_Implementation() const = 0;
 
 	/**
-	 * Replaces the action groups displayed by the footer toolbar.
+	 * Replaces the actions in the group identified by an ItemSelected_ItemActions payload.
+	 * Other groups remain unchanged. An empty "actions" array clears the identified group.
 	 *
-	 * @param NewFooterActions Groups to display, each with its gameplay tag and child actions.
+	 * @param Payload JSON containing "groupId", "actions" and optional "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
 		DisplayName="Set Footer Actions")
-	void SetFooterActions(const TArray<FMounteaActionsGroup>& NewFooterActions);
-	virtual void SetFooterActions_Implementation(const TArray<FMounteaActionsGroup>& NewFooterActions) = 0;
+	void SetFooterActions(const UMounteaJsonObject* Payload);
+	virtual void SetFooterActions_Implementation(const UMounteaJsonObject* Payload) = 0;
 
 	/**
-	 * Adds a scriptable action to the footer toolbar under the specified action group.
+	 * Adds an action to a footer group using an ItemSelected_ItemAction payload.
 	 *
-	 * @param NewAction Action to add to the footer toolbar.
-	 * @param ActionGroup Footer action group used to categorize or place the action.
-	 * @param Order Optional insertion order within the action group. Uses INDEX_NONE to append or use the default ordering behavior.
+	 * @param Payload JSON containing "groupId", "action" and optional "order". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * Omitted "order" or INDEX_NONE appends the action to the group.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
 		DisplayName="Add Footer Action")
-	void AddFooterAction(UMounteaInventoryScriptableAction* NewAction, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) const FGameplayTag& ActionGroup, int32 Order = INDEX_NONE);
-	virtual void AddFooterAction_Implementation(UMounteaInventoryScriptableAction* NewAction, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) const FGameplayTag& ActionGroup, int32 Order = INDEX_NONE) = 0;
+	void AddFooterAction(const UMounteaJsonObject* Payload);
+	virtual void AddFooterAction_Implementation(const UMounteaJsonObject* Payload) = 0;
 
 	/**
-	 * Removes a scriptable action from the footer toolbar.
+	 * Removes the action identified by a FooterActionRemove payload from its footer group.
 	 *
-	 * @param ActionToRemove Action to remove from the footer toolbar.
+	 * @param Payload JSON containing "groupId" and "action" identifying the entry to remove.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
 		DisplayName="Remove Footer Action")
-	void RemoveFooterAction(UMounteaInventoryScriptableAction* ActionToRemove);
-	virtual void RemoveFooterAction_Implementation(UMounteaInventoryScriptableAction* ActionToRemove) = 0;
+	void RemoveFooterAction(const UMounteaJsonObject* Payload);
+	virtual void RemoveFooterAction_Implementation(const UMounteaJsonObject* Payload) = 0;
 
+	/**
+	 * Clears one footer action group, or all groups when no payload is supplied.
+	 *
+	 * @param Payload FooterActionsReset JSON containing "groupId", or nullptr to clear every group.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
+		DisplayName="Reset Footer Actions")
+	void ResetFooterActions(const UMounteaJsonObject* Payload = nullptr);
+	virtual void ResetFooterActions_Implementation(const UMounteaJsonObject* Payload = nullptr) = 0;
 
 };

@@ -12,6 +12,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayTagContainer.h"
 #include "MounteaAdvancedInventoryGlobalUIDataTypes.generated.h"
 
 class UUserWidget;
