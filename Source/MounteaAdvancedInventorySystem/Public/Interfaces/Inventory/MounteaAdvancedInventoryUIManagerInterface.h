@@ -96,7 +96,9 @@ public:
 	
 	/**
 	 * Sets the inventory UI from outside.
-	 * @return True if UI was successfully set, otherwise false.
+	 *
+	 * @param NewInventoryWidget Inventory widget to assign; nullptr clears the reference.
+	 * @return True if the assigned widget changed; otherwise false.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory",
 		DisplayName="Set Inventory Widget")

@@ -56,7 +56,9 @@ public:
 	
 	/**
 	 * Sets the Crafting UI from outside.
-	 * @return True if UI was successfully set, otherwise false.
+	 *
+	 * @param NewCraftingWidget Crafting widget to assign; nullptr clears the reference.
+	 * @return True if the assigned widget changed; otherwise false.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Crafting",
 		DisplayName="Set Crafting Widget")
@@ -72,8 +74,10 @@ public:
 	virtual void RemoveCraftingWidget_Implementation() = 0;
 	
 	/**
-	 * Handles the selection of a Crafting category in the Crafting UI.
+	 * Handles the selection of a Crafting category in the Crafting UI and clears the selected item when the category changes.
+	 *
 	 * @param SelectedCategoryId The ID of the selected category.
+	 * @return True if the selected category changed; otherwise false.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Crafting",
 		DisplayName="Crafting Category Selected")
@@ -91,7 +95,9 @@ public:
 	
 	/**
 	 * Handles the selection of a Craftable item in the Crafting UI.
+	 *
 	 * @param SelectedItem The GUID of the selected Craftable item.
+	 * @return True if the selected item changed; otherwise false.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Crafting",
 		DisplayName="Craftable Item Selected")
@@ -108,16 +114,21 @@ public:
 	virtual FGuid GetActiveCraftableItemGuid_Implementation() const = 0;
 
 	/**
-	 * Returns Parent Crafting Participant which owns this UI. As UI is always used by Player only, 
-	 * the Player Pawn must provide Crafting Participant directly or by using component.
-	 * 
-	 * @return Returns Parent Crafting Participant which owns this UI or nullptr
+	 * Returns the crafting participant associated with this UI.
+	 *
+	 * @return Associated crafting participant interface, or an empty interface if none is assigned.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Crafting",
 		DisplayName="Get Parent Crafting Participant")
 	TScriptInterface<IMounteaAdvancedCraftingParticipantInterface> GetParentCraftingParticipant() const;
 	virtual TScriptInterface<IMounteaAdvancedCraftingParticipantInterface> GetParentCraftingParticipant_Implementation() const = 0;
 	
+	/**
+	 * Sets the crafting participant associated with this UI.
+	 *
+	 * @param Participant Crafting participant to associate with the UI.
+	 * @return True if the associated participant changed; otherwise false.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Crafting",
 		DisplayName="Set Crafting Participant")
 	bool SetCraftingParticipant(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Participant);

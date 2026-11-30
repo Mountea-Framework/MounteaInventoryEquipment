@@ -157,9 +157,9 @@ public:
 	// --- Actor functions ------------------------------
 
 	/**
-	 * Returns the owning actor for this Dialogue Inventory Component.
+	 * Returns the actor that owns this inventory.
 	 *
-	 * @return The owning actor for this Dialogue Inventory Component.
+	 * @return Owning actor, or nullptr if no actor can be resolved.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
 		DisplayName="Get Owning Actor")
@@ -233,10 +233,11 @@ public:
 	virtual bool CanAddItemFromTemplate_Implementation(UMounteaInventoryItemTemplate* Template, const int32 Quantity = 1) const = 0;
 
 	/**
-	* Finds item based on Search conditions.
-	* @param SearchParams Search params to search by.
-	* @return Found item or nullptr
-	*/
+	 * Finds the first inventory item matching the supplied search conditions.
+	 *
+	 * @param SearchParams Search conditions used to locate the item.
+	 * @return Matching item value, or a default-constructed item if none is found.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Search",
 		DisplayName="Find Item")
 	FMounteaInventoryItem FindItem(const FInventoryItemSearchParams& SearchParams) const;
@@ -331,8 +332,9 @@ public:
 	// --- Notification Management ------------------------------
 
 	/**
-	 * 
-	 * @param Notification 
+	 * Processes an enabled inventory notification and routes it to the appropriate cosmetic notification listeners.
+	 *
+	 * @param Notification Notification payload, including its configuration, item, type and amount change.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Notifications",
 		DisplayName="Process Inventory Notification")
