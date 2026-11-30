@@ -30,7 +30,8 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedQuickUseItemInterface
 
 public:
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Quick Use")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Quick Use",
+		DisplayName="Set Static Mesh")
 	bool SetStaticMesh(UStaticMesh* NewStaticMesh);
 	virtual bool SetStaticMesh_Implementation(UStaticMesh* NewStaticMesh)
 	{
@@ -38,7 +39,8 @@ public:
 		return false;
 	}
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Quick Use")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Quick Use",
+		DisplayName="Set Skeletal Mesh")
 	bool SetSkeletalMesh(USkeletalMesh* NewSkeletalMesh);
 	virtual bool SetSkeletalMesh_Implementation(USkeletalMesh* NewSkeletalMesh)
 	{
