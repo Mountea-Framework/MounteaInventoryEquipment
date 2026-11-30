@@ -42,7 +42,7 @@ public:
 	/**
 	 * Validates the payload. The owning inventory and the item it references must both resolve.
 	 *
-	 * @param Payload JSON object with the `ItemAction` definition: owningInventory and itemGuid.
+	 * @param Payload Selected-item payload with inventory and itemGuid, or an ItemAction payload with owningInventory and itemGuid.
 	 *
 	 * @return True if the action can be initialized from this payload.
 	 */

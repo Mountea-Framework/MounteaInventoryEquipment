@@ -42,7 +42,7 @@ public:
 	 * This must be called before executing the action to establish the operating context.
 	 *
 	 * @param Target The Item Action.
-	 * @param Payload "ItemAction" JSON payload (owningInventory, itemGuid).
+	 * @param Payload Selected-item payload with inventory and itemGuid, or an ItemAction payload with owningInventory and itemGuid.
 	 *
 	 * @return True if initialization was successful and action is ready to execute, false if setup failed.
 	 */
@@ -60,7 +60,7 @@ public:
 	 * - Callback actions: Execute logic directly and returns result
 	 * 
 	 * @param Target The Item Action.
-	 * @param Payload "ItemAction" JSON payload (owningInventory, itemGuid).
+	 * @param Payload Selected-item payload with inventory and itemGuid, or an ItemAction payload with owningInventory and itemGuid.
 	 *
 	 * @return True if the action was executed successfully, false if it failed.
 	 * 

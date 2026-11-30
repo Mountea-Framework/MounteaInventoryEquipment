@@ -21,6 +21,7 @@
 namespace MounteaItemActionPayload
 {
 	const FName OwningInventoryField(TEXT("owningInventory"));
+	const FName InventoryField(TEXT("inventory"));
 	const FName ItemGuidField(TEXT("itemGuid"));
 }
 
@@ -38,7 +39,11 @@ bool UMounteaInventoryItemAction::ResolveItemFromPayload(const UMounteaJsonObjec
 
 	// Reading does not mutate the payload; the JSON statics take a non-const pointer
 	UMounteaJsonObject* mutablePayload = const_cast<UMounteaJsonObject*>(Payload);
-	if (!UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(mutablePayload, MounteaItemActionPayload::OwningInventoryField, OutInventory))
+	const FName inventoryField = Payload->HasField(MounteaItemActionPayload::InventoryField)
+		? MounteaItemActionPayload::InventoryField
+		: MounteaItemActionPayload::OwningInventoryField;
+
+	if (!UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(mutablePayload, inventoryField, OutInventory))
 		return false;
 
 	if (!IsValid(OutInventory) || !OutInventory->Implements<UMounteaAdvancedInventoryInterface>())
