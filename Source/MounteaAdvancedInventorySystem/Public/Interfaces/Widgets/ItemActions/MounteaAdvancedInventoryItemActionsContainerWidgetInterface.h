@@ -51,7 +51,7 @@ public:
 	/**
 	 * Adds an item action widget to the container.
 	 *
-	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId", "action" (scriptable action) and optional "order". Supply both "inventory" and "itemGuid" for item-targeted actions. Omitted "order" or INDEX_NONE appends the action.
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions. Omitted "order" or INDEX_NONE appends the action.
 	 * @return The created action widget, or nullptr if the action widget could not be added.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",

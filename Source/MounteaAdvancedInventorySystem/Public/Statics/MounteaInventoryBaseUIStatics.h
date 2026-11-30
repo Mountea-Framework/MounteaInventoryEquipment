@@ -361,7 +361,7 @@ public:
 	 * Forwards the ItemSelected_ItemAction payload to the footer widget to add an action.
 	 *
 	 * @param Target Object that receives or owns the footer action registration.
-	 * @param Payload JSON containing "groupId", "action" and optional "order". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
 	 * Omitted "order" or INDEX_NONE appends the action to the group.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",

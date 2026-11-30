@@ -798,7 +798,7 @@ public:
 	 * Initializes the item action widget from an ItemSelected_ItemAction payload.
 	 * 
 	 * @param Target Widget object which implements MounteaAdvancedInventoryItemActionWidgetInterface
-	 * @param Payload ItemSelected_ItemAction JSON containing "groupId", "action" and optional "order". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload ItemSelected_ItemAction JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Action",
 		meta=(MounteaSetter),
@@ -881,7 +881,7 @@ public:
 	 * Adds an item action widget to the container.
 	 *
 	 * @param Target The target widget. Must implement the MounteaAdvancedInventoryItemActionsContainerWidgetInterface.
-	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId", "action" (scriptable action) and optional "order". Supply both "inventory" and "itemGuid" for item-targeted actions. Omitted "order" or INDEX_NONE appends the action.
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions. Omitted "order" or INDEX_NONE appends the action.
 	 *
 	 * @return Returns create Widget if action is successful
 	 */

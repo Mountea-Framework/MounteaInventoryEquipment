@@ -301,7 +301,7 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 
 	// ItemSelected_ItemActions
 	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemActions"), MakeJsonObjectDefinition(
-		TEXT("Replaces one footer group in array order. Supply inventory and itemGuid when the actions target a selected item. An empty actions array clears the group."),
+		TEXT("Replaces one footer group in array order. Supply inventory and itemGuid when the actions target a selected item. Optional itemActionWidgetClass specifies the widget class for the actions in this list. An empty actions array clears the group."),
 		{
 			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
 			MakeJsonArrayDefinitionField(TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass()),
@@ -313,7 +313,7 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 
 	// ItemSelected_ItemAction
 	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemAction"), MakeJsonObjectDefinition(
-		TEXT("Adds an action to one footer group. Supply inventory and itemGuid when the action targets a selected item. Omit order or use INDEX_NONE to append."),
+		TEXT("Adds an action to one footer group. Supply inventory and itemGuid when the action targets a selected item. Optional itemActionWidgetClass specifies the widget class for this action. Omit order or use INDEX_NONE to append."),
 		{
 			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
 			MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass()),

@@ -60,7 +60,7 @@ public:
 	/**
 	 * Adds an action to a footer group using an ItemSelected_ItemAction payload.
 	 *
-	 * @param Payload JSON containing "groupId", "action" and optional "order". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
 	 * Omitted "order" or INDEX_NONE appends the action to the group.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",

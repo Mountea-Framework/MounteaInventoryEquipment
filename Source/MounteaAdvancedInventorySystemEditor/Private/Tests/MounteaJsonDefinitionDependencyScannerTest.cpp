@@ -88,12 +88,12 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 		checkField(definitionKey, TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
 		checkField(definitionKey, TEXT("inventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, false);
 		checkField(definitionKey, TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass(), EPinContainerType::None, false);
 	}
 
 	checkDefinition(TEXT("ItemSelected_ItemActions"), 5);
-	checkField(TEXT("ItemSelected_ItemActions"), TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass(), EPinContainerType::None, false);
 	checkField(TEXT("ItemSelected_ItemActions"), TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::Array, true);
-	checkDefinition(TEXT("ItemSelected_ItemAction"), 5);
+	checkDefinition(TEXT("ItemSelected_ItemAction"), 6);
 	checkField(TEXT("ItemSelected_ItemAction"), TEXT("action"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("ItemSelected_ItemAction"), TEXT("order"), TEXT("int"), nullptr, EPinContainerType::None, false);
 
