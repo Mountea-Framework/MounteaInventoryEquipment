@@ -81,11 +81,21 @@ public:
 	
 	// --- Header
 	
+	/**
+	 * Returns the header widget registered with the shared HUD for the current wrapper.
+	 *
+	 * @return Registered header widget, or null if none is assigned.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header",
 		DisplayName="Get Wrapper Header Widget")
 	UWidget* GetWrapperHeaderWidget() const;
 	virtual UWidget* GetWrapperHeaderWidget_Implementation() const = 0;
 	
+	/**
+	 * Registers the header widget that the shared HUD exposes for the current wrapper.
+	 *
+	 * @param WrapperHeaderWidget Header widget to register, or null to clear the reference.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Header",
 		DisplayName="Set Wrapper Header Widget")
 	void SetWrapperHeaderWidget(UWidget* WrapperHeaderWidget);
@@ -93,11 +103,21 @@ public:
 	
 	// --- Footer
 	
+	/**
+	 * Returns the footer widget registered with the shared HUD for the current wrapper.
+	 *
+	 * @return Registered footer widget, or null if none is assigned.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer",
 		DisplayName="Get Wrapper Footer Widget")
 	UWidget* GetWrapperFooterWidget() const;
 	virtual UWidget* GetWrapperFooterWidget_Implementation() const = 0;
 	
+	/**
+	 * Registers the footer widget that the shared HUD exposes for the current wrapper.
+	 *
+	 * @param WrapperFooterWidget Footer widget to register, or null to clear the reference.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Footer",
 		DisplayName="Set Wrapper Footer Widget")
 	void SetWrapperFooterWidget(UWidget* WrapperFooterWidget);

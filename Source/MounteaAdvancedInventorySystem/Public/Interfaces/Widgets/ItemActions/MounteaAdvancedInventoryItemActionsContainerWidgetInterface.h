@@ -52,8 +52,7 @@ public:
 	 * Adds an item action widget to the container.
 	 *
 	 * @param Payload JSON payload conforming to the ActionCreateRequest definition: "action" (scriptable action) and "context" (JSON object).
-	 *
-	 * @return Returns create Widget if action is successful
+	 * @return The created action widget, or nullptr if the action widget could not be added.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		DisplayName="Add Item Action To Container")

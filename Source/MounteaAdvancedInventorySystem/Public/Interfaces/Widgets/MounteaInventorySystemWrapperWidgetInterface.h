@@ -41,14 +41,9 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaInventorySystemWrapperWidgetInt
 public:
 	
 	/**
-	 * Initializes the Wrapper widget for the Mountea inventory system.
-	 * UI Manager (IMounteaAdvancedInventoryUIManagerInterface) knows this wrapper/container
-	 * and knows it processes all internal logic.
-	 * 
-	 * This is the main UI screen/container which should handle all UI related
-	 * visual logic, like creating Inventory etc.
+	 * Initializes the root widget that hosts inventory screens for the shared HUD.
 	 *
-	 * @param Parent The parent UI Manager that implements the IMounteaAdvancedInventoryUIManagerInterface.
+	 * @param Parent Shared HUD that owns and manages this wrapper.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Wrapper",
 		DisplayName="Initialize Wrapper Widget")

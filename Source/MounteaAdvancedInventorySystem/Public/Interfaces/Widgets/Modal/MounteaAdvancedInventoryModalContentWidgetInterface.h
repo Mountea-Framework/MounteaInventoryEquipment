@@ -37,11 +37,21 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryModalContentWi
 
 public:
 
+	/**
+	 * Initializes the modal content from the data supplied by the caller opening the window.
+	 *
+	 * @param InPayload JSON object containing the values this content widget expects.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal|Content",
 		DisplayName="Construct Modal Content")
 	void ConstructModalContent(UMounteaJsonObject* InPayload);
 	virtual void ConstructModalContent_Implementation(UMounteaJsonObject* InPayload) = 0;
 	
+	/**
+	 * Starts the modal content's expiration timer. The base widget signals cancellation when the timer elapses.
+	 *
+	 * @param WidgetLifetime Delay in seconds before the content expires.
+	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal",
 		DisplayName="Start Expiration")
 	void StartExpiration(const float WidgetLifetime);

@@ -44,9 +44,9 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryItemActionWidg
 public:
 
 	/**
-	 * Initializes the item action widget with the Initiator UI and item action data.
-	 * 
-	 * @param Payload Contextual payload holding information about the Item Action Widget context.
+	 * Initializes this action widget from its supplied action context payload.
+	 *
+	 * @param Payload JSON payload describing the action and context represented by this widget.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
 		DisplayName="Initialize Inventory Action")
@@ -54,9 +54,9 @@ public:
 	virtual void InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload) = 0;
 
 	/**
-	 * Retrieves the item action associated with this widget.
-	 * 
-	 * @return The item action data associated with this widget.
+	 * Checks whether the action represented by this widget is currently enabled.
+	 *
+	 * @return True if the action is enabled; otherwise false.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
 		DisplayName="Is Action Enabled")

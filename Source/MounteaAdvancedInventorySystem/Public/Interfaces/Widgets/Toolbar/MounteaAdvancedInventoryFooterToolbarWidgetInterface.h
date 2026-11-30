@@ -48,9 +48,9 @@ public:
 	virtual TArray<FMounteaActionsGroup> GetFooterActions_Implementation() const = 0;
 
 	/**
-	 * Replaces the footer toolbar actions with the provided scriptable actions.
+	 * Replaces the action groups displayed by the footer toolbar.
 	 *
-	 * @param NewFooterActions Actions to display or execute from the footer toolbar.
+	 * @param NewFooterActions Groups to display, each with its gameplay tag and child actions.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
 		DisplayName="Set Footer Actions")

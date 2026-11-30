@@ -178,13 +178,10 @@ public:
 	virtual FMounteaInventoryGridSlot GetGridSlotData_Implementation(const int32 SlotIndex) const = 0;
 
 	/**
-	 * Retrieves the data of a specific inventory grid slot based on coordinates.
+	 * Finds the index of the grid slot at the supplied coordinates.
 	 *
-	 * This method returns information about a grid slot based on its coordinates.
-	 * It is used to fetch details such as the position of the slot and the item it contains.
-	 *
-	 * @param SlotCoords The coordinates of the grid slot to retrieve data for.
-	 * @return FMounteaInventoryGridSlot containing information about the specified slot.
+	 * @param SlotCoords Coordinates of the grid slot to locate.
+	 * @return Index of the matching grid slot, or INDEX_NONE if no slot matches.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|ItemsGrid",
 		DisplayName="Get Grid Slot Index By Coords")
@@ -219,11 +216,10 @@ public:
 	virtual UUserWidget* FindEmptyWidgetSlot_Implementation() const = 0;
 
 	/**
-	 * Finds the index of the first available empty slot in the inventory grid.
+	 * Finds a slot available for the identified item, taking item stacking rules into account.
 	 *
-	 * This method searches the inventory grid for an unused slot and returns its index.
-	 *
-	 * @return The index of the first empty slot, or -1 if no empty slots are available.
+	 * @param ItemId Unique identifier of the item used to determine slot availability.
+	 * @return Index of an available slot, or INDEX_NONE if no suitable slot can be found.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|ItemsGrid",
 		DisplayName="Find Empty Slot Index")
@@ -244,12 +240,10 @@ public:
 	virtual UUserWidget* GetItemSlotWidget_Implementation(const int32 SlotIndex) const = 0;
 
 	/**
-	 * Retrieves the user interface widget associated with an individual item slot in the grid.
+	 * Retrieves the item widget contained in the specified grid slot.
 	 *
-	 * This method allows access to the UI representation of a specific item slot, useful for customization,
-	 * updates, or interaction within the inventory system.
-	 *
-	 * @return The UUserWidget representing the item slot. Returns nullptr if no widget is associated.
+	 * @param SlotIndex Index of the grid slot whose item widget is requested.
+	 * @return The item widget contained in the slot, or nullptr if no item widget is available.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|ItemsGrid",
 		DisplayName="Get Item Widget In Slot")
