@@ -18,6 +18,9 @@
 #include "MounteaInventoryScriptableAction.generated.h"
 
 class UMounteaJsonObject;
+
+#define LOCTEXT_NAMESPACE "MounteaInventoryScriptableAction"
+
 /**
  * UMounteaInventoryScriptableAction is the common parent of Inventory Actions.
  *
@@ -32,6 +35,12 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryScriptableAction : pub
 	GENERATED_BODY()
 	
 public:
+	
+	UMounteaInventoryScriptableAction() :
+		ActionDisplayName(LOCTEXT("DefaultActionName", "Default Action")),
+		ActionPriority(0),
+		ActionDescription(LOCTEXT("DefaultActionDescription", "A basic inventory item action"))
+	{};
 	
 	/**
 	 * Initializes the action with contextual information.
@@ -110,23 +119,47 @@ public:
 	void CleanupInventoryAction();
 	virtual void CleanupInventoryAction_Implementation() {};
 	
+	int32 GetActionPriority() const
+	{
+		return ActionPriority;
+	};
+	
 protected:
 	
 	/**
 	 * The tag used to identify this action type.
 	 * This tag is used for filtering and identifying actions in the UI and logic.
 	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data",
 		meta=(Categories="Mountea_Inventory.ItemAction,Mountea_Inventory.ItemActions,ItemAction,Action"))
 	FGameplayTagContainer ItemActionTags;
 	
-protected:
+	/**
+	 * Display name of the action shown in the user interface.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
+	FText ActionDisplayName;
+	
+	/**
+	 * Priority value used for sorting actions in UI elements.
+	 * Higher the value, higher is the priority and earlier is the action displayed.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
+	int32 ActionPriority = INDEX_NONE;
+
+	/**
+	 * Brief description explaining what this action does.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
+	FText ActionDescription;
 	
 	/**
 	 * ContextPayload is a transient JSON object associated with the inventory action.
 	 * It holds contextual information required for initializing or executing the action
 	 * and is typically set during the initialization phase of the calling operation.
 	 */
-	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly, Category = "Configuration")
+	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly, Category = "Primary Data")
 	TObjectPtr<UMounteaJsonObject> ContextPayload;
 };
+
+#undef LOCTEXT_NAMESPACE

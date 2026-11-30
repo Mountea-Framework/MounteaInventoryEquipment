@@ -53,14 +53,6 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaSelectableInventoryItemAction :
 	
 public:
 	
-	UMounteaSelectableInventoryItemAction() :
-		ActionDisplayName(LOCTEXT("DefaultActionName", "Default Action")),
-		ActionDescription(LOCTEXT("DefaultActionDescription", "A basic inventory item action")),
-		ActionPriority(0)
-	{};
-	
-public:
-	
 	/**
 	 * Event called once Action is completed.
 	 * The Event has optional Payload of Object type.
@@ -69,18 +61,6 @@ public:
 	FOnSelectableActionQueueExecuted OnSelectableActionQueueExecuted;
 	
 protected:
-	
-	/**
-	 * Display name of the action shown in the user interface.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
-	FText ActionDisplayName;
-
-	/**
-	 * Brief description explaining what this action does.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
-	FText ActionDescription;
 	
 	/** 
 	 * Gameplay tag identifying the preferred UI Input to trigger this action. 
@@ -97,13 +77,6 @@ protected:
 		meta=(TitleProperty="ActionTag"),
 		meta=(NoResetToDefault))
 	FGameplayTagContainer PreferredSelectionKeys;
-
-	/**
-	 * Priority value used for sorting actions in UI elements.
-	 * Higher the value, higher is the priority and earlier is the action displayed.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
-	int32 ActionPriority = INDEX_NONE;
 	
 	/**
 	 * Action which will be called if Inventory Item Action is required.
@@ -152,11 +125,6 @@ public:
 	 * @return True if the action should be shown in the user interface, false otherwise.
 	 */
 	virtual bool IsActionVisible(const UMounteaJsonObject* Payload) const;
-	
-	int32 GetActionPriority() const
-	{
-		return ActionPriority;
-	};
 	
 	UMounteaCallbackInventoryItemAction* GetCallbackItemAction() const
 	{
