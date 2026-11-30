@@ -18,6 +18,7 @@
 struct FMounteaItemActionData;
 
 class UWidget;
+class UMounteaJsonObject;
 class UMounteaSelectableInventoryItemAction;
 class IMounteaAdvancedInventoryUIManagerInterface;
 
@@ -44,9 +45,9 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryItemActionWidg
 public:
 
 	/**
-	 * Initializes this action widget from its supplied action context payload.
+	 * Initializes this action widget for the selected item identified by the payload.
 	 *
-	 * @param Payload JSON payload describing the action and context represented by this widget.
+	 * @param Payload ItemSelected_ItemAction JSON containing "groupId", "action" and optional "order". Supply both "inventory" and "itemGuid" for item-targeted actions.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
 		DisplayName="Initialize Inventory Action")

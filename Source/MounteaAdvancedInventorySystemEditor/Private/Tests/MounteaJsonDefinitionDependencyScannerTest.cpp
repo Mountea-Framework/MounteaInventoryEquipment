@@ -13,6 +13,13 @@
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
+#include "Blueprint/UserWidget.h"
+#include "GameplayTagContainer.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
+#include "Dom/JsonObject.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Helpers/MounteaJsonObject.h"
+#include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Slate/SMounteaJsonDefinitionDependencyList.h"
@@ -41,8 +48,101 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	UMounteaAdvancedInventoryGlobalConfig* config = NewObject<UMounteaAdvancedInventoryGlobalConfig>(GetTransientPackage());
 	config->SetupDefaults();
 
-	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 21);
+	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 25);
 	TestFalse(TEXT("Unused key removed"), config->JsonObjectDefinitions.Contains(TEXT("CraftingAction")));
+
+	auto checkField = [this, config](const FString& DefinitionKey, const FName FieldName, const FName PinCategory,
+		UObject* SubCategoryObject, const EPinContainerType ContainerType, const bool Required)
+	{
+		const FMounteaJsonObjectDefinition* definition = config->JsonObjectDefinitions.Find(DefinitionKey);
+		if (!TestNotNull(*FString::Printf(TEXT("%s exists"), *DefinitionKey), definition))
+			return;
+
+		const FMounteaJsonObjectDefinitionField* field = definition->Fields.FindByPredicate([FieldName](const FMounteaJsonObjectDefinitionField& Field)
+		{
+			return Field.FieldName == FieldName;
+		});
+
+		const FString label = DefinitionKey + TEXT(".") + FieldName.ToString();
+		if (!TestNotNull(*label, field))
+			return;
+
+		TestEqual(*(label + TEXT(" pin category")), field->FieldValueType.PinCategory, PinCategory);
+		TestTrue(*(label + TEXT(" subtype")), field->FieldValueType.PinSubCategoryObject.Get() == SubCategoryObject);
+		TestTrue(*(label + TEXT(" container")), field->FieldValueType.ContainerType == ContainerType);
+		TestEqual(*(label + TEXT(" required")), field->bRequired, Required);
+	};
+
+	auto checkDefinition = [this, config](const FString& DefinitionKey, const int32 FieldCount)
+	{
+		const FMounteaJsonObjectDefinition* definition = config->JsonObjectDefinitions.Find(DefinitionKey);
+		if (!TestNotNull(*FString::Printf(TEXT("%s exists"), *DefinitionKey), definition))
+			return;
+
+		TestEqual(*(DefinitionKey + TEXT(" field count")), definition->Fields.Num(), FieldCount);
+		TestEqual(*(DefinitionKey + TEXT(" has no hidden inherited fields")), definition->IncludedDefinitions.Num(), 0);
+	};
+
+	for (const FString& definitionKey : { FString(TEXT("ItemSelected_ItemActions")), FString(TEXT("ItemSelected_ItemAction")) })
+	{
+		checkField(definitionKey, TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
+		checkField(definitionKey, TEXT("inventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, false);
+	}
+
+	checkDefinition(TEXT("ItemSelected_ItemActions"), 5);
+	checkField(TEXT("ItemSelected_ItemActions"), TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass(), EPinContainerType::None, false);
+	checkField(TEXT("ItemSelected_ItemActions"), TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::Array, true);
+	checkDefinition(TEXT("ItemSelected_ItemAction"), 5);
+	checkField(TEXT("ItemSelected_ItemAction"), TEXT("action"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::None, true);
+	checkField(TEXT("ItemSelected_ItemAction"), TEXT("order"), TEXT("int"), nullptr, EPinContainerType::None, false);
+
+	checkDefinition(TEXT("FooterActionRemove"), 2);
+	checkField(TEXT("FooterActionRemove"), TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
+	checkField(TEXT("FooterActionRemove"), TEXT("action"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::None, true);
+	checkDefinition(TEXT("FooterActionsReset"), 1);
+	checkField(TEXT("FooterActionsReset"), TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
+	checkDefinition(TEXT("FooterActionsSnapshot"), 1);
+	checkField(TEXT("FooterActionsSnapshot"), TEXT("groups"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::Array, true);
+	checkDefinition(TEXT("FooterActionsSnapshotGroup"), 2);
+	checkField(TEXT("FooterActionsSnapshotGroup"), TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
+	checkField(TEXT("FooterActionsSnapshotGroup"), TEXT("entries"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::Array, true);
+
+	for (const FString& definitionKey : { FString(TEXT("ItemSelected_ItemActions")), FString(TEXT("ItemSelected_ItemAction")) })
+	{
+		const FMounteaJsonObjectDefinition& definition = config->JsonObjectDefinitions.FindChecked(definitionKey);
+		UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinition(config, definition);
+		if (!TestNotNull(*(definitionKey + TEXT(" can be constructed")), payload))
+			continue;
+
+		for (const FMounteaJsonObjectDefinitionField& field : definition.Fields)
+		{
+			if (!field.bRequired)
+			{
+				TestTrue(*(field.FieldName.ToString() + TEXT(" opts into omission")), field.bOmitIfUnset);
+				TestFalse(*(field.FieldName.ToString() + TEXT(" starts absent")), payload->GetSharedJsonObject()->HasField(field.FieldName.ToString()));
+			}
+
+			if (field.FieldName == TEXT("order"))
+				TestEqual(TEXT("Omitted order fallback"), field.DefaultIntValue, INDEX_NONE);
+		}
+	}
+
+	FMounteaJsonObjectDefinition defaultDefinition;
+	FMounteaJsonObjectDefinitionField defaultField;
+	defaultField.FieldName = TEXT("value");
+	defaultField.FieldValueType.PinCategory = TEXT("int");
+	defaultField.bRequired = false;
+	defaultDefinition.Fields.Add(defaultField);
+	UMounteaJsonObject* originalDefaults = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinition(config, defaultDefinition);
+	if (TestNotNull(TEXT("Existing optional int can be constructed"), originalDefaults))
+		TestEqual(TEXT("Existing optional fields retain zero default"), originalDefaults->GetSharedJsonObject()->GetIntegerField(TEXT("value")), 0);
+
+	defaultDefinition.Fields[0].DefaultIntValue = INDEX_NONE;
+	UMounteaJsonObject* configuredDefaults = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinition(config, defaultDefinition);
+	if (TestNotNull(TEXT("Configured int can be constructed"), configuredDefaults))
+		TestEqual(TEXT("Configured int default applied"), configuredDefaults->GetSharedJsonObject()->GetIntegerField(TEXT("value")), INDEX_NONE);
+
 
 	for (const TPair<FString, FMounteaJsonObjectDefinition>& pair : config->JsonObjectDefinitions)
 	{

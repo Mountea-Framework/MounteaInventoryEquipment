@@ -12,10 +12,13 @@
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 
 #include "Blueprint/UserWidget.h"
+#include "GameplayTagContainer.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Definitions/MounteaAdvancedInventoryGlobalUIDataTypes.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Definitions/MounteaRecipeTemplate.h"
+#include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 
 static FMounteaJsonObjectDefinitionField MakeJsonDefinitionField(const FName FieldName, const FName PinCategory, UObject* SubCategoryObject = nullptr)
@@ -279,25 +282,79 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 		}
 	));
 
+	auto inventoryField = MakeJsonDefinitionField(TEXT("inventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass());
+	inventoryField.bRequired = false;
+	inventoryField.bOmitIfUnset = true;
+
+	auto itemGuidField = MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get());
+	itemGuidField.bRequired = false;
+	itemGuidField.bOmitIfUnset = true;
+
+	auto widgetClassField = MakeJsonDefinitionField(TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass());
+	widgetClassField.bRequired = false;
+	widgetClassField.bOmitIfUnset = true;
+
+	auto orderField = MakeJsonIntDefinitionField(TEXT("order"));
+	orderField.bRequired = false;
+	orderField.bOmitIfUnset = true;
+	orderField.DefaultIntValue = INDEX_NONE;
+
 	// ItemSelected_ItemActions
-	JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemActions"), MakeJsonObjectDefinition(
-		TEXT("Payload for showing the actions of a selected item: inventory, item GUID, item actions and action widget class."),
+	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemActions"), MakeJsonObjectDefinition(
+		TEXT("Replaces one footer group in array order. Supply inventory and itemGuid when the actions target a selected item. An empty actions array clears the group."),
 		{
-			MakeJsonDefinitionField(TEXT("inventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass()),
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get()),
-			MakeJsonArrayDefinitionField(TEXT("itemActions"), TEXT("object"), UMounteaSelectableInventoryItemAction::StaticClass()),
-			MakeJsonDefinitionField(TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass())
+			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
+			MakeJsonArrayDefinitionField(TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass()),
+			inventoryField,
+			itemGuidField,
+			widgetClassField
 		}
 	));
 
 	// ItemSelected_ItemAction
-	JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemAction"), MakeJsonObjectDefinition(
-		TEXT("Payload for a single selected item action: inventory, item GUID, action widget class and action."),
+	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemAction"), MakeJsonObjectDefinition(
+		TEXT("Adds an action to one footer group. Supply inventory and itemGuid when the action targets a selected item. Omit order or use INDEX_NONE to append."),
 		{
-			MakeJsonDefinitionField(TEXT("inventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass()),
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get()),
-			MakeJsonDefinitionField(TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass()),
-			MakeJsonUObjectDefinitionField(TEXT("itemAction"), UMounteaSelectableInventoryItemAction::StaticClass())
+			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
+			MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass()),
+			inventoryField,
+			itemGuidField,
+			orderField,
+			widgetClassField
+		}
+	));
+
+	// FooterActionRemove
+	this->JsonObjectDefinitions.Add(TEXT("FooterActionRemove"), MakeJsonObjectDefinition(
+		TEXT("Removes the specified action instance from one footer action group."),
+		{
+			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
+			MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass())
+		}
+	));
+
+	// FooterActionsReset
+	this->JsonObjectDefinitions.Add(TEXT("FooterActionsReset"), MakeJsonObjectDefinition(
+		TEXT("Clears the group identified by groupId. Call Reset Footer Actions without a payload to clear all groups."),
+		{
+			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct())
+		}
+	));
+
+	// FooterActionsSnapshot
+	this->JsonObjectDefinitions.Add(TEXT("FooterActionsSnapshot"), MakeJsonObjectDefinition(
+		TEXT("Lists the footer groups in display order. Each element uses the FooterActionsSnapshotGroup definition."),
+		{
+			MakeJsonArrayDefinitionField(TEXT("groups"), TEXT("object"), UMounteaJsonObject::StaticClass())
+		}
+	));
+
+	// FooterActionsSnapshotGroup
+	this->JsonObjectDefinitions.Add(TEXT("FooterActionsSnapshotGroup"), MakeJsonObjectDefinition(
+		TEXT("Lists one group's actions in display order. Each ItemSelected_ItemAction entry identifies its target item by inventory and itemGuid when applicable."),
+		{
+			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
+			MakeJsonArrayDefinitionField(TEXT("entries"), TEXT("object"), UMounteaJsonObject::StaticClass())
 		}
 	));
 }
