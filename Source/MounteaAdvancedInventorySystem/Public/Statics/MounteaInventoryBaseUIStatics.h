@@ -28,6 +28,8 @@ class UMounteaAdvancedInventoryGlobalUIConfig;
 class UMounteaAdvancedInventorySharedHUDSubsystem;
 class UUserWidget;
 class UWidget;
+class UUIComponent;
+class UMounteaInventoryWidgetTagsComponent;
 class UMounteaInventoryScriptableAction;
 
 struct FInventoryNotificationData;
@@ -42,6 +44,57 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryBaseUIStatics : public
 	GENERATED_BODY()
 
 public:
+
+	/**
+	 * Gets the widget to which an initialized Designer UI component is attached.
+	 * @param Component Component whose widget to retrieve.
+	 * @return The owner widget, or nullptr if the component has no live owner.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		DisplayName="Get UI Component Owner Widget")
+	static UWidget* GetUIComponentOwnerWidget(UUIComponent* Component);
+
+	/**
+	 * Collects components of the requested class or its subclasses from a widget and its descendants.
+	 * @param RootWidget Widget at which to start the search, including nested widget trees and slot content.
+	 * @param ComponentClass Component class to find.
+	 * @param WidgetClassFilter Optional owner class to match. Descendants of other widget types are still searched.
+	 * @return Matching runtime component instances, or an empty array if none match.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="RootWidget"),
+		meta=(DeterminesOutputType="ComponentClass"),
+		DisplayName="Get All Widget Components By Class")
+	static TArray<UUIComponent*> GetAllWidgetComponentsByClass(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
+
+	/**
+	 * Finds each widget in the subtree that owns at least one matching UI component.
+	 * @param RootWidget First widget to inspect, followed by its descendants.
+	 * @param ComponentClass Component class to find, including subclasses.
+	 * @param WidgetClassFilter Optional class to restrict the returned widgets.
+	 * @return Each matching widget once, or an empty array if none match.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="RootWidget"),
+		DisplayName="Get All Widgets With Component")
+	static TArray<UWidget*> GetAllWidgetsWithComponent(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
+
+	/**
+	 * Finds the first widget whose Mountea widget tags component contains the exact gameplay tag.
+	 * @param RootWidget First widget to inspect, followed by its descendants in depth-first order.
+	 * @param Tag Gameplay tag to match exactly.
+	 * @param MatchingComponent Tags component that matched, or nullptr when the search fails.
+	 * @param WidgetClassFilter Optional class to restrict the matching widget.
+	 * @return The matching widget, or nullptr if no widget has the tag.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="RootWidget"),
+		DisplayName="Find First Widget With Tag")
+	static UWidget* FindFirstWidgetWithTag(UWidget* RootWidget, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
 
 	/**
 	 * Resolves a category texture from the selected screen theme, inheriting the parent texture for unset children.
@@ -438,6 +491,9 @@ public:
 		bool bSizeToContent = true);
 
 private:
+
+	static void VisitWidgetComponents(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter,
+		TFunctionRef<bool(UWidget*, UUIComponent*)> ShouldStop);
 
 	static APlayerController* FindPlayerController(AActor* Actor, int SearchDepth);
 

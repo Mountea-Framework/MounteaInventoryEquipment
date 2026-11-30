@@ -19,11 +19,15 @@
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Components/Image.h"
+#include "Components/NamedSlotInterface.h"
+#include "Components/PanelWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Settings/MounteaAdvancedInventoryThemeConfig.h"
 #include "Widgets/MounteaInventoryWidgetThemeExtension.h"
+#include "Widgets/MounteaInventoryWidgetTagsComponent.h"
+#include "Extensions/UIComponentUserWidgetExtension.h"
 
 #include "Components/ActorComponent.h"
 #include "Components/CanvasPanel.h"
@@ -41,6 +45,113 @@
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
 
+
+void UMounteaInventoryBaseUIStatics::VisitWidgetComponents(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter,
+	TFunctionRef<bool(UWidget*, UUIComponent*)> ShouldStop)
+{
+	if (!IsValid(RootWidget) || !ComponentClass)
+		return;
+
+	TArray<UWidget*> pending = {RootWidget};
+	TSet<UWidget*> visited;
+
+	while (!pending.IsEmpty())
+	{
+		UWidget* widget = pending.Pop(EAllowShrinking::No);
+
+		if (!IsValid(widget) || visited.Contains(widget))
+			continue;
+
+		visited.Add(widget);
+		const UUserWidget* owner = widget->GetTypedOuter<UUserWidget>();
+
+		if (owner && (!WidgetClassFilter || widget->IsA(WidgetClassFilter)))
+		{
+			if (const auto* extension = owner->GetExtension<UUIComponentUserWidgetExtension>())
+			{
+				for (UUIComponent* component : extension->GetComponentsFor(widget))
+				{
+					if (IsValid(component) && component->IsA(ComponentClass) && ShouldStop(widget, component))
+						return;
+				}
+			}
+		}
+
+		if (auto* slotHost = Cast<INamedSlotInterface>(widget))
+		{
+			TArray<FName> slotNames;
+			slotHost->GetSlotNames(slotNames);
+
+			for (int32 index = slotNames.Num() - 1; index >= 0; --index)
+			{
+				pending.Add(slotHost->GetContentForSlot(slotNames[index]));
+			}
+		}
+
+		if (const auto* panel = Cast<UPanelWidget>(widget))
+		{
+			for (int32 index = panel->GetChildrenCount() - 1; index >= 0; --index)
+			{
+				pending.Add(panel->GetChildAt(index));
+			}
+		}
+
+		if (const auto* userWidget = Cast<UUserWidget>(widget))
+			pending.Add(userWidget->GetRootWidget());
+	}
+}
+
+UWidget* UMounteaInventoryBaseUIStatics::GetUIComponentOwnerWidget(UUIComponent* Component)
+{
+	return IsValid(Component) ? Component->GetOwner().Get() : nullptr;
+}
+
+TArray<UUIComponent*> UMounteaInventoryBaseUIStatics::GetAllWidgetComponentsByClass(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter)
+{
+	TArray<UUIComponent*> components;
+	VisitWidgetComponents(RootWidget, ComponentClass, WidgetClassFilter, [&components](UWidget*, UUIComponent* Component)
+	{
+		components.Add(Component);
+		return false;
+	});
+
+	return components;
+}
+
+TArray<UWidget*> UMounteaInventoryBaseUIStatics::GetAllWidgetsWithComponent(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter)
+{
+	TArray<UWidget*> widgets;
+	VisitWidgetComponents(RootWidget, ComponentClass, WidgetClassFilter, [&widgets](UWidget* Widget, UUIComponent*)
+	{
+		if (widgets.IsEmpty() || widgets.Last() != Widget)
+			widgets.Add(Widget);
+
+		return false;
+	});
+
+	return widgets;
+}
+
+UWidget* UMounteaInventoryBaseUIStatics::FindFirstWidgetWithTag(UWidget* RootWidget, FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, TSubclassOf<UWidget> WidgetClassFilter)
+{
+	MatchingComponent = nullptr;
+
+	if (!Tag.IsValid())
+		return nullptr;
+
+	VisitWidgetComponents(RootWidget, UMounteaInventoryWidgetTagsComponent::StaticClass(), WidgetClassFilter, [&MatchingComponent, Tag](UWidget*, UUIComponent* Component)
+	{
+		auto* tagsComponent = CastChecked<UMounteaInventoryWidgetTagsComponent>(Component);
+
+		if (!tagsComponent->GameplayTags.HasTagExact(Tag))
+			return false;
+
+		MatchingComponent = tagsComponent;
+		return true;
+	});
+
+	return GetUIComponentOwnerWidget(MatchingComponent);
+}
 
 namespace MounteaWidgetTheme
 {
