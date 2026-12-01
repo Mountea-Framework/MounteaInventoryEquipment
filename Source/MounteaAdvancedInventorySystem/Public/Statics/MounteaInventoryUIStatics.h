@@ -28,6 +28,7 @@ struct FGameplayTagContainer;
 
 class UMounteaAdvancedInventoryUISubsystem;
 
+class UMounteaInventoryScriptableAction;
 class UUserWidget;
 class UMounteaSelectableInventoryItemAction;
 class UMounteaJsonObject;
@@ -857,7 +858,7 @@ public:
 	UFUNCTION(BlueprintPure, BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Action",
 		meta=(MounteaGetter),
 		DisplayName="Item Action - Get Item Action")
-	static TSoftClassPtr<UMounteaSelectableInventoryItemAction> ItemAction_GetItemAction(UWidget* Target);
+	static TSoftClassPtr<UMounteaInventoryScriptableAction> ItemAction_GetItemAction(UWidget* Target);
 
 #pragma endregion
 	
@@ -874,6 +875,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Construct From Actions List")
 	static void ItemActionsContainer_ConstructFromActionsList(UWidget* Target, const UMounteaJsonObject* Payload);
 
@@ -887,6 +889,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Add Item Action To Container")
 	static UWidget* ItemActionsContainer_AddItemActionToContainer(UWidget* Target, const UMounteaJsonObject* Payload);
 
@@ -898,6 +901,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Remove Item Action From Container")
 	static void ItemActionsContainer_RemoveItemActionFromContainer(UWidget* Target, UWidget* ItemActionWidget);
 
@@ -908,6 +912,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Clear Item Actions Container")
 	static void ItemActionsContainer_ClearItemActionsContainer(UWidget* Target);
 
@@ -919,6 +924,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Select Item Action")
 	static void ItemActionsContainer_SelectItemAction(UWidget* Target, UWidget* ItemActionWidget);
 
@@ -930,6 +936,7 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaGetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Get Item Actions In Container")
 	static TArray<UWidget*> ItemActionsContainer_GetItemActionsInContainer(UWidget* Target);
 
@@ -941,6 +948,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Get Item Actions In Container By Index")
 	static void ItemActionsContainer_SelectItemActionByIndex(UWidget* Target, int32 ItemActionIndex);
 	

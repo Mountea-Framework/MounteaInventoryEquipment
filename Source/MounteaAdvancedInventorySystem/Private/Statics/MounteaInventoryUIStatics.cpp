@@ -871,7 +871,7 @@ void UMounteaInventoryUIStatics::ItemAction_ExecuteItemAction(UWidget* Target)
 		LOG_ERROR(TEXT("[ExecuteItemAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
 }
 
-TSoftClassPtr<UMounteaSelectableInventoryItemAction> UMounteaInventoryUIStatics::ItemAction_GetItemAction(UWidget* Target)
+TSoftClassPtr<UMounteaInventoryScriptableAction> UMounteaInventoryUIStatics::ItemAction_GetItemAction(UWidget* Target)
 {
 	if (!IsValid(Target))
 	{

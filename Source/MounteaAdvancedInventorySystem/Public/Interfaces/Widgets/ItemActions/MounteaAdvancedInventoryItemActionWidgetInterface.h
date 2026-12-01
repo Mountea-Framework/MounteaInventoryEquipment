@@ -19,6 +19,7 @@ struct FMounteaItemActionData;
 
 class UWidget;
 class UMounteaJsonObject;
+class UMounteaInventoryScriptableAction;
 class UMounteaSelectableInventoryItemAction;
 class IMounteaAdvancedInventoryUIManagerInterface;
 
@@ -92,6 +93,6 @@ public:
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions",
 		DisplayName="Get Item Action")
-	TSoftClassPtr<UMounteaSelectableInventoryItemAction> GetItemAction() const;
-	virtual TSoftClassPtr<UMounteaSelectableInventoryItemAction> GetItemAction_Implementation() const = 0;
+	TSoftClassPtr<UMounteaInventoryScriptableAction> GetItemAction() const;
+	virtual TSoftClassPtr<UMounteaInventoryScriptableAction> GetItemAction_Implementation() const = 0;
 };
