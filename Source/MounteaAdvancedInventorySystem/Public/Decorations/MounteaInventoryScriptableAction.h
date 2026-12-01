@@ -130,35 +130,50 @@ protected:
 	 * The tag used to identify this action type.
 	 * This tag is used for filtering and identifying actions in the UI and logic.
 	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data",
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
 		meta=(Categories="Mountea_Inventory.ItemAction,Mountea_Inventory.ItemActions,ItemAction,Action"))
 	FGameplayTagContainer ItemActionTags;
+
+	/**
+	 * Logical UI input reserved for this action (for example, Mountea_Inventory.Input.Global.Confirm).
+	 * The active UI configuration maps this tag to device keys. Leave empty to allow a positional shortcut.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
+		meta=(Categories="Input,Mountea_Inventory.Input"))
+	FGameplayTag FixedInputTag;
 	
 	/**
 	 * Display name of the action shown in the user interface.
 	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration")
 	FText ActionDisplayName;
 	
 	/**
 	 * Priority value used for sorting actions in UI elements.
 	 * Higher the value, higher is the priority and earlier is the action displayed.
 	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration")
 	int32 ActionPriority = INDEX_NONE;
 
 	/**
 	 * Brief description explaining what this action does.
 	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration")
 	FText ActionDescription;
 	
+	/**
+	 * List of tags which are disabling the action.
+	 * If Item has `QuestItem` tag (temp. quest item), then `Use` would be disabled to avoid soft-locking of the quest.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration")
+	FGameplayTagContainer ItemActionBlockingTags;
+
 	/**
 	 * ContextPayload is a transient JSON object associated with the inventory action.
 	 * It holds contextual information required for initializing or executing the action
 	 * and is typically set during the initialization phase of the calling operation.
 	 */
-	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly, Category = "Primary Data")
+	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly, Category = "Configuration")
 	TObjectPtr<UMounteaJsonObject> ContextPayload;
 };
 

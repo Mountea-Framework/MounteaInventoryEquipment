@@ -62,36 +62,13 @@ public:
 	
 protected:
 	
-	/** 
-	 * Gameplay tag identifying the preferred UI Input to trigger this action. 
-	 * Limited to "Input" category only!
-	 * 
-	 * If more than 1 is specified, the list assumes first one is most preferred and last one least.
-	 * Fighting for inputs should NOT happen!
-	 * If more than 1 Item Actions end up with same preferred keys, then `ActionPriority` is what decides the order
-	 * of selection.
-	 * If you run out of UI Inputs, then the Item Action will NOT be displayed, unless you implement your own logic.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
-		meta=(Categories="Input,Mountea_Inventory.Input"),
-		meta=(TitleProperty="ActionTag"),
-		meta=(NoResetToDefault))
-	FGameplayTagContainer PreferredSelectionKeys;
-	
 	/**
 	 * Action which will be called if Inventory Item Action is required.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
 		Instanced)
 	TObjectPtr<UMounteaCallbackInventoryItemAction> CallbackAction;
-	
-	/**
-	 * List of tags which are disabling the action.
-	 * If Item has `QuestItem` tag (temp. quest item), then `Use` would be disabled to avoid soft-locking of the quest.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration")
-	FGameplayTagContainer ItemActionBlockingTags;
-	
+
 public:
 	
 	/**
