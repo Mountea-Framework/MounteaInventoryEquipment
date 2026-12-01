@@ -853,12 +853,12 @@ public:
 	 *
 	 * @param Target The target widget from which to retrieve the item action class. Must implement the MounteaAdvancedInventoryItemActionWidgetInterface.
 	 * 
-	 * @return A TSoftClassPtr to the UMounteaInventorySimpleItemAction class if available; otherwise, returns nullptr.
+	 * @return The UMounteaInventorySimpleItemAction class if available; otherwise, returns nullptr.
 	 */
 	UFUNCTION(BlueprintPure, BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Action",
 		meta=(MounteaGetter),
 		DisplayName="Item Action - Get Item Action")
-	static TSoftClassPtr<UMounteaInventoryScriptableAction> ItemAction_GetItemAction(UWidget* Target);
+	static UMounteaInventoryScriptableAction* ItemAction_GetItemAction(UWidget* Target);
 
 #pragma endregion
 	
