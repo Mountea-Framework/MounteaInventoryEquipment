@@ -13,9 +13,13 @@
 
 #include "Components/MounteaCraftingParticipantComponent.h"
 #include "Components/MounteaInventoryComponent.h"
-#include "Decorations/MounteaCraftingAction.h"
-#include "Decorations/MounteaInventoryItemAction.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
+#include "Statics/MounteaItemActionContextStatics.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Helpers/MounteaJsonObject.h"
 #include "Definitions/MounteaRecipeTemplate.h"
+#include "Decorations/MounteaItemActionCommand.h"
+#include "Widgets/MounteaAdvancedInventoryBaseWidget.h"
 #include "MounteaActionContextTestTypes.generated.h"
 
 UCLASS(Transient, NotBlueprintable)
@@ -55,7 +59,7 @@ public:
 };
 
 UCLASS(Transient, NotBlueprintable)
-class UMounteaActionContextItemProbe : public UMounteaInventoryItemAction
+class UMounteaActionContextItemProbe : public UMounteaInventoryScriptableAction
 {
 	GENERATED_BODY()
 
@@ -63,14 +67,25 @@ public:
 	const UMounteaJsonObject* GetPayload() const { return ContextPayload; }
 	bool AllowAction = true;
 	void SetBlockingTags(const FGameplayTagContainer& Tags) { ItemActionBlockingTags = Tags; }
+	virtual bool InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload) override
+	{
+		return this->IsAllowed(Payload);
+	}
+	virtual bool ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload) override
+	{
+		return this->IsAllowed(Payload);
+	}
 	virtual bool IsAllowed_Implementation(const UMounteaJsonObject* Payload) const override
 	{
-		return AllowAction && Super::IsAllowed_Implementation(Payload);
+		TScriptInterface<IMounteaAdvancedInventoryInterface> inventory;
+		FMounteaInventoryItem item;
+		return AllowAction && Super::IsAllowed_Implementation(Payload) &&
+			UMounteaItemActionContextStatics::ResolveItemFromPayload(Payload, inventory, item);
 	}
 };
 
 UCLASS(Transient, NotBlueprintable)
-class UMounteaActionContextRecipeProbe : public UMounteaCraftingAction
+class UMounteaActionContextRecipeProbe : public UMounteaInventoryScriptableAction
 {
 	GENERATED_BODY()
 
@@ -79,6 +94,79 @@ public:
 	bool AllowAction = true;
 	virtual bool IsAllowed_Implementation(const UMounteaJsonObject* Payload) const override
 	{
-		return AllowAction && Super::IsAllowed_Implementation(Payload);
+		UObject* participant = nullptr;
+		UObject* recipeObject = nullptr;
+
+		if (!AllowAction || !Super::IsAllowed_Implementation(Payload) ||
+			!UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(const_cast<UMounteaJsonObject*>(Payload), TEXT("craftingParticipant"), participant) ||
+			!UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(const_cast<UMounteaJsonObject*>(Payload), TEXT("recipeTemplate"), recipeObject))
+			return false;
+
+		auto* recipe = Cast<UMounteaRecipeTemplate>(recipeObject);
+		return IsValid(participant) && participant->Implements<UMounteaAdvancedCraftingParticipantInterface>() &&
+			IsValid(recipe) && IMounteaAdvancedCraftingParticipantInterface::Execute_IsCraftingPossible(participant, recipe);
+	}
+};
+
+UCLASS(Transient, NotBlueprintable)
+class UMounteaActionContextCommandProbe : public UMounteaItemActionCommand
+{
+	GENERATED_BODY()
+
+public:
+	UMounteaActionContextCommandProbe() { Command = FName(TEXT("CustomPresentation")); }
+	void SetCommand(FName Value) { Command = Value; }
+};
+
+UCLASS(Transient, NotBlueprintable)
+class UMounteaActionContextWidgetProbe : public UMounteaAdvancedInventoryBaseWidget
+{
+	GENERATED_BODY()
+
+public:
+	TArray<FString> Commands;
+	TArray<UMounteaInventoryScriptableAction*> Actions;
+	TArray<UObject*> Providers;
+	TArray<const UMounteaJsonObject*> Subjects;
+	TArray<FGuid> ItemGuids;
+	TArray<FGuid> RecipeGuids;
+	TArray<UObject*> InventoryOwners;
+	bool AllInvocationsExecuting = true;
+
+	void ResetCommands()
+	{
+		Commands.Reset();
+		Actions.Reset();
+		Providers.Reset();
+		Subjects.Reset();
+		ItemGuids.Reset();
+		RecipeGuids.Reset();
+		InventoryOwners.Reset();
+		AllInvocationsExecuting = true;
+	}
+
+	virtual void ProcessInventoryWidgetCommand_Implementation(const FString& Value, UObject* OptionalPayload = nullptr) override
+	{
+		Commands.Add(Value);
+		auto* action = Cast<UMounteaInventoryScriptableAction>(OptionalPayload);
+		Actions.Add(action);
+		Providers.Add(IsValid(action) ? action->GetOuter() : nullptr);
+		const auto* subject = IsValid(action) ? action->GetInvocationSubject() : nullptr;
+		Subjects.Add(subject);
+		AllInvocationsExecuting &= IsValid(action) && action->IsExecutingInvocation();
+		FGuid itemGuid;
+		FGuid recipeGuid;
+		UObject* inventory = nullptr;
+
+		if (IsValid(subject))
+		{
+			subject->GetGuidField(TEXT("itemGuid"), itemGuid);
+			subject->GetGuidField(TEXT("recipeGuid"), recipeGuid);
+			UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(const_cast<UMounteaJsonObject*>(subject), TEXT("owningInventory"), inventory);
+		}
+
+		ItemGuids.Add(itemGuid);
+		RecipeGuids.Add(recipeGuid);
+		InventoryOwners.Add(inventory);
 	}
 };

@@ -20,12 +20,30 @@
 #include "Components/MounteaCraftingParticipantUIComponent.h"
 #include "Components/MounteaInventoryUIComponent.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
+#include "Decorations/MounteaCallbackInventoryItemAction.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Statics/MounteaInventoryStatics.h"
 #include "Statics/MounteaItemActionContextStatics.h"
-#include "NativeGameplayTags.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 
-UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MounteaActionContextBlocked, "Mountea.Test.ActionContext.Blocked");
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaActionHierarchyTest, "Mountea.InventorySystem.ActionContext.Hierarchy",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaActionHierarchyTest::RunTest(const FString& Parameters)
+{
+	auto* base = UMounteaInventoryScriptableAction::StaticClass();
+	TestEqual(TEXT("Selectable actions directly inherit the shared base"), UMounteaSelectableInventoryItemAction::StaticClass()->GetSuperClass(), base);
+	TestEqual(TEXT("Callbacks directly inherit the shared base"), UMounteaCallbackInventoryItemAction::StaticClass()->GetSuperClass(), base);
+
+	for (const TCHAR* oldClass : { TEXT("/Script/MounteaAdvancedInventorySystem.MounteaInventoryItemAction"), TEXT("/Script/MounteaAdvancedInventorySystem.MounteaCraftingAction") })
+	{
+		FSoftClassPath path(oldClass);
+		TestTrue(oldClass, path.FixupCoreRedirects());
+		TestEqual(TEXT("Existing class reference resolves to the shared base"), path.TryLoadClass<UObject>(), base);
+	}
+
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaInventoryActionContextTest, "Mountea.InventorySystem.ActionContext.Inventory",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -72,7 +90,7 @@ bool FMounteaInventoryActionContextTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Custom policy does not hide a valid item"), UMounteaItemActionContextStatics::IsItemActionValid(provider, configured, subject));
 	TestFalse(TEXT("Custom action policy disables inventory action"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, configured, subject));
 	configured->AllowAction = true;
-	const FGameplayTag blockedTag = TAG_MounteaActionContextBlocked;
+	const FGameplayTag blockedTag = FGameplayTag::RequestGameplayTag(TEXT("Mountea_Inventory.Category.QuestItems"));
 	FGameplayTagContainer blockedTags(blockedTag);
 	configured->SetBlockingTags(blockedTags);
 	inventory->ItemTags = blockedTags;
@@ -81,6 +99,74 @@ bool FMounteaInventoryActionContextTest::RunTest(const FString& Parameters)
 	configured->SetBlockingTags(FGameplayTagContainer());
 	TestNull(TEXT("Read checks leave configured payload untouched"), configured->GetPayload());
 	TestFalse(TEXT("Unsupported provider has no valid item action"), UMounteaItemActionContextStatics::IsItemActionValid(itemTemplate, configured, subject));
+
+	const TSubclassOf<UMounteaInventoryScriptableAction> itemActionClass = UMounteaActionContextItemProbe::StaticClass();
+	auto* classConfigured = itemActionClass.GetDefaultObject();
+	TestTrue(TEXT("Inventory action class default is a valid candidate"), UMounteaItemActionContextStatics::IsItemActionValid(provider, classConfigured, subject));
+	TestTrue(TEXT("Inventory action class default is enabled"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, classConfigured, subject));
+	auto* classInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, classConfigured, subject);
+	TestTrue(TEXT("Inventory class candidate produces a separate invocation"), classInvocation && classInvocation != classConfigured);
+	TestTrue(TEXT("Inventory invocation from class candidate executes"), UMounteaInventoryStatics::ExecuteInventoryAction(classInvocation));
+	TestTrue(TEXT("Inventory class default stays configured"), classConfigured->IsConfiguredAction());
+	TestNull(TEXT("Inventory class default keeps no invocation payload"), Cast<UMounteaActionContextItemProbe>(classConfigured)->GetPayload());
+	TestFalse(TEXT("Inventory class default cannot execute directly"), UMounteaInventoryStatics::ExecuteInventoryAction(classConfigured));
+
+	auto* command = NewObject<UMounteaActionContextCommandProbe>();
+	command->SetCommand(TEXT("Inventory.CustomPresentation"));
+	auto* originScreen = NewObject<UMounteaActionContextWidgetProbe>();
+	auto* replacementScreen = NewObject<UMounteaActionContextWidgetProbe>();
+	IMounteaAdvancedInventoryUIManagerInterface::Execute_SetInventoryWidget(provider, originScreen);
+	auto* commandInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);
+	if (!TestNotNull(TEXT("Generic inventory command initializes with an open screen"), commandInvocation))
+		return false;
+
+	UMounteaJsonObject* changedSubject = nullptr;
+	subject->SetGuidField(TEXT("itemGuid"), secondId, changedSubject);
+	UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(subject, TEXT("owningInventory"), otherInventory, changedSubject);
+	IMounteaAdvancedInventoryUIManagerInterface::Execute_ItemSelected(provider, secondId);
+	IMounteaAdvancedInventoryUIManagerInterface::Execute_SetInventoryWidget(provider, replacementScreen);
+	originScreen->ResetCommands();
+	replacementScreen->ResetCommands();
+	TestTrue(TEXT("Unrelated inventory command is forwarded after selection and screen change"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
+	if (TestEqual(TEXT("Current inventory screen receives one command"), replacementScreen->Commands.Num(), 1))
+	{
+		TestEqual(TEXT("Command name is forwarded unchanged"), replacementScreen->Commands[0], FString(TEXT("Inventory.CustomPresentation")));
+		TestTrue(TEXT("Screen receives exact invocation as its payload"), replacementScreen->Actions[0] == commandInvocation);
+		TestTrue(TEXT("Screen sees the originating provider"), replacementScreen->Providers[0] == provider);
+		TestTrue(TEXT("Screen sees a copied subject"), replacementScreen->Subjects[0] != subject);
+		TestEqual(TEXT("Copied item GUID survives source mutation"), replacementScreen->ItemGuids[0], firstId);
+		TestTrue(TEXT("Copied inventory survives source mutation"), replacementScreen->InventoryOwners[0] == inventory);
+		TestTrue(TEXT("Dispatch occurs while the invocation is executing"), replacementScreen->AllInvocationsExecuting);
+	}
+
+	TestTrue(TEXT("Previous inventory screen receives no command after replacement"), originScreen->Commands.IsEmpty());
+	TestFalse(TEXT("Command invocation cannot be dispatched twice"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
+	subject->SetGuidField(TEXT("itemGuid"), firstId, changedSubject);
+	UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(subject, TEXT("owningInventory"), inventory, changedSubject);
+	IMounteaAdvancedInventoryUIManagerInterface::Execute_SetInventoryWidget(provider, nullptr);
+	auto* missingScreenInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);
+	IMounteaAdvancedInventoryUIManagerInterface::Execute_SetInventoryWidget(provider, replacementScreen);
+	replacementScreen->ResetCommands();
+	if (!TestNotNull(TEXT("Inventory action initializes before a screen is open"), missingScreenInvocation))
+		return false;
+
+	TestTrue(TEXT("Inventory command resolves a screen opened after initialization"), UMounteaInventoryStatics::ExecuteInventoryAction(missingScreenInvocation));
+	if (TestEqual(TEXT("Later inventory screen receives the command"), replacementScreen->Commands.Num(), 1))
+	{
+		TestTrue(TEXT("Later screen receives the exact inventory invocation"), replacementScreen->Actions[0] == missingScreenInvocation);
+		TestTrue(TEXT("Later screen receives original inventory provider"), replacementScreen->Providers[0] == provider);
+		TestEqual(TEXT("Later screen receives captured item"), replacementScreen->ItemGuids[0], firstId);
+	}
+
+	auto* closedScreenInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);
+	if (!TestNotNull(TEXT("Inventory action initializes while a screen is open"), closedScreenInvocation))
+		return false;
+
+	IMounteaAdvancedInventoryUIManagerInterface::Execute_SetInventoryWidget(provider, nullptr);
+	originScreen->ResetCommands();
+	replacementScreen->ResetCommands();
+	TestFalse(TEXT("Inventory command fails when screen closes before execution"), UMounteaInventoryStatics::ExecuteInventoryAction(closedScreenInvocation));
+	TestTrue(TEXT("Closed inventory screens receive no command"), originScreen->Commands.IsEmpty() && replacementScreen->Commands.IsEmpty());
 
 	auto activate = [&]() { return Cast<UMounteaActionContextItemProbe>(UMounteaInventoryStatics::CreateInitializedItemAction(provider, configured, subject)); };
 	auto* first = activate();
@@ -125,11 +211,84 @@ bool FMounteaCraftingActionContextTest::RunTest(const FString& Parameters)
 
 	auto* configured = NewObject<UMounteaActionContextRecipeProbe>();
 	TestTrue(TEXT("Known recipe is valid"), UMounteaItemActionContextStatics::IsItemActionValid(provider, configured, subject));
-	TestTrue(TEXT("Available recipe is enabled by native crafting policy"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, configured, subject));
+	TestTrue(TEXT("Concrete recipe action permits available recipe"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, configured, subject));
 	participant->CraftingPossible = false;
 	TestTrue(TEXT("Unavailable recipe remains valid"), UMounteaItemActionContextStatics::IsItemActionValid(provider, configured, subject));
-	TestFalse(TEXT("Unavailable recipe is disabled"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, configured, subject));
+	TestFalse(TEXT("Concrete recipe action rejects missing ingredients"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, configured, subject));
+	const TSubclassOf<UMounteaInventoryScriptableAction> recipeActionClass = UMounteaActionContextRecipeProbe::StaticClass();
+	auto* classConfigured = recipeActionClass.GetDefaultObject();
+	TestTrue(TEXT("Generic recipe action class default is a valid candidate"), UMounteaItemActionContextStatics::IsItemActionValid(provider, classConfigured, subject));
+	TestFalse(TEXT("Generic recipe action class still requires ingredients"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, classConfigured, subject));
+	const TSubclassOf<UMounteaInventoryScriptableAction> commandActionClass = UMounteaActionContextCommandProbe::StaticClass();
+	auto* classCommand = commandActionClass.GetDefaultObject();
+	TestTrue(TEXT("Generic command class remains valid without ingredients"), UMounteaItemActionContextStatics::IsItemActionValid(provider, classCommand, subject));
+	TestTrue(TEXT("Generic command class remains enabled without ingredients"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, classCommand, subject));
+	TestNull(TEXT("Generic command class default has no captured subject"), classCommand->GetInvocationSubject());
+	TestTrue(TEXT("Generic command class default stays configured"), classCommand->IsConfiguredAction());
+
+	auto* command = NewObject<UMounteaActionContextCommandProbe>();
+	command->SetCommand(TEXT("Crafting.CustomPresentation"));
+	auto* originScreen = NewObject<UMounteaActionContextWidgetProbe>();
+	auto* replacementScreen = NewObject<UMounteaActionContextWidgetProbe>();
+	IMounteaAdvancedCraftingParticipantUIInterface::Execute_SetCraftingWidget(provider, originScreen);
+	auto* classCommandInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, classCommand, subject);
+	TestTrue(TEXT("Generic command class produces a separate invocation"), classCommandInvocation && classCommandInvocation != classCommand);
+	TestTrue(TEXT("Unrelated crafting command stays enabled without ingredients"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, command, subject));
+	auto* commandInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);
+	if (!TestNotNull(TEXT("Generic crafting command initializes with an open screen"), commandInvocation))
+		return false;
+
+	const FGuid replacementRecipeId = FGuid::NewGuid();
+	subject->SetGuidField(TEXT("recipeGuid"), replacementRecipeId, result);
+	IMounteaAdvancedCraftingParticipantUIInterface::Execute_CraftableItemSelected(provider, replacementRecipeId);
+	IMounteaAdvancedCraftingParticipantUIInterface::Execute_SetCraftingWidget(provider, replacementScreen);
+	originScreen->ResetCommands();
+	replacementScreen->ResetCommands();
+	TestTrue(TEXT("Unrelated crafting command forwards without ingredients after screen change"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
+	if (TestEqual(TEXT("Current crafting screen receives one command"), replacementScreen->Commands.Num(), 1))
+	{
+		TestEqual(TEXT("Crafting command name is forwarded unchanged"), replacementScreen->Commands[0], FString(TEXT("Crafting.CustomPresentation")));
+		TestTrue(TEXT("Crafting screen receives exact invocation"), replacementScreen->Actions[0] == commandInvocation);
+		TestTrue(TEXT("Crafting screen sees its original provider"), replacementScreen->Providers[0] == provider);
+		TestTrue(TEXT("Crafting screen sees a copied subject"), replacementScreen->Subjects[0] != subject);
+		TestEqual(TEXT("Captured recipe survives highlight and source changes"), replacementScreen->RecipeGuids[0], recipe->RecipeGuid);
+		TestTrue(TEXT("Crafting dispatch occurs while invocation executes"), replacementScreen->AllInvocationsExecuting);
+	}
+
+	TestTrue(TEXT("Previous crafting screen receives no command after replacement"), originScreen->Commands.IsEmpty());
+	TestFalse(TEXT("Crafting command cannot dispatch twice"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
+	subject->SetGuidField(TEXT("recipeGuid"), recipe->RecipeGuid, result);
+	IMounteaAdvancedCraftingParticipantUIInterface::Execute_SetCraftingWidget(provider, nullptr);
+	auto* missingScreenInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);
+	IMounteaAdvancedCraftingParticipantUIInterface::Execute_SetCraftingWidget(provider, replacementScreen);
+	replacementScreen->ResetCommands();
+	if (!TestNotNull(TEXT("Crafting action initializes before a screen is open"), missingScreenInvocation))
+		return false;
+
+	TestTrue(TEXT("Crafting command resolves a screen opened after initialization"), UMounteaInventoryStatics::ExecuteInventoryAction(missingScreenInvocation));
+	if (TestEqual(TEXT("Later crafting screen receives the command"), replacementScreen->Commands.Num(), 1))
+	{
+		TestTrue(TEXT("Later screen receives exact crafting invocation"), replacementScreen->Actions[0] == missingScreenInvocation);
+		TestTrue(TEXT("Later screen receives original crafting provider"), replacementScreen->Providers[0] == provider);
+		TestEqual(TEXT("Later screen receives captured recipe"), replacementScreen->RecipeGuids[0], recipe->RecipeGuid);
+	}
+
+	auto* closedScreenInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);
+	if (!TestNotNull(TEXT("Crafting action initializes while a screen is open"), closedScreenInvocation))
+		return false;
+
+	IMounteaAdvancedCraftingParticipantUIInterface::Execute_SetCraftingWidget(provider, nullptr);
+	originScreen->ResetCommands();
+	replacementScreen->ResetCommands();
+	TestFalse(TEXT("Crafting command fails when screen closes before execution"), UMounteaInventoryStatics::ExecuteInventoryAction(closedScreenInvocation));
+	TestTrue(TEXT("Closed crafting screens receive no command"), originScreen->Commands.IsEmpty() && replacementScreen->Commands.IsEmpty());
+
 	participant->CraftingPossible = true;
+	TestTrue(TEXT("Generic recipe class enables when ingredients become available"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, classConfigured, subject));
+	auto* classInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, classConfigured, subject);
+	TestTrue(TEXT("Generic recipe class produces a separate initialized invocation"), classInvocation && classInvocation != classConfigured);
+	TestTrue(TEXT("Recipe class default stays configured"), classConfigured->IsConfiguredAction());
+	TestNull(TEXT("Recipe class default keeps no invocation payload"), Cast<UMounteaActionContextRecipeProbe>(classConfigured)->GetPayload());
 	configured->AllowAction = false;
 	TestFalse(TEXT("Custom crafting action policy is respected"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, configured, subject));
 	configured->AllowAction = true;
@@ -147,6 +306,8 @@ bool FMounteaCraftingActionContextTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Forgotten recipe becomes invalid"), UMounteaItemActionContextStatics::IsItemActionValid(provider, configured, subject));
 	TestFalse(TEXT("Forgotten recipe becomes disabled"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, configured, subject));
 	TestNull(TEXT("Unknown recipe rejected"), UMounteaInventoryStatics::CreateInitializedItemAction(provider, configured, subject));
+	TestFalse(TEXT("Generic command class rejects a forgotten recipe"), UMounteaItemActionContextStatics::IsItemActionEnabled(provider, classCommand, subject));
+	TestNull(TEXT("Generic command class cannot initialize for a forgotten recipe"), UMounteaInventoryStatics::CreateInitializedItemAction(provider, classCommand, subject));
 	return true;
 }
 

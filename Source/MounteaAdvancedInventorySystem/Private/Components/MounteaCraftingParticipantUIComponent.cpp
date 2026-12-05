@@ -403,9 +403,6 @@ bool UMounteaCraftingParticipantUIComponent::IsItemActionEnabled_Implementation(
 	if (!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !this->ResolveItemActionSubject(Subject, participant, recipe))
 		return false;
 
-	if (!IMounteaAdvancedCraftingParticipantInterface::Execute_IsCraftingPossible(participant, recipe))
-		return false;
-
 	const auto* payload = this->CreateResolvedItemActionPayload(participant, recipe);
 	return IsValid(payload) && ConfiguredAction->IsAllowed(payload);
 }
