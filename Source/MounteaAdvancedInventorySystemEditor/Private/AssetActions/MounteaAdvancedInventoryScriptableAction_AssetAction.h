@@ -1,4 +1,4 @@
-// Copyright (C) 2025 Dominik (Pavlicek) Morse. All rights reserved.
+// Copyright (C) 2026 Dominik (Pavlicek) Morse. All rights reserved.
 //
 // Developed for the Mountea Framework as a free tool. This solution is provided
 // for use and sharing without charge. Redistribution is allowed under the following conditions:
@@ -16,13 +16,13 @@
 #include "Utilities/MounteaAdvancedInventoryEditorUtilities.h"
 
 /**
- * Asset actions for Mountea Crafting Action Blueprints.
+ * Asset actions for Mountea Scriptable Action Blueprints.
  */
-class FMounteaAdvancedInventoryCraftingAction_AssetAction : public FAssetTypeActions_Base
+class FMounteaAdvancedInventoryScriptableAction_AssetAction : public FAssetTypeActions_Base
 {
 public:
 
-	FMounteaAdvancedInventoryCraftingAction_AssetAction();
+	FMounteaAdvancedInventoryScriptableAction_AssetAction();
 
 	virtual FText GetName() const override;
 	virtual FColor GetTypeColor() const override;
@@ -37,12 +37,13 @@ public:
 
 	virtual void BuildBackendFilter(FARFilter& InFilter) override
 	{
-		FilterAddNativeParentClassPath(InFilter, GetSupportedClass());
+		FilterAddNativeParentClassPath(InFilter, this->GetSupportedClass());
 
 		// Add all native child classes of the supported class to the filter
 		TArray<UClass*> nativeChildClasses;
 		TArray<UClass*> blueprintChildClasses;
-		FMounteaAdvancedInventoryEditorUtilities::GetAllChildClassesOf(GetSupportedClass(), nativeChildClasses, blueprintChildClasses);
+		FMounteaAdvancedInventoryEditorUtilities::GetAllChildClassesOf(this->GetSupportedClass(), nativeChildClasses, blueprintChildClasses);
+
 		for (const UClass* childNativeClass : nativeChildClasses)
 		{
 			FilterAddNativeParentClassPath(InFilter, childNativeClass);
@@ -55,9 +56,7 @@ public:
 	static void FilterAddNativeParentClassPath(FARFilter& InFilter, const UClass* Class)
 	{
 		if (Class == nullptr)
-		{
 			return;
-		}
 
 		const FString value = FString::Printf(
 			TEXT("%s'%s'"),

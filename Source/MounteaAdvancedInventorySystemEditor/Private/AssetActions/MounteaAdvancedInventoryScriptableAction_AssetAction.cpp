@@ -1,4 +1,4 @@
-// Copyright (C) 2025 Dominik (Pavlicek) Morse. All rights reserved.
+// Copyright (C) 2026 Dominik (Pavlicek) Morse. All rights reserved.
 //
 // Developed for the Mountea Framework as a free tool. This solution is provided
 // for use and sharing without charge. Redistribution is allowed under the following conditions:
@@ -9,43 +9,41 @@
 //
 // For more information, visit: https://mountea.tools
 
-#include "MounteaAdvancedInventoryCraftingAction_AssetAction.h"
+#include "MounteaAdvancedInventoryScriptableAction_AssetAction.h"
 
-#include "Decorations/MounteaCraftingAction.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Definitions/MounteaAdvancedInventoryEditorBaseTypes.h"
 
-#define LOCTEXT_NAMESPACE "MounteaAdvancedInventoryCraftingAction"
+#define LOCTEXT_NAMESPACE "MounteaAdvancedInventoryScriptableAction"
 
-FMounteaAdvancedInventoryCraftingAction_AssetAction::FMounteaAdvancedInventoryCraftingAction_AssetAction()
+FMounteaAdvancedInventoryScriptableAction_AssetAction::FMounteaAdvancedInventoryScriptableAction_AssetAction()
 {
 }
 
-FText FMounteaAdvancedInventoryCraftingAction_AssetAction::GetName() const
+FText FMounteaAdvancedInventoryScriptableAction_AssetAction::GetName() const
 {
-	return LOCTEXT("MounteaAdvancedInventoryCraftingAction_Name", "Mountea Crafting Action");
+	return LOCTEXT("MounteaAdvancedInventoryScriptableAction_Name", "Mountea Scriptable Action");
 }
 
-FColor FMounteaAdvancedInventoryCraftingAction_AssetAction::GetTypeColor() const
+FColor FMounteaAdvancedInventoryScriptableAction_AssetAction::GetTypeColor() const
 {
 	return FColor::Purple;
 }
 
-UClass* FMounteaAdvancedInventoryCraftingAction_AssetAction::GetSupportedClass() const
+UClass* FMounteaAdvancedInventoryScriptableAction_AssetAction::GetSupportedClass() const
 {
-	return UMounteaCraftingAction::StaticClass();
+	return UMounteaInventoryScriptableAction::StaticClass();
 }
 
-uint32 FMounteaAdvancedInventoryCraftingAction_AssetAction::GetCategories()
+uint32 FMounteaAdvancedInventoryScriptableAction_AssetAction::GetCategories()
 {
 	if (FModuleManager::Get().IsModuleLoaded("AssetTools"))
-	{
 		return FAssetToolsModule::GetModule().Get().FindAdvancedAssetCategory(FName("MounteaAdvancedInventorySystem"));
-	}
 
 	return EAssetTypeCategories::Misc;
 }
 
-const TArray<FText>& FMounteaAdvancedInventoryCraftingAction_AssetAction::GetSubMenus() const
+const TArray<FText>& FMounteaAdvancedInventoryScriptableAction_AssetAction::GetSubMenus() const
 {
 	static const TArray<FText> assetTypeActionSubMenu
 	{

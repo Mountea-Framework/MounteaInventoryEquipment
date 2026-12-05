@@ -1,4 +1,4 @@
-// Copyright (C) 2025 Dominik (Pavlicek) Morse. All rights reserved.
+// Copyright (C) 2026 Dominik (Pavlicek) Morse. All rights reserved.
 //
 // Developed for the Mountea Framework as a free tool. This solution is provided
 // for use and sharing without charge. Redistribution is allowed under the following conditions:
@@ -13,21 +13,21 @@
 
 #include "CoreMinimal.h"
 #include "Factories/Factory.h"
-#include "MounteaAdvancedInventoryCraftingAction_Factory.generated.h"
+#include "MounteaAdvancedInventoryScriptableAction_Factory.generated.h"
 
-class UMounteaCraftingAction;
+class UMounteaInventoryScriptableAction;
 
 /**
- * Creates Blueprint assets derived from a chosen UMounteaCraftingAction child class.
+ * Creates Blueprint assets derived from a chosen UMounteaInventoryScriptableAction child class.
  */
 UCLASS()
-class MOUNTEAADVANCEDINVENTORYSYSTEMEDITOR_API UMounteaAdvancedInventoryCraftingAction_Factory : public UFactory
+class MOUNTEAADVANCEDINVENTORYSYSTEMEDITOR_API UMounteaAdvancedInventoryScriptableAction_Factory : public UFactory
 {
 	GENERATED_BODY()
 
 public:
 
-	UMounteaAdvancedInventoryCraftingAction_Factory();
+	UMounteaAdvancedInventoryScriptableAction_Factory();
 
 	virtual bool ConfigureProperties() override;
 	virtual UObject* FactoryCreateNew(UClass* Class, UObject* InParent, FName Name, EObjectFlags Flags, UObject* Context, FFeedbackContext* Warn) override;
@@ -36,5 +36,5 @@ private:
 
 	// Parent class chosen in ConfigureProperties
 	UPROPERTY()
-	TSubclassOf<UMounteaCraftingAction> ParentClass;
+	TSubclassOf<UMounteaInventoryScriptableAction> ParentClass;
 };
