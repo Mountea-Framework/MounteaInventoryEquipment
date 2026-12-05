@@ -44,9 +44,43 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal",
 		meta=(MounteaSetter),
 		meta=(WorldContext="Context"),
+		meta=(CallableWithoutWorldContext),
 		meta=(DefaultToSelf="Context"),
-		meta=(DisplayName="Modal - Create Modal Window Widget"))
+		DisplayName="Modal - Create Modal Window Widget")
 	static UUserWidget* CreateModalWindowWidget(UObject* Context, UObject* OptionalPayload);
+
+	/**
+	 * Returns the original message supplied when creating a native modal window, including non-JSON messages.
+	 *
+	 * @param Target Modal window whose captured origin is queried.
+	 * @return Original message object, or nullptr if the window has no message or does not use the native modal base.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaGetter),
+		DisplayName="Modal Window - Get Original Message")
+	static UObject* GetModalMessage(UObject* Target);
+
+	/**
+	 * Returns the initiator captured independently of any optional item action.
+	 *
+	 * @param Target Modal window whose captured origin is queried.
+	 * @return The request's modalInitiator, its creation context when no initiator was supplied, or nullptr for an unsupported window.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaGetter),
+		DisplayName="Modal Window - Get Initiator")
+	static UObject* GetModalInitiator(UObject* Target);
+
+	/**
+	 * Cancels a native modal window through its cancellation event, closes it and cancels an optional captured queued action.
+	 *
+	 * @param Target Modal window to cancel, without requiring a reference to its content widget.
+	 * @return True when the target uses the native modal base and the cancellation request was delivered.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaSetter),
+		DisplayName="Modal Window - Cancel")
+	static bool CancelModalWindow(UObject* Target);
 
 	/**
 	 * Creates modal content for the specified modal type.
@@ -61,8 +95,9 @@ public:
 		meta=(MounteaModalType),
 		meta=(MounteaModalTypePin="ModalType"),
 		meta=(WorldContext="Context"),
+		meta=(CallableWithoutWorldContext),
 		meta=(DefaultToSelf="Context"),
-		meta=(DisplayName="Modal - Create Modal Content Widget"))
+		DisplayName="Modal - Create Modal Content Widget")
 	static UUserWidget* CreateModalContentWidget(UObject* Context, const FString& ModalType, UMounteaJsonObject* InPayload);
 
 	/**

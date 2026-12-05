@@ -24,6 +24,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
+#include "Widgets/Modals/MounteaAdvancedInventoryModalBaseWidget.h"
 
 #define MOUNTEA_BIND_MODAL_CONTENT_DELEGATE(Target, Binding, HandleGetter) \
 	if (!IsValid(Target) || !(Binding).IsBound()) \
@@ -81,10 +82,36 @@ UUserWidget* UMounteaInventoryModalStatics::CreateModalWindowWidget(UObject* Con
 	if (!IsValid(newWidget))
 		return nullptr;
 
+	if (auto* nativeModal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(newWidget))
+		nativeModal->InitializeModalRequest(OptionalPayload, Context);
+
 	if (newWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
 		IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(newWidget, InventoryUICommands::General::Create, OptionalPayload);
 
 	return newWidget;
+}
+
+UObject* UMounteaInventoryModalStatics::GetModalMessage(UObject* Target)
+{
+	const auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(Target);
+	return IsValid(modal) ? modal->GetModalMessage() : nullptr;
+}
+
+UObject* UMounteaInventoryModalStatics::GetModalInitiator(UObject* Target)
+{
+	const auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(Target);
+	return IsValid(modal) ? modal->GetModalInitiator() : nullptr;
+}
+
+bool UMounteaInventoryModalStatics::CancelModalWindow(UObject* Target)
+{
+	auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(Target);
+
+	if (!IsValid(modal))
+		return false;
+
+	modal->RequestModalCancellation();
+	return true;
 }
 
 UUserWidget* UMounteaInventoryModalStatics::CreateModalContentWidget(UObject* Context, const FString& ModalType, UMounteaJsonObject* InPayload)

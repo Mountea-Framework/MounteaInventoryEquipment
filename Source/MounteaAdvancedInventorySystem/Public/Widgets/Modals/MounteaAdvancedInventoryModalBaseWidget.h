@@ -20,9 +20,11 @@
 
 class UPanelWidget;
 class UMounteaJsonObject;
+class UMounteaSelectableInventoryItemAction;
 
 /**
- * Base modal window widget capable of hosting modal content widgets.
+ * Base modal window that captures its request and initiator, routes content input and responses,
+ * and completes an optional queued action. Blueprint overrides retain control of presentation.
  */
 UCLASS(Blueprintable, BlueprintType)
 class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryModalBaseWidget : public UUserWidget,
@@ -33,8 +35,8 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryModalBaseWidge
 public:
 	
 	virtual void AddModalContentToModalWindow_Implementation(UUserWidget* ModalContentWidget, UMounteaJsonObject* Payload) override;
-	virtual void ModalContentConfirmed_Implementation(UObject* Payload) override {};
-	virtual void ModalContentCancelled_Implementation() override {};
+	virtual void ModalContentConfirmed_Implementation(UObject* Payload) override;
+	virtual void ModalContentCancelled_Implementation() override;
 	virtual FOnModalContentAddedToModalWindow& GetOnModalContentAddedToModalWindowHandle() override
 	{
 		return OnModalContentAddedToModalWindow;
@@ -48,10 +50,10 @@ public:
 		return OnModalCancelled;
 	};
 
-	virtual void ProcessInventoryWidgetCommand_Implementation(const FString& Command, UObject* OptionalPayload = nullptr) override {};
+	virtual void ProcessInventoryWidgetCommand_Implementation(const FString& Command, UObject* OptionalPayload = nullptr) override;
 	virtual void ApplyTheme_Implementation() override {};
 	virtual void RefreshWidget_Implementation() override {};
-	virtual void ConsumeUIInput_Implementation(const FGameplayTag& InputTag, const FMounteaWidgetInputPayload& Payload, float DeltaTime) override {};
+	virtual void ConsumeUIInput_Implementation(const FGameplayTag& InputTag, const FMounteaWidgetInputPayload& Payload, float DeltaTime) override;
 
 	virtual FGameplayTag GetWidgetTag_Implementation() const override
 	{
@@ -63,6 +65,21 @@ public:
 			WidgetTag = NewWidgetTag;
 	};
 	
+	/** Captures the original message and its modalInitiator before Blueprint creation events run.
+	 * @param Message Original message supplied by the caller, including non-JSON objects or nullptr.
+	 * @param InitiatorFallback Creation context retained when the JSON message has no valid modalInitiator.
+	 */
+	void InitializeModalRequest(UObject* Message, UObject* InitiatorFallback);
+
+	/** Returns the original message object, without changing its type or identity. */
+	UObject* GetModalMessage() const;
+
+	/** Returns the UObject identified by the captured request's modalInitiator field, or nullptr. */
+	UObject* GetModalInitiator() const;
+
+	/** Routes a window close button through the same cancellation event as content cancellation. */
+	void RequestModalCancellation();
+
 	UPROPERTY(BlueprintReadOnly, Category="Widgets|Modal")
 	TObjectPtr<UUserWidget> CurrentModalContentWidget = nullptr;
 
@@ -86,9 +103,34 @@ public:
 
 protected:
 
+	/** Dispatches one confirmation from the active content through the modal event and delegate.
+	 * @param Payload Result supplied by the active content.
+	 */
 	UFUNCTION()
 	void HandleModalContentConfirmed(UObject* Payload);
 
+	/** Dispatches one cancellation from active content through the modal event and delegate. */
 	UFUNCTION()
 	void HandleModalContentCancelled();
+
+private:
+	void FinishResponse(bool Confirmed, UObject* Payload, bool Close);
+	void CloseWindow();
+
+	/** Original message supplied by the caller, retained even when it is not JSON or has no action. */
+	UPROPERTY(Transient)
+	TObjectPtr<UObject> ModalMessage;
+
+	/** Initiator retained independently of an optional action and of later request mutation. */
+	UPROPERTY(Transient)
+	TObjectPtr<UObject> ModalInitiator;
+
+	/** Invocation selected by this modal's original request, never by the current highlight. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMounteaSelectableInventoryItemAction> CapturedAction;
+
+	bool bOriginCaptured = false;
+	bool bResponseHandled = false;
+	bool bDispatchingResponse = false;
+	bool bSuppressClose = false;
 };
