@@ -125,48 +125,80 @@ class UMounteaActionContextWidgetProbe : public UMounteaAdvancedInventoryBaseWid
 
 public:
 	TArray<FString> Commands;
-	TArray<UMounteaInventoryScriptableAction*> Actions;
+	TArray<UObject*> Actions;
 	TArray<UObject*> Providers;
-	TArray<const UMounteaJsonObject*> Subjects;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMounteaJsonObject>> Messages;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMounteaJsonObject>> Subjects;
+
 	TArray<FGuid> ItemGuids;
 	TArray<FGuid> RecipeGuids;
 	TArray<UObject*> InventoryOwners;
-	bool AllInvocationsExecuting = true;
+	TArray<UObject*> CraftingParticipants;
+	TArray<UObject*> RecipeTemplates;
+	bool AllPayloadsAreJson = true;
+	bool AllContextsValid = true;
 
 	void ResetCommands()
 	{
 		Commands.Reset();
 		Actions.Reset();
 		Providers.Reset();
+		Messages.Reset();
 		Subjects.Reset();
 		ItemGuids.Reset();
 		RecipeGuids.Reset();
 		InventoryOwners.Reset();
-		AllInvocationsExecuting = true;
+		CraftingParticipants.Reset();
+		RecipeTemplates.Reset();
+		AllPayloadsAreJson = true;
+		AllContextsValid = true;
 	}
 
 	virtual void ProcessInventoryWidgetCommand_Implementation(const FString& Value, UObject* OptionalPayload = nullptr) override
 	{
 		Commands.Add(Value);
-		auto* action = Cast<UMounteaInventoryScriptableAction>(OptionalPayload);
+		auto* message = Cast<UMounteaJsonObject>(OptionalPayload);
+		UMounteaJsonObject* subject = nullptr;
+		UObject* provider = nullptr;
+		UObject* action = nullptr;
+		const bool isJson = IsValid(message) && message->IsJsonObjectValid();
+		const bool hasContext = isJson &&
+			UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(message, TEXT("actionContext"), provider) &&
+			IsValid(provider) && message->GetObjectField(TEXT("subject"), subject) &&
+			IsValid(subject) && subject->IsJsonObjectValid();
+
+		if (isJson)
+			UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(message, TEXT("action"), action);
+
+		Messages.Add(message);
 		Actions.Add(action);
-		Providers.Add(IsValid(action) ? action->GetOuter() : nullptr);
-		const auto* subject = IsValid(action) ? action->GetInvocationSubject() : nullptr;
+		Providers.Add(provider);
 		Subjects.Add(subject);
-		AllInvocationsExecuting &= IsValid(action) && action->IsExecutingInvocation();
+		AllPayloadsAreJson &= isJson;
+		AllContextsValid &= hasContext;
 		FGuid itemGuid;
 		FGuid recipeGuid;
 		UObject* inventory = nullptr;
+		UObject* participant = nullptr;
+		UObject* recipeTemplate = nullptr;
 
 		if (IsValid(subject))
 		{
 			subject->GetGuidField(TEXT("itemGuid"), itemGuid);
 			subject->GetGuidField(TEXT("recipeGuid"), recipeGuid);
-			UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(const_cast<UMounteaJsonObject*>(subject), TEXT("owningInventory"), inventory);
+			UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(subject, TEXT("owningInventory"), inventory);
+			UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(subject, TEXT("craftingParticipant"), participant);
+			UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(subject, TEXT("recipeTemplate"), recipeTemplate);
 		}
 
 		ItemGuids.Add(itemGuid);
 		RecipeGuids.Add(recipeGuid);
 		InventoryOwners.Add(inventory);
+		CraftingParticipants.Add(participant);
+		RecipeTemplates.Add(recipeTemplate);
 	}
 };

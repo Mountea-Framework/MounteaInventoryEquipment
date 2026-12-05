@@ -12,6 +12,7 @@
 #include "Statics/MounteaItemActionContextStatics.h"
 #include "Blueprint/UserWidget.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
+#include "Dom/JsonObject.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
 #include "Interfaces/Widgets/MounteaInventoryGenericWidgetInterface.h"
@@ -81,6 +82,25 @@ bool UMounteaItemActionContextStatics::ExecuteItemActionCommand(UMounteaInventor
 	if (!IsValid(screen) || !screen->Implements<UMounteaInventoryGenericWidgetInterface>())
 		return false;
 
-	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(screen, Command.ToString(), Action);
+	const auto* context = Action->GetContextPayload();
+
+	if (!IsValid(context) || !context->IsJsonObjectValid())
+		return false;
+
+	auto* message = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(provider, TEXT("ItemAction"));
+
+	if (!IsValid(message))
+		return false;
+
+	const auto subject = MakeShared<FJsonObject>();
+	FJsonObject::Duplicate(context->GetSharedJsonObject(), subject);
+	UMounteaJsonObject* result = nullptr;
+
+	if (!message->SetObjectFieldRaw(TEXT("subject"), subject) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(message, TEXT("actionContext"), provider, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(message, TEXT("action"), Action, result))
+		return false;
+
+	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(screen, Command.ToString(), message);
 	return true;
 }

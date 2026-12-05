@@ -14,7 +14,7 @@
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "MounteaItemActionCommand.generated.h"
 
-/** A selectable UI action that sends its invocation to its context provider's current screen. */
+/** A selectable UI action that sends an ItemAction JSON message to its provider's current screen. */
 UCLASS(Abstract, Blueprintable, meta=(DisplayName="Item Action Command"))
 class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaItemActionCommand : public UMounteaSelectableInventoryItemAction
 {

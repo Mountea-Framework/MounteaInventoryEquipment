@@ -17,6 +17,7 @@
 #include "Tests/AutomationCommon.h"
 #include "Misc/ScopeExit.h"
 #include "Engine/World.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Components/MounteaCraftingParticipantUIComponent.h"
 #include "Components/MounteaInventoryUIComponent.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
@@ -128,17 +129,27 @@ bool FMounteaInventoryActionContextTest::RunTest(const FString& Parameters)
 	originScreen->ResetCommands();
 	replacementScreen->ResetCommands();
 	TestTrue(TEXT("Unrelated inventory command is forwarded after selection and screen change"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
+	UMounteaJsonObject* retainedMessage = nullptr;
+	UMounteaJsonObject* retainedSubject = nullptr;
 	if (TestEqual(TEXT("Current inventory screen receives one command"), replacementScreen->Commands.Num(), 1))
 	{
 		TestEqual(TEXT("Command name is forwarded unchanged"), replacementScreen->Commands[0], FString(TEXT("Inventory.CustomPresentation")));
-		TestTrue(TEXT("Screen receives exact invocation as its payload"), replacementScreen->Actions[0] == commandInvocation);
+		TestTrue(TEXT("Screen receives a JSON ItemAction envelope"), replacementScreen->AllPayloadsAreJson && replacementScreen->AllContextsValid);
+		TestTrue(TEXT("JSON action field identifies exact inventory invocation"), replacementScreen->Actions[0] == commandInvocation);
 		TestTrue(TEXT("Screen sees the originating provider"), replacementScreen->Providers[0] == provider);
 		TestTrue(TEXT("Screen sees a copied subject"), replacementScreen->Subjects[0] != subject);
 		TestEqual(TEXT("Copied item GUID survives source mutation"), replacementScreen->ItemGuids[0], firstId);
 		TestTrue(TEXT("Copied inventory survives source mutation"), replacementScreen->InventoryOwners[0] == inventory);
-		TestTrue(TEXT("Dispatch occurs while the invocation is executing"), replacementScreen->AllInvocationsExecuting);
+		retainedMessage = replacementScreen->Messages[0].Get();
+		retainedSubject = replacementScreen->Subjects[0].Get();
 	}
 
+	const TStrongObjectPtr<UMounteaJsonObject> messageGuard(retainedMessage);
+	const TStrongObjectPtr<UMounteaJsonObject> subjectGuard(retainedSubject);
+	FGuid retainedItemGuid;
+	TestNull(TEXT("Inventory invocation cleans up its own subject after dispatch"), commandInvocation->GetInvocationSubject());
+	TestTrue(TEXT("JSON nested inventory subject survives invocation cleanup"), IsValid(retainedSubject) &&
+		retainedSubject->GetGuidField(TEXT("itemGuid"), retainedItemGuid) && retainedItemGuid == firstId);
 	TestTrue(TEXT("Previous inventory screen receives no command after replacement"), originScreen->Commands.IsEmpty());
 	TestFalse(TEXT("Command invocation cannot be dispatched twice"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
 	subject->SetGuidField(TEXT("itemGuid"), firstId, changedSubject);
@@ -155,7 +166,15 @@ bool FMounteaInventoryActionContextTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("Later screen receives the exact inventory invocation"), replacementScreen->Actions[0] == missingScreenInvocation);
 		TestTrue(TEXT("Later screen receives original inventory provider"), replacementScreen->Providers[0] == provider);
+		TestTrue(TEXT("Later inventory command also carries a JSON envelope"), replacementScreen->AllPayloadsAreJson && replacementScreen->AllContextsValid);
 		TestEqual(TEXT("Later screen receives captured item"), replacementScreen->ItemGuids[0], firstId);
+		TestTrue(TEXT("Independent activations use different JSON messages"), replacementScreen->Messages[0].Get() != retainedMessage);
+		TestTrue(TEXT("Independent activations use different nested inventory subjects"), replacementScreen->Subjects[0].Get() != retainedSubject);
+		if (IsValid(replacementScreen->Subjects[0].Get()))
+			replacementScreen->Subjects[0]->SetGuidField(TEXT("itemGuid"), FGuid::NewGuid(), changedSubject);
+
+		TestTrue(TEXT("Mutating second envelope leaves first inventory subject intact"), IsValid(retainedSubject) &&
+			retainedSubject->GetGuidField(TEXT("itemGuid"), retainedItemGuid) && retainedItemGuid == firstId);
 	}
 
 	auto* closedScreenInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);
@@ -245,16 +264,28 @@ bool FMounteaCraftingActionContextTest::RunTest(const FString& Parameters)
 	originScreen->ResetCommands();
 	replacementScreen->ResetCommands();
 	TestTrue(TEXT("Unrelated crafting command forwards without ingredients after screen change"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
+	UMounteaJsonObject* retainedMessage = nullptr;
+	UMounteaJsonObject* retainedSubject = nullptr;
 	if (TestEqual(TEXT("Current crafting screen receives one command"), replacementScreen->Commands.Num(), 1))
 	{
 		TestEqual(TEXT("Crafting command name is forwarded unchanged"), replacementScreen->Commands[0], FString(TEXT("Crafting.CustomPresentation")));
-		TestTrue(TEXT("Crafting screen receives exact invocation"), replacementScreen->Actions[0] == commandInvocation);
+		TestTrue(TEXT("Crafting screen receives a JSON ItemAction envelope"), replacementScreen->AllPayloadsAreJson && replacementScreen->AllContextsValid);
+		TestTrue(TEXT("JSON action field identifies exact crafting invocation"), replacementScreen->Actions[0] == commandInvocation);
 		TestTrue(TEXT("Crafting screen sees its original provider"), replacementScreen->Providers[0] == provider);
 		TestTrue(TEXT("Crafting screen sees a copied subject"), replacementScreen->Subjects[0] != subject);
 		TestEqual(TEXT("Captured recipe survives highlight and source changes"), replacementScreen->RecipeGuids[0], recipe->RecipeGuid);
-		TestTrue(TEXT("Crafting dispatch occurs while invocation executes"), replacementScreen->AllInvocationsExecuting);
+		TestTrue(TEXT("Resolved nested subject includes crafting participant"), replacementScreen->CraftingParticipants[0] == participant);
+		TestTrue(TEXT("Resolved nested subject includes recipe template"), replacementScreen->RecipeTemplates[0] == recipe);
+		retainedMessage = replacementScreen->Messages[0].Get();
+		retainedSubject = replacementScreen->Subjects[0].Get();
 	}
 
+	const TStrongObjectPtr<UMounteaJsonObject> messageGuard(retainedMessage);
+	const TStrongObjectPtr<UMounteaJsonObject> subjectGuard(retainedSubject);
+	FGuid retainedRecipeGuid;
+	TestNull(TEXT("Crafting invocation cleans up its own subject after dispatch"), commandInvocation->GetInvocationSubject());
+	TestTrue(TEXT("JSON nested crafting subject survives invocation cleanup"), IsValid(retainedSubject) &&
+		retainedSubject->GetGuidField(TEXT("recipeGuid"), retainedRecipeGuid) && retainedRecipeGuid == recipe->RecipeGuid);
 	TestTrue(TEXT("Previous crafting screen receives no command after replacement"), originScreen->Commands.IsEmpty());
 	TestFalse(TEXT("Crafting command cannot dispatch twice"), UMounteaInventoryStatics::ExecuteInventoryAction(commandInvocation));
 	subject->SetGuidField(TEXT("recipeGuid"), recipe->RecipeGuid, result);
@@ -270,7 +301,15 @@ bool FMounteaCraftingActionContextTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("Later screen receives exact crafting invocation"), replacementScreen->Actions[0] == missingScreenInvocation);
 		TestTrue(TEXT("Later screen receives original crafting provider"), replacementScreen->Providers[0] == provider);
+		TestTrue(TEXT("Later crafting command also carries a JSON envelope"), replacementScreen->AllPayloadsAreJson && replacementScreen->AllContextsValid);
 		TestEqual(TEXT("Later screen receives captured recipe"), replacementScreen->RecipeGuids[0], recipe->RecipeGuid);
+		TestTrue(TEXT("Independent crafting activations use different JSON messages"), replacementScreen->Messages[0].Get() != retainedMessage);
+		TestTrue(TEXT("Independent activations use different nested crafting subjects"), replacementScreen->Subjects[0].Get() != retainedSubject);
+		if (IsValid(replacementScreen->Subjects[0].Get()))
+			replacementScreen->Subjects[0]->SetGuidField(TEXT("recipeGuid"), FGuid::NewGuid(), result);
+
+		TestTrue(TEXT("Mutating second envelope leaves first recipe subject intact"), IsValid(retainedSubject) &&
+			retainedSubject->GetGuidField(TEXT("recipeGuid"), retainedRecipeGuid) && retainedRecipeGuid == recipe->RecipeGuid);
 	}
 
 	auto* closedScreenInvocation = UMounteaInventoryStatics::CreateInitializedItemAction(provider, command, subject);

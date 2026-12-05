@@ -81,6 +81,11 @@ const UMounteaJsonObject* UMounteaInventoryScriptableAction::GetInvocationSubjec
 	return this->InvocationSubject;
 }
 
+const UMounteaJsonObject* UMounteaInventoryScriptableAction::GetContextPayload() const
+{
+	return this->ContextPayload;
+}
+
 bool UMounteaInventoryScriptableAction::ExecuteInvocation()
 {
 	if (this->InvocationState != EInvocationState::Ready)

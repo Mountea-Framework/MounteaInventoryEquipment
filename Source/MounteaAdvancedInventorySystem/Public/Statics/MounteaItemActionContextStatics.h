@@ -70,7 +70,8 @@ public:
 		UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject);
 
 	/**
-	 * Asks the action's context provider for its current screen and sends it the executing action.
+	 * Sends an ItemAction JSON message to the provider's current screen. The message includes
+	 * the provider, the executing action and a copy of the resolved subject.
 	 *
 	 * @param Action Executing invocation carrying the captured subject and resolved context.
 	 * @param Command Name delivered to the screen's Process Widget Command event.

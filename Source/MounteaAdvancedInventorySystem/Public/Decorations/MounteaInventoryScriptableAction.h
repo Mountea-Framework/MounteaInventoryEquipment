@@ -47,6 +47,7 @@ public:
 	static UMounteaInventoryScriptableAction* CreateInvocation(UObject* Owner, UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload,
 		const UMounteaJsonObject* Subject = nullptr);
 	const UMounteaJsonObject* GetInvocationSubject() const;
+	const UMounteaJsonObject* GetContextPayload() const;
 	bool ExecuteInvocation();
 	bool IsConfiguredAction() const;
 	bool IsExecutingInvocation() const;
