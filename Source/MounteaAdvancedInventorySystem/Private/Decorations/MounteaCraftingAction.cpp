@@ -10,3 +10,18 @@
 // For more information, visit: https://mountea.tools
 
 #include "Decorations/MounteaCraftingAction.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+
+bool UMounteaCraftingAction::InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload)
+{
+	TArray<FString> errors;
+	return UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinitionKey(
+		const_cast<UMounteaJsonObject*>(Payload), TEXT("CraftingActionPayload"), errors);
+}
+
+bool UMounteaCraftingAction::IsAllowed_Implementation(const UMounteaJsonObject* Payload) const
+{
+	TArray<FString> errors;
+	return UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinitionKey(
+		const_cast<UMounteaJsonObject*>(Payload), TEXT("CraftingActionPayload"), errors);
+}

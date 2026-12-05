@@ -42,6 +42,19 @@ public:
 		ActionDescription(LOCTEXT("DefaultActionDescription", "A basic inventory item action"))
 	{};
 	
+	const FGameplayTagContainer& GetItemActionBlockingTags() const
+	{
+		return this->ItemActionBlockingTags;
+	}
+
+	static UMounteaInventoryScriptableAction* CreateInvocation(UObject* Owner, UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload);
+	bool ExecuteInvocation();
+	bool IsConfiguredAction() const;
+	bool IsExecutingInvocation() const;
+	bool IsPendingInvocation() const;
+	void MarkInvocationPending();
+	void FinishInvocation(bool Cancelled);
+
 	/**
 	 * Initializes the action with contextual information.
 	 * This must be called before executing the action to establish the operating context.
@@ -87,9 +100,10 @@ public:
 	 * 
 	 * @return True if the action was executed successfully, false if it failed.
 	 * 
-	 * @note Always call InitializeInventoryAction() before executing an action, so the action has its context.
+	 * @note Create Initialized Item Action prepares the invocation before Execute Inventory Action dispatches this event.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions",
+		DisplayName="Execute Inventory Action")
 	bool ExecuteInventoryAction(const UMounteaJsonObject* Payload);
 	virtual bool ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload);
 	
@@ -171,10 +185,24 @@ protected:
 	/**
 	 * ContextPayload is a transient JSON object associated with the inventory action.
 	 * It holds contextual information required for initializing or executing the action
-	 * and is typically set during the initialization phase of the calling operation.
+	 * and belongs to one activation, from initialization until cleanup.
 	 */
-	UPROPERTY(Transient, VisibleAnywhere, BlueprintReadOnly, Category = "Configuration")
+	UPROPERTY(Transient, DuplicateTransient, NonTransactional, VisibleAnywhere, BlueprintReadOnly, Category = "Configuration")
 	TObjectPtr<UMounteaJsonObject> ContextPayload;
+
+private:
+
+	enum class EInvocationState : uint8
+	{
+		Configured,
+		Initializing,
+		Ready,
+		Executing,
+		Pending,
+		Finished
+	};
+
+	EInvocationState InvocationState = EInvocationState::Configured;
 };
 
 #undef LOCTEXT_NAMESPACE

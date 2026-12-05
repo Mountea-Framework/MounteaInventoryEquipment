@@ -57,7 +57,7 @@ public:
 	 * Event called once Action is completed.
 	 * The Event has optional Payload of Object type.
 	 */
-	UPROPERTY(BlueprintAssignable, BlueprintReadOnly, Category="Events")
+	UPROPERTY(Transient, DuplicateTransient, BlueprintAssignable, BlueprintReadOnly, Category="Events")
 	FOnSelectableActionQueueExecuted OnSelectableActionQueueExecuted;
 	
 protected:
@@ -97,7 +97,7 @@ public:
 	/**
 	 * Determines whether this action should be visible in the UI for the given payload.
 	 *
-	 * @param Payload JSON object with the `ItemAction` definition.
+	 * @param Payload JSON object with the InventoryActionSubject definition.
 	 *
 	 * @return True if the action should be shown in the user interface, false otherwise.
 	 */

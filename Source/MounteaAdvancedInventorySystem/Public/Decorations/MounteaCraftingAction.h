@@ -27,4 +27,9 @@ UCLASS(ClassGroup=(Mountea), Abstract, Blueprintable, BlueprintType, DefaultToIn
 class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaCraftingAction : public UMounteaInventoryScriptableAction
 {
 	GENERATED_BODY()
+
+public:
+
+	virtual bool InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload) override;
+	virtual bool IsAllowed_Implementation(const UMounteaJsonObject* Payload) const override;
 };

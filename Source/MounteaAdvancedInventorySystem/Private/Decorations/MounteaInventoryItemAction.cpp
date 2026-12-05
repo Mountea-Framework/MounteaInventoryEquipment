@@ -58,13 +58,7 @@ bool UMounteaInventoryItemAction::InitializeInventoryAction_Implementation(const
 	UObject* inventory = nullptr;
 	FMounteaInventoryItem item;
 	
-	if(ResolveItemFromPayload(Payload, inventory, item))
-	{
-		ContextPayload = const_cast<UMounteaJsonObject*>(Payload);
-		return true;
-	}
-	
-	return false;
+	return ResolveItemFromPayload(Payload, inventory, item);
 }
 
 TScriptInterface<IMounteaAdvancedInventoryInterface> UMounteaInventoryItemAction::GetOwningInventory_Implementation() const

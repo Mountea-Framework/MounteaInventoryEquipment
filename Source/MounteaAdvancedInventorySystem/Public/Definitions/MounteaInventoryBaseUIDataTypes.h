@@ -629,42 +629,31 @@ struct FMounteaWidgetInputActionMapping
 
 #pragma region ItemActionsQueue
 
+USTRUCT()
 struct FActionQueueEntry
 {
+	GENERATED_BODY()
+
+	UPROPERTY(Transient)
 	TObjectPtr<UMounteaSelectableInventoryItemAction> Action = nullptr;
+
+	UPROPERTY(Transient)
 	TObjectPtr<UObject> Payload = nullptr;
+
 	FDateTime CreationTime;
 };
 
+USTRUCT()
 struct FActionsQueue
 {
+	GENERATED_BODY()
+
+	UPROPERTY(Transient)
 	TArray<FActionQueueEntry> Pending;
-    
-	bool HasPending() const { return Pending.Num() > 0; }
     
 	void Enqueue(FActionQueueEntry&& Entry)
 	{
 		Pending.Add(MoveTemp(Entry));
-	}
-    
-	bool Remove(UMounteaSelectableInventoryItemAction* Action)
-	{
-		const int32 index = Pending.IndexOfByPredicate([Action](const FActionQueueEntry& Entry)
-		{
-			return Entry.Action == Action;
-		});
-        
-		if (index != INDEX_NONE)
-		{
-			Pending.RemoveAt(index);
-			return true;
-		}
-		return false;
-	}
-    
-	void Clear()
-	{
-		Pending.Reset();
 	}
 };
 

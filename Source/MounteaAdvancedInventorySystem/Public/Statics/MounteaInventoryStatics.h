@@ -23,6 +23,7 @@ class UMounteaAdvancedInventorySettingsConfig;
 class UMounteaSelectableInventoryItemAction;
 class UMounteaCallbackInventoryItemAction;
 class UMounteaInventoryItemAction;
+class UMounteaInventoryScriptableAction;
 class UMounteaJsonObject;
 
 enum class EInventoryNotificationCategory : uint8;
@@ -38,42 +39,33 @@ public:
 #pragma region ItemActions
 	
 	/**
-	 * Initializes the action with the payload describing the target item and owning inventory.
-	 * This must be called before executing the action to establish the operating context.
-	 *
-	 * @param Target The Item Action.
-	 * @param Payload Selected-item payload with inventory and itemGuid, or an ItemAction payload with owningInventory and itemGuid.
-	 *
-	 * @return True if initialization was successful and action is ready to execute, false if setup failed.
+	 * Creates a fresh action for an activation and initializes it using the provider's subject data.
+	 * @param Target Object implementing the item action context interface.
+	 * @param ConfiguredAction Action containing the authored configuration.
+	 * @param Subject Selection captured for this activation.
+	 * @return Initialized instance, or nullptr if the provider or action rejects the request.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
 		meta=(MounteaSetter),
-		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Initialize Inventory Action")
-	static bool InitializeInventoryAction(UMounteaInventoryItemAction* Target, const UMounteaJsonObject* Payload);
-	
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Create Initialized Item Action")
+	static UMounteaInventoryScriptableAction* CreateInitializedItemAction(
+		UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaItemActionContextInterface")) UObject* Target,
+		UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject);
+
 	/**
-	 * Executes the inventory action on the specified target item.
-	 * 
-	 * This is the main entry point for all inventory actions, regardless of implementation type:
-	 * - Selectable actions: Execute logic and does UI related stuff
-	 * - Callback actions: Execute logic directly and returns result
-	 * 
-	 * @param Target The Item Action.
-	 * @param Payload Selected-item payload with inventory and itemGuid, or an ItemAction payload with owningInventory and itemGuid.
-	 *
-	 * @return True if the action was executed successfully, false if it failed.
-	 * 
-	 * @note Always call InitializeInventoryAction() before executing actions to ensure proper context.
+	 * Executes a fresh invocation once using its captured context.
+	 * @param Target Initialized runtime action returned by Create Initialized Item Action.
+	 * @return True if execution was accepted.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
 		meta=(MounteaSetter),
 		meta=(Keywords="start"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		DisplayName="Execute Inventory Action")
-	static bool ExecuteInventoryAction(UMounteaInventoryItemAction* Target, const UMounteaJsonObject* Payload);
+	static bool ExecuteInventoryAction(UMounteaInventoryScriptableAction* Target);
 
-	/** C++ only: builds an "ItemAction" payload for the given owner object and item GUID. Returns nullptr on failure. */
+	/** C++ only: builds an "InventoryActionSubject" payload for the given owner object and item GUID. Returns nullptr on failure. */
 	static UMounteaJsonObject* CreateItemActionPayload(UObject* Owner, const FGuid& ItemGuid);
 	
 	/**
@@ -87,17 +79,6 @@ public:
 		DisplayName="Get Inventory Action Tags")
 	static FGameplayTagContainer GetInventoryActionTags(UMounteaInventoryItemAction* Target);
 
-	/**
-	 * Gets called once Action has finished/cancelled to restore resources.
-	 * 
-	 * @param Target Item Action to clear/reset.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
-		meta=(MounteaSetter),
-		meta=(Keywords="reset"),
-		DisplayName="Cleanup Inventory Action")
-	static void CleanupInventoryAction(UMounteaInventoryItemAction* Target);
-	
 #pragma endregion
 	
 	//------------------------------------------------------------------------------------------

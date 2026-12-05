@@ -13,10 +13,12 @@
 #include "Statics/MounteaInventoryStatics.h"
 
 #include "Algo/Copy.h"
+#include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorComponent.h"
 #include "Decorations/MounteaCallbackInventoryItemAction.h"
 #include "Decorations/MounteaInventoryItemAction.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Definitions/MounteaAdvancedInventoryNotification.h"
 #include "Definitions/MounteaInventoryBaseUIEnums.h"
@@ -51,14 +53,21 @@
 
 #pragma region ItemActions
 
-bool UMounteaInventoryStatics::InitializeInventoryAction(UMounteaInventoryItemAction* Target, const UMounteaJsonObject* Payload)
+UMounteaInventoryScriptableAction* UMounteaInventoryStatics::CreateInitializedItemAction(UObject* Target,
+	UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)
 {
-	return IsValid(Target) ? Target->InitializeInventoryAction(Payload) : false;
+	if (!IsValid(Target) || !Target->Implements<UMounteaItemActionContextInterface>() ||
+		!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !IsValid(Subject))
+		return nullptr;
+
+	const auto* payload = IMounteaItemActionContextInterface::Execute_BuildItemActionPayload(Target, ConfiguredAction, Subject);
+
+	return UMounteaInventoryScriptableAction::CreateInvocation(Target, ConfiguredAction, payload);
 }
 
-bool UMounteaInventoryStatics::ExecuteInventoryAction(UMounteaInventoryItemAction* Target, const UMounteaJsonObject* Payload)
+bool UMounteaInventoryStatics::ExecuteInventoryAction(UMounteaInventoryScriptableAction* Target)
 {
-	return IsValid(Target) ? Target->ExecuteInventoryAction(Payload) : false;
+	return IsValid(Target) && Target->ExecuteInvocation();
 }
 
 UMounteaJsonObject* UMounteaInventoryStatics::CreateItemActionPayload(UObject* Owner, const FGuid& ItemGuid)
@@ -68,7 +77,7 @@ UMounteaJsonObject* UMounteaInventoryStatics::CreateItemActionPayload(UObject* O
 		return nullptr;
 	}
 
-	UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Owner, TEXT("ItemAction"));
+	UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Owner, TEXT("InventoryActionSubject"));
 	if (!IsValid(payload))
 	{
 		return nullptr;
@@ -702,12 +711,6 @@ bool UMounteaInventoryStatics::ItemTemplate_CalculateItemTemplateJson(UMounteaIn
     }
     
     return false;
-}
-
-void UMounteaInventoryStatics::CleanupInventoryAction(UMounteaInventoryItemAction* Target)
-{
-	if (IsValid(Target))
-		Target->CleanupInventoryAction();
 }
 
 FInventoryNotificationData UMounteaInventoryStatics::CreateNotificationData(
