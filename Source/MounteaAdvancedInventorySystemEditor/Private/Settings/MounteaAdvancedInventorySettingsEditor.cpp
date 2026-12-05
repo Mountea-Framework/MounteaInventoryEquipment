@@ -58,7 +58,7 @@ UMounteaAdvancedInventorySettingsEditor::UMounteaAdvancedInventorySettingsEditor
 	);
 
 	FItemTemplateEditorPageConfig sixthPage(
-		NSLOCTEXT("MounteaAdvancedInventorySettingsEditor", "EditorTemplatePages_SixthPage", "Advanced Tips"),
+		NSLOCTEXT("MounteaAdvancedInventorySettingsEditor", "EditorTemplatePages_WidgetGameplayTags", "Widget Gameplay Tags"),
 		ResolvePluginPath(TEXT("Resources/Help/page_5.html"))
 	);
 

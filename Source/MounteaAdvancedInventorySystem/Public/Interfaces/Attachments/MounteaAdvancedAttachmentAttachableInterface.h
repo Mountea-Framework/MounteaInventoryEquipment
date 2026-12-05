@@ -50,7 +50,8 @@ public:
 	 *
 	 * @return Owning attachment container, or null interface when detached.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Get Attached To")
 	TScriptInterface<IMounteaAdvancedAttachmentContainerInterface> GetAttachedTo() const;
 	virtual TScriptInterface<IMounteaAdvancedAttachmentContainerInterface> GetAttachedTo_Implementation() const = 0;
 
@@ -59,7 +60,8 @@ public:
 	 *
 	 * @return Attachable identifier.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Get ID")
 	FName GetId() const;
 	virtual FName GetId_Implementation() const = 0;
 
@@ -68,7 +70,8 @@ public:
 	 *
 	 * @param NewId New attachable identifier.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Set ID")
 	void SetId(const FName& NewId);
 	virtual void SetId_Implementation(const FName& NewId) = 0;
 
@@ -77,7 +80,8 @@ public:
 	 *
 	 * @return Localized display name.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Get Display Name")
 	FText GetDisplayName() const;
 	virtual FText GetDisplayName_Implementation() const = 0;
 
@@ -86,7 +90,8 @@ public:
 	 *
 	 * @param NewDisplayName New localized display name.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Set Display Name")
 	void SetDisplayName(const FText& NewDisplayName);
 	virtual void SetDisplayName_Implementation(const FText& NewDisplayName) = 0;
 
@@ -95,7 +100,8 @@ public:
 	 *
 	 * @return Tag container used for slot/tag compatibility checks.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Get Tags")
 	FGameplayTagContainer GetTags() const;
 	virtual FGameplayTagContainer GetTags_Implementation() const = 0;
 
@@ -104,7 +110,8 @@ public:
 	 *
 	 * @param NewTags New tag container for compatibility/filtering logic.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Set Tags")
 	void SetTags(const FGameplayTagContainer& NewTags);
 	virtual void SetTags_Implementation(const FGameplayTagContainer& NewTags) = 0;
 
@@ -113,7 +120,8 @@ public:
 	 *
 	 * @return Current EAttachmentState value.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Get State")
 	EAttachmentState GetState() const;
 	virtual EAttachmentState GetState_Implementation() const = 0;
 
@@ -122,7 +130,8 @@ public:
 	 *
 	 * @param NewState New EAttachmentState value.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Set State")
 	void SetState(const EAttachmentState NewState);
 	virtual void SetState_Implementation(const EAttachmentState NewState) = 0;
 	
@@ -131,7 +140,8 @@ public:
 	 *
 	 * @return True when attachable data/state is valid.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Is Valid Attachable")
 	bool IsValidAttachable() const;
 	virtual bool IsValidAttachable_Implementation() const = 0;
 	
@@ -140,7 +150,8 @@ public:
 	 *
 	 * @return True if attach operation is currently allowed.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Can Attach")
 	bool CanAttach() const;
 	virtual bool CanAttach_Implementation() const = 0;
 
@@ -149,9 +160,10 @@ public:
 	 *
 	 * @param Target Target container interface.
 	 * @param SlotId Destination slot identifier.
-	 * @return True if attachment succeeded.
+	 * @return True if the container accepts the attachment or submits its server request; otherwise false.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Attach To Slot")
 	bool AttachToSlot(const TScriptInterface<IMounteaAdvancedAttachmentContainerInterface>& Target, const FName& SlotId);
 	virtual bool AttachToSlot_Implementation(const TScriptInterface<IMounteaAdvancedAttachmentContainerInterface>& Target, const FName& SlotId) = 0;
 
@@ -159,9 +171,10 @@ public:
 	 * Attempts to attach this object to a container using container-defined slot resolution.
 	 *
 	 * @param Target Target container interface.
-	 * @return True if attachment succeeded.
+	 * @return True if a suitable slot accepts the attachment or submits its server request; otherwise false.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Attach To Container")
 	bool AttachToContainer(const TScriptInterface<IMounteaAdvancedAttachmentContainerInterface>& Target);
 	virtual bool AttachToContainer_Implementation(const TScriptInterface<IMounteaAdvancedAttachmentContainerInterface>& Target) = 0;
 
@@ -170,7 +183,8 @@ public:
 	 *
 	 * @return True if detachment succeeded.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Detach")
 	bool Detach();
 	virtual bool Detach_Implementation() = 0;
 
@@ -180,7 +194,8 @@ public:
 	 * @param Tag Tag to test.
 	 * @return True when tag is present.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Has Tag")
 	bool HasTag(const FGameplayTag& Tag) const;
 	virtual bool HasTag_Implementation(const FGameplayTag& Tag) const = 0;
 
@@ -191,7 +206,8 @@ public:
 	 * @param bRequireAll If true, requires all tags; otherwise any match is sufficient.
 	 * @return True when comparison rules pass.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Attachable",
+		DisplayName="Matches Tags")
 	bool MatchesTags(const FGameplayTagContainer& OtherTags, bool bRequireAll) const;
 	virtual bool MatchesTags_Implementation(const FGameplayTagContainer& OtherTags, bool bRequireAll) const = 0;
 

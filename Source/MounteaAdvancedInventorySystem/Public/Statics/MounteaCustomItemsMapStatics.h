@@ -34,6 +34,21 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaCustomItemsMapStatics : public 
 public:
 
 	/**
+	 * Adds the subject to a custom category or removes it if it is already present.
+	 * @param Target Provider that owns the custom items map.
+	 * @param ItemTag Category whose membership should change.
+	 * @param ItemId Captured subject identifier.
+	 * @return True when the provider changed the subject's membership.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Custom Items Map",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Custom Items Map - Toggle Custom Item")
+	static bool ToggleCustomItem(
+		UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedCustomItemsMapInterface")) UObject* Target,
+		const FGameplayTag& ItemTag, const FGuid& ItemId);
+
+	/**
 	 * Retrieves local custom items map.
 	 *
 	 * @param Target     UI Manager implementing IMounteaAdvancedCustomItemsMapInterface.

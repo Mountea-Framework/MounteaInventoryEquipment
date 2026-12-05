@@ -15,11 +15,13 @@
 #include "Components/ActorComponent.h"
 #include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantUIInterface.h"
 #include "Interfaces/UserInterface/MounteaAdvancedCustomItemsMapInterface.h"
+#include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
 #include "Interfaces/Widgets/Category/MounteaCategoryWidgetEventRegistrarInterface.h"
 #include "Interfaces/Widgets/Items/MounteaItemWidgetEventRegistrarInterface.h"
 #include "MounteaCraftingParticipantUIComponent.generated.h"
 
 class IMounteaAdvancedCraftingParticipantInterface;
+class UMounteaRecipeTemplate;
 class UMounteaAdvancedInventorySharedHUDSubsystem;
 
 /**
@@ -35,13 +37,18 @@ UCLASS(ClassGroup=(Mountea), Blueprintable,
 	AutoCollapseCategories=("Variable,Sockets,Tags,Component Tick,Component Replication,Activation,Events,Replication,Asset User Data,Navigation"),
 	HideCategories=("Cooking","Collision"),
 	meta=(BlueprintSpawnableComponent, DisplayName="Mountea Crafting Participant UI Component"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaCraftingParticipantUIComponent : public UActorComponent, public IMounteaAdvancedCraftingParticipantUIInterface, public IMounteaAdvancedCustomItemsMapInterface, public IMounteaCategoryWidgetEventRegistrarInterface, public IMounteaItemWidgetEventRegistrarInterface
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaCraftingParticipantUIComponent : public UActorComponent, public IMounteaAdvancedCraftingParticipantUIInterface, public IMounteaAdvancedCustomItemsMapInterface, public IMounteaCategoryWidgetEventRegistrarInterface, public IMounteaItemWidgetEventRegistrarInterface, public IMounteaItemActionContextInterface
 {
 	GENERATED_BODY()
 
 public:
 	
 	UMounteaCraftingParticipantUIComponent();
+
+	virtual UMounteaJsonObject* BuildItemActionPayload_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) override;
+	virtual bool IsItemActionValid_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const override;
+	virtual bool IsItemActionEnabled_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const override;
+	virtual UUserWidget* GetItemActionScreen_Implementation() const override;
 
 public:
 	
@@ -167,4 +174,9 @@ protected:
 	UPROPERTY(BlueprintAssignable, Category="Mountea|Crafting",
 		meta=(DisplayName="Crafting UI - On Craftable Item Selected"))
 	FCraftableItemSelected OnCraftableItemSelected;
+
+private:
+
+	bool ResolveItemActionSubject(const UMounteaJsonObject* Subject, UObject*& Participant, UMounteaRecipeTemplate*& Recipe) const;
+	UMounteaJsonObject* CreateResolvedItemActionPayload(UObject* Participant, UMounteaRecipeTemplate* Recipe) const;
 };

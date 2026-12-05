@@ -173,6 +173,9 @@ static void SetDefinitionFieldDefaultValue(UMounteaJsonObject* Target, const FMo
 	if (!UMounteaAdvancedInventoryJsonStatics::IsValidJsonObject(Target) || Field.FieldName.IsNone())
 		return;
 
+	if (!Field.bRequired && Field.bOmitIfUnset)
+		return;
+
 	const FEdGraphPinType pinType = Field.FieldValueType;
 	const FString fieldName = Field.FieldName.ToString();
 	const TSharedPtr<FJsonObject> jsonObject = Target->GetSharedJsonObject();
@@ -185,8 +188,13 @@ static void SetDefinitionFieldDefaultValue(UMounteaJsonObject* Target, const FMo
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int64 ||
+	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int)
+	{
+		jsonObject->SetNumberField(fieldName, Field.DefaultIntValue);
+		return;
+	}
+
+	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int64 ||
 		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Real ||
 		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Byte)
 	{
@@ -962,6 +970,20 @@ bool UMounteaAdvancedInventoryJsonStatics::SetSetJsonField(UMounteaJsonObject* T
 bool UMounteaAdvancedInventoryJsonStatics::GetIntJsonField(UMounteaJsonObject* Target, const FName FieldName, int32& Value)
 {
 	return IsValidJsonObject(Target) ? Target->GetIntField(FieldName, Value) : false;
+}
+
+bool UMounteaAdvancedInventoryJsonStatics::IsIntegerJsonField(const UMounteaJsonObject* Target, FName FieldName)
+{
+	if (!IsValid(Target) || !Target->IsJsonObjectValid())
+		return false;
+
+	const auto field = Target->GetSharedJsonObject()->TryGetField(FieldName.ToString());
+
+	if (!field.IsValid() || field->Type != EJson::Number)
+		return false;
+
+	const double number = field->AsNumber();
+	return number >= MIN_int32 && number <= MAX_int32 && number == static_cast<int32>(number);
 }
 
 bool UMounteaAdvancedInventoryJsonStatics::GetInt64JsonField(UMounteaJsonObject* Target, const FName FieldName, int64& Value)

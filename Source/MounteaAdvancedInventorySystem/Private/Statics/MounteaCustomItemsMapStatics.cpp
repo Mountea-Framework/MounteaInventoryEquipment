@@ -38,6 +38,21 @@ TMap<FGameplayTag, FInventoryUICustomData> UMounteaCustomItemsMapStatics::GetCus
 	return IMounteaAdvancedCustomItemsMapInterface::Execute_GetCustomItemsMap(Target);
 }
 
+bool UMounteaCustomItemsMapStatics::ToggleCustomItem(UObject* Target, const FGameplayTag& ItemTag, const FGuid& ItemId)
+{
+	if (!ValidateTarget(Target, TEXT("Custom Items Map - Toggle Custom Item")) || !ItemTag.IsValid() || !ItemId.IsValid())
+		return false;
+
+	const bool wasStored = IMounteaAdvancedCustomItemsMapInterface::Execute_IsItemStoredInCustomMap(Target, ItemTag, ItemId);
+
+	if (wasStored)
+		IMounteaAdvancedCustomItemsMapInterface::Execute_RemoveCustomItemFromMap(Target, ItemTag, ItemId);
+	else
+		IMounteaAdvancedCustomItemsMapInterface::Execute_AddCustomItemToMap(Target, ItemTag, ItemId);
+
+	return IMounteaAdvancedCustomItemsMapInterface::Execute_IsItemStoredInCustomMap(Target, ItemTag, ItemId) != wasStored;
+}
+
 void UMounteaCustomItemsMapStatics::AddCustomItem(UObject* Target, const FGameplayTag& ItemTag, const FGuid& ItemId)
 {
 	if (!ValidateTarget(Target, TEXT("Custom Items Map - Add Custom Item")))

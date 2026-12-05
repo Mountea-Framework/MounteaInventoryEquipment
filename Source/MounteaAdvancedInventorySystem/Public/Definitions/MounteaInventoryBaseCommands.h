@@ -93,10 +93,14 @@ namespace InventoryUICommands
 	{
 		inline const FString Add(TEXT("AddModalWindow"));
 		inline const FString Remove(TEXT("RemoveModalWindow"));
+		inline const FString AddChild(TEXT("AddChildModalWindow"));
+		inline const FString RemoveChild(TEXT("RemoveChildModalWindow"));
 
 		inline const TSet<FString> All = {
 			Add,
-			Remove
+			Remove,
+			AddChild,
+			RemoveChild
 		};
 	}
 
@@ -109,13 +113,17 @@ namespace InventoryUICommands
 
 		inline const FString Selected(TEXT("ItemSelected"));
 		inline const FString ShowDetails(TEXT("ShowItemDetails"));
+		inline const FString ToggleFavorite(TEXT("ToggleFavorite"));
+		inline const FString ToggleDetailsPanel(TEXT("ToggleItemDetailsPanel"));
 
 		inline const TSet<FString> All = {
 			Added,
 			Removed,
 			Modified,
 			Selected,
-			ShowDetails
+			ShowDetails,
+			ToggleFavorite,
+			ToggleDetailsPanel
 		};
 	}
 

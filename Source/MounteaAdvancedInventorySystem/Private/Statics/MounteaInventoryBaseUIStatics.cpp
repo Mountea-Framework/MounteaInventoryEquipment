@@ -11,6 +11,7 @@
 
 
 #include "Statics/MounteaInventoryBaseUIStatics.h"
+#include "Statics/MounteaInventoryUIStatics.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
@@ -18,11 +19,15 @@
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Components/Image.h"
+#include "Components/NamedSlotInterface.h"
+#include "Components/PanelWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Settings/MounteaAdvancedInventoryThemeConfig.h"
 #include "Widgets/MounteaInventoryWidgetThemeExtension.h"
+#include "Widgets/MounteaInventoryWidgetTagsComponent.h"
+#include "Extensions/UIComponentUserWidgetExtension.h"
 
 #include "Components/ActorComponent.h"
 #include "Components/CanvasPanel.h"
@@ -34,10 +39,122 @@
 #include "GameFramework/PlayerController.h"
 #include "Interfaces/UserInterface/MounteaAdvancedInventorySharedHUDInterface.h"
 #include "Interfaces/Widgets/MounteaInventorySystemWrapperWidgetInterface.h"
+#include "Interfaces/Widgets/Toolbar/MounteaAdvancedInventoryFooterToolbarWidgetInterface.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
 
+
+void UMounteaInventoryBaseUIStatics::VisitWidgetComponents(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter,
+	TFunctionRef<bool(UWidget*, UUIComponent*)> ShouldStop)
+{
+	if (!IsValid(RootWidget) || !ComponentClass)
+		return;
+
+	TArray<UWidget*> pending = {RootWidget};
+	TSet<UWidget*> visited;
+
+	while (!pending.IsEmpty())
+	{
+		UWidget* widget = pending.Pop(EAllowShrinking::No);
+
+		if (!IsValid(widget) || visited.Contains(widget))
+			continue;
+
+		visited.Add(widget);
+		const UUserWidget* owner = widget->GetTypedOuter<UUserWidget>();
+
+		if (owner && (!WidgetClassFilter || widget->IsA(WidgetClassFilter)))
+		{
+			if (const auto* extension = owner->GetExtension<UUIComponentUserWidgetExtension>())
+			{
+				for (UUIComponent* component : extension->GetComponentsFor(widget))
+				{
+					if (IsValid(component) && component->IsA(ComponentClass) && ShouldStop(widget, component))
+						return;
+				}
+			}
+		}
+
+		if (auto* slotHost = Cast<INamedSlotInterface>(widget))
+		{
+			TArray<FName> slotNames;
+			slotHost->GetSlotNames(slotNames);
+
+			for (int32 index = slotNames.Num() - 1; index >= 0; --index)
+			{
+				pending.Add(slotHost->GetContentForSlot(slotNames[index]));
+			}
+		}
+
+		if (const auto* panel = Cast<UPanelWidget>(widget))
+		{
+			for (int32 index = panel->GetChildrenCount() - 1; index >= 0; --index)
+			{
+				pending.Add(panel->GetChildAt(index));
+			}
+		}
+
+		if (const auto* userWidget = Cast<UUserWidget>(widget))
+			pending.Add(userWidget->GetRootWidget());
+	}
+}
+
+UWidget* UMounteaInventoryBaseUIStatics::GetUIComponentOwnerWidget(UUIComponent* Component)
+{
+	return IsValid(Component) ? Component->GetOwner().Get() : nullptr;
+}
+
+TArray<UUIComponent*> UMounteaInventoryBaseUIStatics::GetAllWidgetComponentsByClass(UWidget* RootWidget, const TSubclassOf<UUIComponent> ComponentClass, bool& bResult, const TSubclassOf<UWidget> WidgetClassFilter)
+{
+	TArray<UUIComponent*> components;
+	VisitWidgetComponents(RootWidget, ComponentClass, WidgetClassFilter, [&components](UWidget*, UUIComponent* Component)
+	{
+		components.Add(Component);
+		return false;
+	});
+
+	bResult = components.Num() > 0;
+	return components;
+}
+
+TArray<UWidget*> UMounteaInventoryBaseUIStatics::GetAllWidgetsWithComponent(UWidget* RootWidget, const TSubclassOf<UUIComponent> ComponentClass, const TSubclassOf<UWidget> WidgetClassFilter)
+{
+	TArray<UWidget*> widgets;
+	VisitWidgetComponents(RootWidget, ComponentClass, WidgetClassFilter, [&widgets](UWidget* Widget, UUIComponent*)
+	{
+		if (widgets.IsEmpty() || widgets.Last() != Widget)
+			widgets.Add(Widget);
+
+		return false;
+	});
+
+	return widgets;
+}
+
+UWidget* UMounteaInventoryBaseUIStatics::FindFirstWidgetWithTag(UWidget* RootWidget, FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, bool& bResult, const TSubclassOf<UWidget> WidgetClassFilter)
+{
+	bResult = false;
+	MatchingComponent = nullptr;
+
+	if (!Tag.IsValid())
+		return nullptr;
+
+	VisitWidgetComponents(RootWidget, UMounteaInventoryWidgetTagsComponent::StaticClass(), WidgetClassFilter, [&MatchingComponent, Tag](UWidget*, UUIComponent* Component)
+	{
+		auto* tagsComponent = CastChecked<UMounteaInventoryWidgetTagsComponent>(Component);
+
+		if (!tagsComponent->GameplayTags.HasTagExact(Tag))
+			return false;
+
+		MatchingComponent = tagsComponent;
+		return true;
+	});
+
+	const auto returnValue = GetUIComponentOwnerWidget(MatchingComponent);
+	bResult = IsValid(returnValue);
+	return returnValue;
+}
 
 namespace MounteaWidgetTheme
 {
@@ -68,7 +185,7 @@ namespace MounteaWidgetTheme
 		return true;
 	}
 
-	bool Supports(UClass* WidgetClass, const EMounteaWidgetThemeStyleType StyleType)
+	bool Supports(const UClass* WidgetClass, const EMounteaWidgetThemeStyleType StyleType)
 	{
 		switch (StyleType)
 		{
@@ -546,6 +663,60 @@ bool UMounteaInventoryBaseUIStatics::CleanupModalWindow(UObject* Target)
 	return IsValidBaseUIHandler(Target) ? IMounteaInventorySystemWrapperWidgetInterface::Execute_CleanupModalWindow(Target) : false;
 }
 
+UWidget* UMounteaInventoryBaseUIStatics::GetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target)
+{
+	return Target.GetObject() ? IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperHeaderWidget(Target.GetObject()) : nullptr;
+}
+
+void UMounteaInventoryBaseUIStatics::SetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperHeaderWidget)
+{
+	if (Target.GetObject())
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_SetWrapperHeaderWidget(Target.GetObject(), WrapperHeaderWidget);
+}
+
+UWidget* UMounteaInventoryBaseUIStatics::GetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target)
+{
+	return Target.GetObject() ? IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperFooterWidget(Target.GetObject()) : nullptr;
+}
+
+void UMounteaInventoryBaseUIStatics::SetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperFooterWidget)
+{
+	if (Target.GetObject())
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_SetWrapperFooterWidget(Target.GetObject(), WrapperFooterWidget);
+}
+
+UMounteaJsonObject* UMounteaInventoryBaseUIStatics::GetFooterActions(UObject* Target)
+{
+	if (!IsValid(Target) || !Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		return nullptr;
+
+	return IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_GetFooterActions(Target);
+}
+
+void UMounteaInventoryBaseUIStatics::SetFooterActions(UObject* Target, const UMounteaJsonObject* Payload)
+{
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_SetFooterActions(Target, Payload);
+}
+
+void UMounteaInventoryBaseUIStatics::AddFooterAction(UObject* Target, const UMounteaJsonObject* Payload)
+{
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_AddFooterAction(Target, Payload);
+}
+
+void UMounteaInventoryBaseUIStatics::RemoveFooterAction(UObject* Target, const UMounteaJsonObject* Payload)
+{
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_RemoveFooterAction(Target, Payload);
+}
+
+void UMounteaInventoryBaseUIStatics::ResetFooterActions(UObject* Target, const UMounteaJsonObject* Payload)
+{
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryFooterToolbarWidgetInterface>())
+		IMounteaAdvancedInventoryFooterToolbarWidgetInterface::Execute_ResetFooterActions(Target, Payload);
+}
+
 TMap<int32, FMounteaTransformedWidgetPositionData> UMounteaInventoryBaseUIStatics::CalculateArcWidgetLayout(
 	UCanvasPanel* ParentCanvas, const TMap<int32, UUserWidget*>& CurrentChildren, const FVector2D SizeOverride)
 {
@@ -759,4 +930,28 @@ bool UMounteaInventoryBaseUIStatics::ApplyRadialWidgetLayout(
 	}
 
 	return appliedAny;
+}
+
+TSoftObjectPtr<UTexture2D> UMounteaInventoryBaseUIStatics::GetCategoryIcon(const FString& CategoryId,
+	const FString& SubCategoryId, UMounteaAdvancedInventoryScreenUIConfig* OptionalUIConfig)
+{
+	const auto* theme = UMounteaInventoryUIStatics::GetThemeConfig(OptionalUIConfig);
+
+	if (!theme)
+		return nullptr;
+
+	const auto* categoryIcons = theme->CategoryIcons.Find(CategoryId);
+
+	if (!categoryIcons)
+		return nullptr;
+
+	if (!SubCategoryId.IsEmpty())
+	{
+		const auto* childIcon = categoryIcons->SubCategories.Find(SubCategoryId);
+
+		if (childIcon && !childIcon->IsNull())
+			return *childIcon;
+	}
+
+	return categoryIcons->Icon;
 }

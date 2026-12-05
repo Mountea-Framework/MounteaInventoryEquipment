@@ -78,6 +78,24 @@ public:
 		meta=(ForceShowEngineContent))
 	TSoftClassPtr<UUserWidget> UserInterfaceWrapperClass;
 
+	// ---- Item Actions
+
+	/** Widget class used to display a shared list of item actions, such as actions in the wrapper footer. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Action",
+		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryItemActionsContainerWidgetInterface"),
+		meta=(NoResetToDefault),
+		meta=(ForceShowPluginContent),
+		meta=(ForceShowEngineContent))
+	TSoftClassPtr<UUserWidget> ItemActionsContainerWidgetClass;
+
+	/** Widget class used to display one item action in a shared action list. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item Action",
+		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryItemActionWidgetInterface"),
+		meta=(NoResetToDefault),
+		meta=(ForceShowPluginContent),
+		meta=(ForceShowEngineContent))
+	TSoftClassPtr<UUserWidget> ItemActionWidgetClass;
+	
 	// ---- Notifications
 
 	/** Widget class that acts as a container for all inventory notifications (list / stack of notification widgets). */
@@ -112,7 +130,7 @@ public:
 	 * The assigned widget must implement the MounteaAdvancedInventoryHeaderToolbarWidgetInterface
 	 * to provide header-level controls and toolbar behavior for the UI.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Notifications",
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wrapper|Chrome",
 		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryHeaderToolbarWidgetInterface"),
 		meta=(NoResetToDefault),
 		meta=(ForceShowPluginContent),
@@ -125,7 +143,7 @@ public:
 	 * The assigned widget must implement the MounteaAdvancedInventoryFooterToolbarWidgetInterface
 	 * to provide footer-level controls and toolbar behavior for the UI.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Notifications",
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Wrapper|Chrome",
 		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryFooterToolbarWidgetInterface"),
 		meta=(NoResetToDefault),
 		meta=(ForceShowPluginContent),

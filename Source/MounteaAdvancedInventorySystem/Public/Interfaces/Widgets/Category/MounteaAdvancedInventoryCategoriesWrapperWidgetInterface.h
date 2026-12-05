@@ -38,18 +38,22 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryCategoriesWrap
 public:
 
 	/**
-	 * 
-	 * @param ActiveCategoryId 
+	 * Sets the category identifier tracked as active by this wrapper.
+	 *
+	 * @param ActiveCategoryId Identifier of the category to mark as active.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
+		DisplayName="Set Active Category ID")
 	void SetActiveCategoryId(const FString& ActiveCategoryId);
 	virtual void SetActiveCategoryId_Implementation(const FString& ActiveCategoryId) = 0;
 
 	/**
-	 * 
-	 * @return 
+	 * Retrieves the category identifier currently tracked as active by this wrapper.
+	 *
+	 * @return Identifier of the active category.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
+		DisplayName="Get Active Category ID")
 	FString GetActiveCategoryId() const;
 	virtual FString GetActiveCategoryId_Implementation() const = 0;
 };

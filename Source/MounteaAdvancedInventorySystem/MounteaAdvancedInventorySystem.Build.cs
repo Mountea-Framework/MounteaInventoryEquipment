@@ -27,6 +27,7 @@ public class MounteaAdvancedInventorySystem : ModuleRules
 				"Engine",
 				"JsonUtilities",
 				"GameplayTags", 
+				"UMG",
 				"CommonUI", 
 				"GameplayAbilities",
 				"GameplayTasks"
@@ -45,7 +46,6 @@ public class MounteaAdvancedInventorySystem : ModuleRules
 				"GameplayTags",
 				
 				"Projects",
-				"UMG",
 				
 				"NetCore",
 				

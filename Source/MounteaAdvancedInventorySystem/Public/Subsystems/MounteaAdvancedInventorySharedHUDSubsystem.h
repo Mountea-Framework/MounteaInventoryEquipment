@@ -40,6 +40,12 @@ public:
 	};
 	virtual void RemoveWrapperWidget_Implementation() override;
 	
+	virtual UWidget* GetWrapperHeaderWidget_Implementation() const override;
+	virtual void SetWrapperHeaderWidget_Implementation(UWidget* NewHeaderWidget) override;
+
+	virtual UWidget* GetWrapperFooterWidget_Implementation() const override;
+	virtual void SetWrapperFooterWidget_Implementation(UWidget* NewFooterWidget) override;
+
 	virtual UWidget* GetNotificationContainer_Implementation() const override;
 	virtual void SetNotificationContainer_Implementation(UWidget* NewNotificationContainer) override;
 	virtual void CreateInventoryNotification_Implementation(const FInventoryNotificationData& NotificationData) override;
@@ -76,6 +82,12 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category="HUD")
 	TObjectPtr<UUserWidget> SharedUserInterface;
 	
+	UPROPERTY(BlueprintReadOnly, Category="HUD")
+	TObjectPtr<UWidget> FooterWidget;
+
+	UPROPERTY(BlueprintReadOnly, Category="HUD")
+	TObjectPtr<UWidget> HeaderWidget;
+
 	UPROPERTY(BlueprintReadOnly, Category="HUD")
 	TObjectPtr<UMounteaAdvancedInventoryGlobalUIConfig> UIConfig;
 };

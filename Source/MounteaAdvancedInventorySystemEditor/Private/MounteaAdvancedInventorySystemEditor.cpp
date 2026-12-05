@@ -15,7 +15,9 @@
 #include "ContentBrowserModule.h"
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "FileHelpers.h"
+#include "HAL/IConsoleManager.h"
 #include "IContentBrowserSingleton.h"
+#include "Modules/ModuleManager.h"
 
 #include "AssetActions/MounteaAdvancedEquipmentComponent_AssetAction.h"
 #include "AssetActions/MounteaAdvancedEquipmentSettingsConfig_AssetAction.h"
@@ -27,7 +29,7 @@
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetEnvConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryItemTemplate_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryCraftingUIConfig_AssetAction.h"
-#include "AssetActions/MounteaAdvancedInventoryCraftingAction_AssetAction.h"
+#include "AssetActions/MounteaAdvancedInventoryScriptableAction_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventorySelectableInventoryItemAction_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventorySettingsConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryThemeConfig_AssetAction.h"
@@ -46,6 +48,8 @@
 #include "Interfaces/IPluginManager.h"
 #include "PropertyEditorModule.h"
 #include "DetailsCustomizations/MounteaThemePickerCustomization.h"
+#include "DetailsCustomizations/MounteaThemeCategoryIconsCustomization.h"
+#include "Settings/MounteaAdvancedInventoryThemeConfig.h"
 
 #include "Editor/SMounteaInventoryTemplateEditor.h"
 #include "Editor/SMounteaCraftingRecipesEditor.h"
@@ -87,6 +91,11 @@ TSharedPtr<SMounteaInventoryTemplateEditor> CurrentEditor;
 
 void FMounteaAdvancedInventorySystemEditor::StartupModule()
 {
+	FModuleManager::Get().LoadModuleChecked(TEXT("UMGEditor"));
+
+	if (IConsoleVariable* exposeUIComponents = IConsoleManager::Get().FindConsoleVariable(TEXT("Widget.ExposeUIComponents")))
+		exposeUIComponents->Set(true, ECVF_SetByPluginLowPriority);
+
 	// Load WebBrowser module - SWebBrowserView only creates a browser if the module is already loaded
 	// (normally done by the WebBrowserWidget plugin, which we do not want to require)
 	{
@@ -197,7 +206,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentComponent_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryUIConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventorySelectableInventoryItemAction_AssetAction>());
-		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryCraftingAction_AssetAction>());
+		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryScriptableAction_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryCallbackInventoryItemAction_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryInteractiveWidgetEnvironmentConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryLoadoutConfigs_AssetAction>());
@@ -249,6 +258,10 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 				FOnGetDetailCustomizationInstance::CreateStatic(&FMounteaSourceFilePathDetailsCustomization::MakeInstance)
 			);
 		}
+
+		this->RegisteredCustomClassLayouts.Add(UMounteaAdvancedInventoryThemeConfig::StaticClass()->GetFName());
+		PropertyModule.RegisterCustomClassLayout(UMounteaAdvancedInventoryThemeConfig::StaticClass()->GetFName(),
+			FOnGetDetailCustomizationInstance::CreateStatic(&FMounteaThemeCategoryIconsCustomization::MakeInstance));
 
 		PropertyModule.NotifyCustomizationModuleChanged();
 	}

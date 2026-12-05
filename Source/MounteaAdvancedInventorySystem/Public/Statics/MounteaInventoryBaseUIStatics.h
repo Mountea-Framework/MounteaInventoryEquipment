@@ -18,6 +18,8 @@
 #include "MounteaInventoryBaseUIStatics.generated.h"
 
 class UMounteaAdvancedInventoryThemeConfig;
+class UMounteaAdvancedInventoryScreenUIConfig;
+class UTexture2D;
 class AActor;
 class APlayerController;
 class IMounteaAdvancedInventorySharedHUDInterface;
@@ -26,6 +28,11 @@ class UMounteaAdvancedInventoryGlobalUIConfig;
 class UMounteaAdvancedInventorySharedHUDSubsystem;
 class UUserWidget;
 class UWidget;
+class UUIComponent;
+class UMounteaInventoryWidgetTagsComponent;
+class UMounteaJsonObject;
+
+struct FInventoryNotificationData;
 
 /**
  * 
@@ -36,6 +43,73 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryBaseUIStatics : public
 	GENERATED_BODY()
 
 public:
+
+	/**
+	 * Gets the widget to which an initialized Designer UI component is attached.
+	 * @param Component Component whose widget to retrieve.
+	 * @return The owner widget, or nullptr if the component has no live owner.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		DisplayName="Get UI Component Owner Widget")
+	static UWidget* GetUIComponentOwnerWidget(UUIComponent* Component);
+
+	/**
+	 * Collects components of the requested class or its subclasses from a widget and its descendants.
+	 * @param RootWidget Widget at which to start the search, including nested widget trees and slot content.
+	 * @param ComponentClass Component class to find.
+	 * @param bResult True if at least one matching component was found, false otherwise.
+	 * @param WidgetClassFilter Optional owner class to match. Descendants of other widget types are still searched.
+	 * @return Matching runtime component instances, or an empty array if none match.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="RootWidget"),
+		meta=(DeterminesOutputType="ComponentClass"),
+		DisplayName="Get All Widget Components By Class")
+	static TArray<UUIComponent*> GetAllWidgetComponentsByClass(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, bool& bResult, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
+
+	/**
+	 * Finds each widget in the subtree that owns at least one matching UI component.
+	 * @param RootWidget First widget to inspect, followed by its descendants.
+	 * @param ComponentClass Component class to find, including subclasses.
+	 * @param WidgetClassFilter Optional class to restrict the returned widgets.
+	 * @return Each matching widget once, or an empty array if none match.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="RootWidget"),
+		meta=(DeterminesOutputType = "WidgetClassFilter"),
+		DisplayName="Get All Widgets With Component")
+	static TArray<UWidget*> GetAllWidgetsWithComponent(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
+
+	/**
+	 * Finds the first widget whose Mountea widget tags component contains the exact gameplay tag.
+	 * @param RootWidget First widget to inspect, followed by its descendants in depth-first order.
+	 * @param Tag Gameplay tag to match exactly.
+	 * @param MatchingComponent Tags component that matched, or nullptr when the search fails.
+	 * @param bResult True if a matching widget was found, false otherwise.
+	 * @param WidgetClassFilter Optional class to restrict the matching widget.
+	 * @return The matching widget, or nullptr if no widget has the tag.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="RootWidget"),
+		meta=(DeterminesOutputType = "WidgetClassFilter"),
+		DisplayName="Find First Widget With Tag")
+	static UWidget* FindFirstWidgetWithTag(UWidget* RootWidget, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, bool& bResult, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
+
+	/**
+	 * Resolves a category texture from the selected screen theme, inheriting the parent texture for unset children.
+	 * @param CategoryId Parent category identifier from the inventory settings.
+	 * @param SubCategoryId Optional child identifier; empty resolves the parent texture.
+	 * @param OptionalUIConfig Screen configuration whose theme override takes precedence over the global theme.
+	 * @return Soft texture reference, or an empty reference when the theme or category has no texture.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Theme",
+		meta=(MounteaGetter),
+		DisplayName="Get Category Icon")
+	static TSoftObjectPtr<UTexture2D> GetCategoryIcon(const FString& CategoryId, const FString& SubCategoryId = TEXT(""), UMounteaAdvancedInventoryScreenUIConfig* OptionalUIConfig = nullptr);
 
 	/**
 	 * Applies prefix styles once per resolved theme and initializes each nested widget with the same theme.
@@ -214,6 +288,113 @@ public:
 	static bool CleanupModalWindow(UObject* Target);
 
 	/**
+	 * Retrieves the Header widget from the wrapper HUD interface.
+	 *
+	 * @param Target Object implementing the shared HUD interface that provides the wrapper Header widget.
+	 * @return Header widget instance, or nullptr when the target is invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaGetter),
+		DisplayName="Get Wrapper Header Widget")
+	static UWidget* GetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
+
+	/**
+	 * Assigns the Header widget used by the shared HUD wrapper.
+	 *
+	 * @param Target HUD interface implementation that receives the Header widget assignment.
+	 * @param WrapperHeaderWidget Widget to use as the wrapper Header, or null to clear the current Header.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaSetter),
+		DisplayName="Set Wrapper Header Widget")
+	static void SetWrapperHeaderWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperHeaderWidget);
+
+	/**
+	 * Retrieves the footer widget from the wrapper HUD interface.
+	 *
+	 * @param Target Object implementing the shared HUD interface that provides the wrapper footer widget.
+	 * @return Footer widget instance, or nullptr when the target is invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaGetter),
+		DisplayName="Get Wrapper Footer Widget")
+	static UWidget* GetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
+
+	/**
+	 * Assigns the footer widget used by the shared HUD wrapper.
+	 *
+	 * @param Target HUD interface implementation that receives the footer widget assignment.
+	 * @param WrapperFooterWidget Widget to use as the wrapper footer, or null to clear the current footer.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaSetter),
+		DisplayName="Set Wrapper Footer Widget")
+	static void SetWrapperFooterWidget(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* WrapperFooterWidget);
+
+	/**
+	 * Retrieves a FooterActionsSnapshot from an object implementing the footer toolbar widget interface.
+	 * Each entry in "groups" contains "groupId" and "entries", an array of ItemSelected_ItemAction payloads.
+	 *
+	 * @param Target Object queried for footer actions.
+	 * @return JSON snapshot preserving the displayed order and each configured action's context provider and captured subject, or nullptr when the target is invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Get Footer Actions")
+	static UMounteaJsonObject* GetFooterActions(UObject* Target);
+
+	/**
+	 * Forwards the ItemSelected_ItemActions payload to the footer widget to replace one group.
+	 * Other groups remain unchanged. An empty "actions" array clears the identified group.
+	 *
+	 * @param Target Object that receives the footer actions; ignored when invalid.
+	 * @param Payload JSON containing "groupId", "actions" and optional "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Set Footer Actions")
+	static void SetFooterActions(UObject* Target, const UMounteaJsonObject* Payload);
+
+	/**
+	 * Forwards the ItemSelected_ItemAction payload to the footer widget to add an action.
+	 *
+	 * @param Target Object that receives or owns the footer action registration.
+	 * @param Payload JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
+	 * Omitted "order" or INDEX_NONE appends the action to the group.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Add Footer Action")
+	static void AddFooterAction(UObject* Target, const UMounteaJsonObject* Payload);
+
+	/**
+	 * Forwards the FooterActionRemove payload to the footer widget to remove an action from its group.
+	 *
+	 * @param Target Object expected to implement the footer toolbar widget interface.
+	 * @param Payload JSON containing "groupId" and "action" identifying the entry to remove.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Remove Footer Action")
+	static void RemoveFooterAction(UObject* Target, const UMounteaJsonObject* Payload);
+
+	/**
+	 * Passes the reset request to the footer widget. Supply a group payload to clear one group or null to clear all groups.
+	 *
+	 * @param Target Object implementing the footer toolbar widget interface; ignored when invalid.
+	 * @param Payload FooterActionsReset JSON containing "groupId", or nullptr to clear every group.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Footer",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Reset Footer Actions")
+	static void ResetFooterActions(UObject* Target, const UMounteaJsonObject* Payload = nullptr);
+
+	/**
 	 * Calculates the position and rotation of each child widget so they fan out evenly along a semi-elliptical
 	 * arc spanning the full parent Canvas: the arc's two ends sit exactly on ParentCanvas's own bottom-left and
 	 * bottom-right corners, and it bulges up to the full Canvas height at its horizontal center. There is no
@@ -326,6 +507,9 @@ public:
 		bool bSizeToContent = true);
 
 private:
+
+	static void VisitWidgetComponents(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter,
+		TFunctionRef<bool(UWidget*, UUIComponent*)> ShouldStop);
 
 	static APlayerController* FindPlayerController(AActor* Actor, int SearchDepth);
 

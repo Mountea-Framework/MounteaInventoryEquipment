@@ -49,7 +49,8 @@ public:
 	 * @param Binding The delegate to invoke once the widget fires its event.
 	 * @return True if the binding was registered, false otherwise (invalid widget/unbound delegate).
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Category")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Category",
+		DisplayName="Bind Category Widget Selected")
 	bool BindCategoryWidgetSelected(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding);
 	virtual bool BindCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding) = 0;
 
@@ -60,7 +61,8 @@ public:
 	 * @param Binding The delegate to remove.
 	 * @return True if a binding was removed, false otherwise.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Category")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Category",
+		DisplayName="Unbind Category Widget Selected")
 	bool UnbindCategoryWidgetSelected(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding);
 	virtual bool UnbindCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding) = 0;
 
@@ -71,7 +73,8 @@ public:
 	 * @param CategoryId The category identifier carried by the event.
 	 * @return True if the event was delivered to at least one listener, false otherwise.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Category")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Category",
+		DisplayName="Trigger Category Widget Selected")
 	bool TriggerCategoryWidgetSelected(UObject* CategoryWidget, const FString& CategoryId);
 	virtual bool TriggerCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FString& CategoryId) = 0;
 };

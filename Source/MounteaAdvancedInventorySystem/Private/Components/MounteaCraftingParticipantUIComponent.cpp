@@ -11,6 +11,10 @@
 
 
 #include "Components/MounteaCraftingParticipantUIComponent.h"
+#include "Definitions/MounteaRecipeTemplate.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Helpers/MounteaJsonObject.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
@@ -346,3 +350,64 @@ UMounteaAdvancedInventorySharedHUDSubsystem* UMounteaCraftingParticipantUICompon
 	return IsValid(localPlayer) ? localPlayer->GetSubsystem<UMounteaAdvancedInventorySharedHUDSubsystem>() : nullptr;
 }
 
+bool UMounteaCraftingParticipantUIComponent::ResolveItemActionSubject(const UMounteaJsonObject* Subject, UObject*& Participant, UMounteaRecipeTemplate*& Recipe) const
+{
+	FGuid recipeGuid;
+	Participant = IMounteaAdvancedCraftingParticipantUIInterface::Execute_GetParentCraftingParticipant(this).GetObject();
+	Recipe = nullptr;
+
+	if (!IsValid(Participant) || !Participant->Implements<UMounteaAdvancedCraftingParticipantInterface>() ||
+		!IsValid(Subject) || !Subject->GetGuidField(TEXT("recipeGuid"), recipeGuid) || !recipeGuid.IsValid())
+		return false;
+
+	Recipe = IMounteaAdvancedCraftingParticipantInterface::Execute_GetRecipe(Participant, recipeGuid);
+	return IsValid(Recipe);
+}
+
+UMounteaJsonObject* UMounteaCraftingParticipantUIComponent::CreateResolvedItemActionPayload(UObject* Participant, UMounteaRecipeTemplate* Recipe) const
+{
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(const_cast<UMounteaCraftingParticipantUIComponent*>(this), TEXT("CraftingActionPayload"));
+	UMounteaJsonObject* result = nullptr;
+
+	if (!IsValid(payload) || !payload->SetGuidField(TEXT("recipeGuid"), Recipe->RecipeGuid, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("craftingParticipant"), Participant, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("recipeTemplate"), Recipe, result))
+		return nullptr;
+
+	return payload;
+}
+
+UMounteaJsonObject* UMounteaCraftingParticipantUIComponent::BuildItemActionPayload_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)
+{
+	UObject* participant = nullptr;
+	UMounteaRecipeTemplate* recipe = nullptr;
+
+	if (!this->ResolveItemActionSubject(Subject, participant, recipe))
+		return nullptr;
+
+	return this->CreateResolvedItemActionPayload(participant, recipe);
+}
+
+bool UMounteaCraftingParticipantUIComponent::IsItemActionValid_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
+{
+	UObject* participant = nullptr;
+	UMounteaRecipeTemplate* recipe = nullptr;
+	return IsValid(ConfiguredAction) && ConfiguredAction->IsConfiguredAction() && this->ResolveItemActionSubject(Subject, participant, recipe);
+}
+
+bool UMounteaCraftingParticipantUIComponent::IsItemActionEnabled_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
+{
+	UObject* participant = nullptr;
+	UMounteaRecipeTemplate* recipe = nullptr;
+
+	if (!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !this->ResolveItemActionSubject(Subject, participant, recipe))
+		return false;
+
+	const auto* payload = this->CreateResolvedItemActionPayload(participant, recipe);
+	return IsValid(payload) && ConfiguredAction->IsAllowed(payload);
+}
+
+UUserWidget* UMounteaCraftingParticipantUIComponent::GetItemActionScreen_Implementation() const
+{
+	return IMounteaAdvancedCraftingParticipantUIInterface::Execute_GetCraftingWidget(this);
+}

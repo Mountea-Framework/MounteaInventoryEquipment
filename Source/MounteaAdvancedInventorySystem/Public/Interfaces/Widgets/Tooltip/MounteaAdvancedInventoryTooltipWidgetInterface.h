@@ -27,24 +27,32 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryTooltipWidgetI
 	GENERATED_BODY()
 public:
 	/**
-	 * Blueprint implementable event allowing customization of a tooltip to display information
-	 * about a specific inventory item.
+	 * Updates the tooltip to describe the item in the supplied inventory slot.
 	 *
-	 * This function is designed to be implemented in Blueprints to update the tooltip's
-	 * content based on the provided Item ID. The implementation can be tailored to show
-	 * relevant information about the item tied to the given ID.
-	 *
-	 * @param SlotId Inventory Slot this Tooltip shows information for..
+	 * @param SlotId Slot data for the item being shown.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip",
+		DisplayName="Set Tooltip Item")
 	void SetTooltipItem(const FInventorySlot& SlotId);
 	virtual void SetTooltipItem_Implementation(const FInventorySlot& SlotId) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip")
+	/**
+	 * Updates the heading displayed above the tooltip body.
+	 *
+	 * @param HeaderText Text to display as the heading.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip",
+		DisplayName="Set Tooltip Header")
 	void SetTooltipHeader(const FText& HeaderText);
 	virtual void SetTooltipHeader_Implementation(const FText& HeaderText) = 0;
 	
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip")
+	/**
+	 * Updates the descriptive text below the tooltip heading.
+	 *
+	 * @param BodyText Text to display in the body.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Tooltip",
+		DisplayName="Set Tooltip Body")
 	void SetTooltipBody(const FText& BodyText);
 	virtual void SetTooltipBody_Implementation(const FText& BodyText) = 0;
 };

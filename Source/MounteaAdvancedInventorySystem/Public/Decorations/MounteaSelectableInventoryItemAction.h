@@ -12,7 +12,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "MounteaInventoryItemAction.h"
+#include "MounteaInventoryScriptableAction.h"
 #include "MounteaSelectableInventoryItemAction.generated.h"
 
 class UMounteaCallbackInventoryItemAction;
@@ -42,22 +42,14 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnSelectableActionQueueExecuted, U
  *
  * @see [Simple Actions](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/ItemActions)
  * @see UMounteaCallbackInventoryItemAction
- * @see UMounteaInventoryItemAction
+ * @see UMounteaInventoryScriptableAction
  */
 UCLASS(ClassGroup=(Mountea), Abstract, Blueprintable, 
 	HideCategories=("Cooking","Collision","Private"),
 	meta=(DisplayName="Selectable Item Action"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaSelectableInventoryItemAction : public UMounteaInventoryItemAction
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaSelectableInventoryItemAction : public UMounteaInventoryScriptableAction
 {
 	GENERATED_BODY()
-	
-public:
-	
-	UMounteaSelectableInventoryItemAction() :
-		ActionDisplayName(LOCTEXT("DefaultActionName", "Default Action")),
-		ActionDescription(LOCTEXT("DefaultActionDescription", "A basic inventory item action")),
-		ActionPriority(0)
-	{};
 	
 public:
 	
@@ -65,45 +57,10 @@ public:
 	 * Event called once Action is completed.
 	 * The Event has optional Payload of Object type.
 	 */
-	UPROPERTY(BlueprintAssignable, BlueprintReadOnly, Category="Events")
+	UPROPERTY(Transient, DuplicateTransient, BlueprintAssignable, BlueprintReadOnly, Category="Events")
 	FOnSelectableActionQueueExecuted OnSelectableActionQueueExecuted;
 	
 protected:
-	
-	/**
-	 * Display name of the action shown in the user interface.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
-	FText ActionDisplayName;
-
-	/**
-	 * Brief description explaining what this action does.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
-	FText ActionDescription;
-	
-	/** 
-	 * Gameplay tag identifying the preferred UI Input to trigger this action. 
-	 * Limited to "Input" category only!
-	 * 
-	 * If more than 1 is specified, the list assumes first one is most preferred and last one least.
-	 * Fighting for inputs should NOT happen!
-	 * If more than 1 Item Actions end up with same preferred keys, then `ActionPriority` is what decides the order
-	 * of selection.
-	 * If you run out of UI Inputs, then the Item Action will NOT be displayed, unless you implement your own logic.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
-		meta=(Categories="Input,Mountea_Inventory.Input"),
-		meta=(TitleProperty="ActionTag"),
-		meta=(NoResetToDefault))
-	FGameplayTagContainer PreferredSelectionKeys;
-
-	/**
-	 * Priority value used for sorting actions in UI elements.
-	 * Higher the value, higher is the priority and earlier is the action displayed.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data")
-	int32 ActionPriority = INDEX_NONE;
 	
 	/**
 	 * Action which will be called if Inventory Item Action is required.
@@ -111,14 +68,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
 		Instanced)
 	TObjectPtr<UMounteaCallbackInventoryItemAction> CallbackAction;
-	
-	/**
-	 * List of tags which are disabling the action.
-	 * If Item has `QuestItem` tag (temp. quest item), then `Use` would be disabled to avoid soft-locking of the quest.
-	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration")
-	FGameplayTagContainer ItemActionBlockingTags;
-	
+
 public:
 	
 	/**
@@ -143,20 +93,21 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions")
 	void ExecuteQueuedAction(UObject* OptionalPayload);
 	virtual void ExecuteQueuedAction_Implementation(UObject* OptionalPayload);
+
+	/** Delivers the response accepted by the queue manager to the Blueprint continuation. */
+	void CompleteQueuedInvocation(UObject* Response);
+
+	/** Claims the response once while the queue manager is dispatching this invocation. */
+	bool ClaimCallbackResponse(const UObject* Response);
 	
 	/**
 	 * Determines whether this action should be visible in the UI for the given payload.
 	 *
-	 * @param Payload JSON object with the `ItemAction` definition.
+	 * @param Payload JSON object with the InventoryActionSubject definition.
 	 *
 	 * @return True if the action should be shown in the user interface, false otherwise.
 	 */
 	virtual bool IsActionVisible(const UMounteaJsonObject* Payload) const;
-	
-	int32 GetActionPriority() const
-	{
-		return ActionPriority;
-	};
 	
 	UMounteaCallbackInventoryItemAction* GetCallbackItemAction() const
 	{
@@ -166,6 +117,10 @@ public:
 public:
 	
 	virtual bool IsAllowed_Implementation(const UMounteaJsonObject* Payload) const override;
+	virtual bool ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload) override;
+
+private:
+	const UObject* PendingCallbackResponse = nullptr;
 };
 
 #undef LOCTEXT_NAMESPACE

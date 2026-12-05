@@ -11,11 +11,14 @@
 
 
 #include "Components/MounteaInventoryUIComponent.h"
+#include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaItemActionContextStatics.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Engine/LocalPlayer.h"
+#include "UObject/StrongObjectPtr.h"
 
 #include "Definitions/MounteaInventoryBaseCommands.h"
 
@@ -64,6 +67,8 @@ void UMounteaInventoryUIComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
+	this->bEndingPlay = false;
+
 	if (GetOwner() && 
 		(GetOwnerRole() == ROLE_Authority || GetOwnerRole() == ROLE_AutonomousProxy) && 
 		UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
@@ -100,7 +105,8 @@ void UMounteaInventoryUIComponent::BeginPlay()
 
 void UMounteaInventoryUIComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	Execute_EmptyItemActionsQueue(this); // we don't care if this runs on server I guess?
+	this->bEndingPlay = true;
+	this->EmptyItemActionsQueue_Implementation();
 	
 	switch (EndPlayReason)
 	{		
@@ -245,7 +251,7 @@ void UMounteaInventoryUIComponent::RemoveInventoryWidget_Implementation()
 	}	
 	else
 	{
-		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::General::Remove, InventoryWidget);
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::Inventory::Close, InventoryWidget);
 		InventoryWidget = nullptr;
 	}
 
@@ -453,54 +459,137 @@ bool UMounteaInventoryUIComponent::IsItemStoredInCustomMap_Implementation(const 
 
 bool UMounteaInventoryUIComponent::EnqueueItemAction_Implementation(UMounteaSelectableInventoryItemAction* ItemAction, UObject* Payload)
 {
-	if (!IsValid(ItemAction))
+	if (this->bEndingPlay || this->bClearingActionsQueue || !IsValid(ItemAction) ||
+		ItemAction->IsTemplate() || !ItemAction->IsExecutingInvocation())
 		return false;
-    
+
 	FActionQueueEntry entry;
 	entry.Action = ItemAction;
 	entry.Payload = Payload;
 	entry.CreationTime = FDateTime::Now();
-    
-	ActionsQueue.Enqueue(MoveTemp(entry));
-    
+
+	this->ActionsQueue.Enqueue(MoveTemp(entry));
+	ItemAction->MarkInvocationPending();
+
 	return true;
 }
 
 void UMounteaInventoryUIComponent::CompleteQueuedAction_Implementation(UMounteaSelectableInventoryItemAction* ItemAction, UObject* Payload)
 {
-	if (!IsValid(ItemAction))
+	if (!IsValid(ItemAction) || ItemAction->IsTemplate() || !ItemAction->IsPendingInvocation())
 		return;
-    
-	ItemAction->ExecuteQueuedAction(Payload);
-	ActionsQueue.Remove(ItemAction);
+
+	const int32 entryIndex = this->ActionsQueue.Pending.IndexOfByPredicate([ItemAction](const FActionQueueEntry& Entry)
+	{
+		return Entry.Action == ItemAction;
+	});
+
+	if (entryIndex == INDEX_NONE)
+		return;
+
+	const TStrongObjectPtr<UMounteaInventoryUIComponent> managerGuard(this);
+	const TStrongObjectPtr<UMounteaSelectableInventoryItemAction> actionGuard(ItemAction);
+	const TStrongObjectPtr<UObject> queuedPayloadGuard(this->ActionsQueue.Pending[entryIndex].Payload.Get());
+	const TStrongObjectPtr<UObject> payloadGuard(Payload);
+	this->ActionsQueue.Pending.RemoveAt(entryIndex);
+
+	ItemAction->CompleteQueuedInvocation(Payload);
+	ItemAction->FinishInvocation(false);
 }
 
 void UMounteaInventoryUIComponent::CancelQueuedAction_Implementation(UMounteaSelectableInventoryItemAction* ItemAction)
 {
-	if (!IsValid(ItemAction))
+	if (!IsValid(ItemAction) || ItemAction->IsTemplate() || !ItemAction->IsPendingInvocation())
 		return;
-	
-	ItemAction->CancelInventoryAction();
-	ActionsQueue.Remove(ItemAction);
+
+	const int32 entryIndex = this->ActionsQueue.Pending.IndexOfByPredicate([ItemAction](const FActionQueueEntry& Entry)
+	{
+		return Entry.Action == ItemAction;
+	});
+
+	if (entryIndex == INDEX_NONE)
+		return;
+
+	const TStrongObjectPtr<UMounteaInventoryUIComponent> managerGuard(this);
+	const TStrongObjectPtr<UMounteaSelectableInventoryItemAction> actionGuard(ItemAction);
+	const TStrongObjectPtr<UObject> payloadGuard(this->ActionsQueue.Pending[entryIndex].Payload.Get());
+	this->ActionsQueue.Pending.RemoveAt(entryIndex);
+
+	ItemAction->FinishInvocation(true);
 }
 
 void UMounteaInventoryUIComponent::EmptyItemActionsQueue_Implementation()
 {
-	ActionsQueue.Clear();
+	if (this->bClearingActionsQueue)
+		return;
+
+	const TStrongObjectPtr<UMounteaInventoryUIComponent> managerGuard(this);
+	TGuardValue<bool> clearingGuard(this->bClearingActionsQueue, true);
+	const TArray<FActionQueueEntry> pendingEntries = MoveTemp(this->ActionsQueue.Pending);
+	TArray<TStrongObjectPtr<UObject>> pendingGuards;
+	pendingGuards.Reserve(pendingEntries.Num() * 2);
+
+	for (const FActionQueueEntry& entry : pendingEntries)
+	{
+		pendingGuards.Emplace(entry.Action.Get());
+		pendingGuards.Emplace(entry.Payload.Get());
+	}
+
+	for (const FActionQueueEntry& entry : pendingEntries)
+	{
+		if (IsValid(entry.Action) && entry.Action->IsPendingInvocation())
+			entry.Action->FinishInvocation(true);
+	}
 }
 
 TArray<UMounteaSelectableInventoryItemAction*> UMounteaInventoryUIComponent::GetItemActionsQueue_Implementation() const
 {
-	TArray<UMounteaSelectableInventoryItemAction*> Result;
-	Result.Reserve(ActionsQueue.Pending.Num());
+	TArray<UMounteaSelectableInventoryItemAction*> result;
+	result.Reserve(this->ActionsQueue.Pending.Num());
 
-	Algo::TransformIf(
-		ActionsQueue.Pending,
-		Result,
-		[](const FActionQueueEntry& entry) { return IsValid(entry.Action); },
-		[](const FActionQueueEntry& entry) { return entry.Action.Get(); }
-	);
+	for (const FActionQueueEntry& entry : this->ActionsQueue.Pending)
+	{
+		if (IsValid(entry.Action) && entry.Action->IsPendingInvocation())
+			result.Add(entry.Action.Get());
+	}
 
-	return Result;
+	return result;
 }
 
+UMounteaJsonObject* UMounteaInventoryUIComponent::BuildItemActionPayload_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)
+{
+	TScriptInterface<IMounteaAdvancedInventoryInterface> inventory;
+	FMounteaInventoryItem item;
+
+	if (!UMounteaItemActionContextStatics::ResolveItemFromPayload(Subject, inventory, item))
+		return nullptr;
+
+	return UMounteaInventoryStatics::CreateItemActionPayload(inventory.GetObject(), item.GetGuid());
+}
+
+bool UMounteaInventoryUIComponent::IsItemActionValid_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
+{
+	TScriptInterface<IMounteaAdvancedInventoryInterface> inventory;
+	FMounteaInventoryItem item;
+	return IsValid(ConfiguredAction) && ConfiguredAction->IsConfiguredAction() && UMounteaItemActionContextStatics::ResolveItemFromPayload(Subject, inventory, item);
+}
+
+bool UMounteaInventoryUIComponent::IsItemActionEnabled_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
+{
+	TScriptInterface<IMounteaAdvancedInventoryInterface> inventory;
+	FMounteaInventoryItem item;
+
+	if (!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !UMounteaItemActionContextStatics::ResolveItemFromPayload(Subject, inventory, item))
+		return false;
+
+	if (item.GetCustomData().HasAny(ConfiguredAction->GetItemActionBlockingTags()))
+		return false;
+
+	const auto* payload = UMounteaInventoryStatics::CreateItemActionPayload(inventory.GetObject(), item.GetGuid());
+	return IsValid(payload) && ConfiguredAction->IsAllowed(payload);
+}
+
+UUserWidget* UMounteaInventoryUIComponent::GetItemActionScreen_Implementation() const
+{
+	return IMounteaAdvancedInventoryUIManagerInterface::Execute_GetInventoryWidget(this);
+}
