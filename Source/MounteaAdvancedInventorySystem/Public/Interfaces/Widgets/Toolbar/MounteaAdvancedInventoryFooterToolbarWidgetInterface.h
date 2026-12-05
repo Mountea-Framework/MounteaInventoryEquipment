@@ -39,7 +39,7 @@ public:
 	 * Gets a FooterActionsSnapshot of the action groups currently displayed by the footer toolbar.
 	 * Each entry in "groups" contains "groupId" and "entries", an array of ItemSelected_ItemAction payloads.
 	 *
-	 * @return JSON snapshot preserving the displayed order and each action's target inventory and item GUID, or nullptr when unavailable.
+	 * @return JSON snapshot preserving the displayed order and each configured action's context provider and captured subject, or nullptr when unavailable.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
 		DisplayName="Get Footer Actions")
@@ -50,7 +50,7 @@ public:
 	 * Replaces the actions in the group identified by an ItemSelected_ItemActions payload.
 	 * Other groups remain unchanged. An empty "actions" array clears the identified group.
 	 *
-	 * @param Payload JSON containing "groupId", "actions" and optional "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload JSON containing "groupId", "actions" and optional "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",
 		DisplayName="Set Footer Actions")
@@ -60,7 +60,7 @@ public:
 	/**
 	 * Adds an action to a footer group using an ItemSelected_ItemAction payload.
 	 *
-	 * @param Payload JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 * Omitted "order" or INDEX_NONE appends the action to the group.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Footer",

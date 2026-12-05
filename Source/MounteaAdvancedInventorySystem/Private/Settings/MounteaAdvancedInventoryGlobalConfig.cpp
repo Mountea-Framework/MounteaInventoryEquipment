@@ -20,6 +20,8 @@
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
+#include "UObject/Interface.h"
+#include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
 
 static FMounteaJsonObjectDefinitionField MakeJsonDefinitionField(const FName FieldName, const FName PinCategory, UObject* SubCategoryObject = nullptr)
 {
@@ -273,22 +275,47 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 		}
 	));
 
-	// ItemAction
-	JsonObjectDefinitions.Add(TEXT("ItemAction"), MakeJsonObjectDefinition(
-		TEXT("Payload for an item action: the owning inventory and the item GUID."),
+	auto actionContextField = MakeJsonUObjectDefinitionField(TEXT("actionContext"), UInterface::StaticClass());
+	auto subjectField = MakeJsonUObjectDefinitionField(TEXT("subject"), UMounteaJsonObject::StaticClass());
+
+	this->JsonObjectDefinitions.Add(TEXT("ItemAction"), MakeJsonObjectDefinition(
+		TEXT("Identifies the action context provider and the captured subject for an activation."),
 		{
-			MakeJsonUObjectDefinitionField(TEXT("owningInventory"), UMounteaAdvancedInventoryInterface::StaticClass()),
+			actionContextField,
+			subjectField
+		}
+	));
+
+	this->JsonObjectDefinitions.Add(TEXT("InventoryActionSubject"), MakeJsonObjectDefinition(
+		TEXT("Identifies a selected inventory item by its owning inventory and item GUID."),
+		{
+			MakeJsonDefinitionField(TEXT("owningInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass()),
 			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())
 		}
 	));
 
-	auto inventoryField = MakeJsonDefinitionField(TEXT("inventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass());
-	inventoryField.bRequired = false;
-	inventoryField.bOmitIfUnset = true;
+	// CraftingActionSubject
+	this->JsonObjectDefinitions.Add(TEXT("CraftingActionSubject"), MakeJsonObjectDefinition(
+		TEXT("Identifies the recipe selected for an action context to resolve."),
+		{
+			MakeJsonStructDefinitionField(TEXT("recipeGuid"), TBaseStructure<FGuid>::Get())
+		}
+	));
 
-	auto itemGuidField = MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get());
-	itemGuidField.bRequired = false;
-	itemGuidField.bOmitIfUnset = true;
+	// CraftingActionPayload
+	this->JsonObjectDefinitions.Add(TEXT("CraftingActionPayload"), MakeJsonObjectDefinition(
+		TEXT("Resolved crafting action payload: the crafting participant, recipe GUID and recipe template."),
+		{
+			MakeJsonDefinitionField(TEXT("craftingParticipant"), TEXT("interface"), UMounteaAdvancedCraftingParticipantInterface::StaticClass()),
+			MakeJsonStructDefinitionField(TEXT("recipeGuid"), TBaseStructure<FGuid>::Get()),
+			MakeJsonUObjectDefinitionField(TEXT("recipeTemplate"), UMounteaRecipeTemplate::StaticClass())
+		}
+	));
+
+	actionContextField.bRequired = false;
+	actionContextField.bOmitIfUnset = true;
+	subjectField.bRequired = false;
+	subjectField.bOmitIfUnset = true;
 
 	auto widgetClassField = MakeJsonDefinitionField(TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass());
 	widgetClassField.bRequired = false;
@@ -301,24 +328,24 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 
 	// ItemSelected_ItemActions
 	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemActions"), MakeJsonObjectDefinition(
-		TEXT("Replaces one footer group in array order. Supply inventory and itemGuid when the actions target a selected item. Optional itemActionWidgetClass specifies the widget class for the actions in this list. An empty actions array clears the group."),
+		TEXT("Replaces one footer group in array order. Supply actionContext and subject when the actions target a selected subject. Optional itemActionWidgetClass specifies the widget class for the actions in this list. An empty actions array clears the group."),
 		{
 			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
 			MakeJsonArrayDefinitionField(TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass()),
-			inventoryField,
-			itemGuidField,
+			actionContextField,
+			subjectField,
 			widgetClassField
 		}
 	));
 
 	// ItemSelected_ItemAction
 	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemAction"), MakeJsonObjectDefinition(
-		TEXT("Adds an action to one footer group. Supply inventory and itemGuid when the action targets a selected item. Optional itemActionWidgetClass specifies the widget class for this action. Omit order or use INDEX_NONE to append."),
+		TEXT("Adds an action to one footer group. Supply actionContext and subject when the action targets a selected subject. Optional itemActionWidgetClass specifies the widget class for this action. Omit order or use INDEX_NONE to append."),
 		{
 			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
 			MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass()),
-			inventoryField,
-			itemGuidField,
+			actionContextField,
+			subjectField,
 			orderField,
 			widgetClassField
 		}
@@ -351,7 +378,7 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 
 	// FooterActionsSnapshotGroup
 	this->JsonObjectDefinitions.Add(TEXT("FooterActionsSnapshotGroup"), MakeJsonObjectDefinition(
-		TEXT("Lists one group's actions in display order. Each ItemSelected_ItemAction entry identifies its target item by inventory and itemGuid when applicable."),
+		TEXT("Lists one group's actions in display order. Each ItemSelected_ItemAction entry identifies its target through actionContext and the nested subject when applicable."),
 		{
 			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
 			MakeJsonArrayDefinitionField(TEXT("entries"), TEXT("object"), UMounteaJsonObject::StaticClass())

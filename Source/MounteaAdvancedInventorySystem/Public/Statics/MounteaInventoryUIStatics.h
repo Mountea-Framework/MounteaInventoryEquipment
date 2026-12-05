@@ -799,7 +799,7 @@ public:
 	 * Initializes the item action widget from an ItemSelected_ItemAction payload.
 	 * 
 	 * @param Target Widget object which implements MounteaAdvancedInventoryItemActionWidgetInterface
-	 * @param Payload ItemSelected_ItemAction JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload ItemSelected_ItemAction JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Action",
 		meta=(MounteaSetter),
@@ -871,7 +871,7 @@ public:
 	 * Constructs the item actions container from a Mountea JSON payload.
 	 *
 	 * @param Target The target widget. Must implement the MounteaAdvancedInventoryItemActionsContainerWidgetInterface.
-	 * @param Payload JSON payload conforming to the ItemSelected_ItemActions definition: "groupId", "actions" (array of scriptable actions) and optional "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemActions definition: "groupId", "actions" (array of scriptable actions) and optional "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
@@ -883,7 +883,7 @@ public:
 	 * Adds an item action widget to the container.
 	 *
 	 * @param Target The target widget. Must implement the MounteaAdvancedInventoryItemActionsContainerWidgetInterface.
-	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions. Omitted "order" or INDEX_NONE appends the action.
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation. Omitted "order" or INDEX_NONE appends the action.
 	 *
 	 * @return Returns create Widget if action is successful
 	 */

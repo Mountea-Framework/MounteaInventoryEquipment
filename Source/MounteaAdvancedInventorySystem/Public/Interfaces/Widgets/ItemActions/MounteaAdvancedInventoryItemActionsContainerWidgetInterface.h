@@ -41,7 +41,7 @@ public:
 	/**
 	 * Constructs the item actions container from a Mountea JSON payload.
 	 *
-	 * @param Payload JSON payload conforming to the ItemSelected_ItemActions definition: "groupId", "actions" (array of scriptable actions) and optional "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions.
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemActions definition: "groupId", "actions" (array of scriptable actions) and optional "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		DisplayName="Construct From Actions List")
@@ -51,7 +51,7 @@ public:
 	/**
 	 * Adds an item action widget to the container.
 	 *
-	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply both "inventory" and "itemGuid" for item-targeted actions. Omitted "order" or INDEX_NONE appends the action.
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation. Omitted "order" or INDEX_NONE appends the action.
 	 * @return The created action widget, or nullptr if the action widget could not be added.
 	 */
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",

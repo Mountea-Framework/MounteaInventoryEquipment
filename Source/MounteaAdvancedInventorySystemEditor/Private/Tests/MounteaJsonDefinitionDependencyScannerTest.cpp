@@ -20,6 +20,9 @@
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
+#include "UObject/Interface.h"
+#include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
+#include "Definitions/MounteaRecipeTemplate.h"
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Slate/SMounteaJsonDefinitionDependencyList.h"
@@ -46,9 +49,13 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaJsonDefinitionSetupDefaultsTest,
 bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 {
 	UMounteaAdvancedInventoryGlobalConfig* config = NewObject<UMounteaAdvancedInventoryGlobalConfig>(GetTransientPackage());
+	// Exercise the button on an existing config carrying the old inventory-only shape.
+	auto& previous = config->JsonObjectDefinitions.Add(TEXT("ItemAction"));
+	previous.Fields.AddDefaulted_GetRef().FieldName = TEXT("owningInventory");
+	previous.Fields.AddDefaulted_GetRef().FieldName = TEXT("itemGuid");
 	config->SetupDefaults();
 
-	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 25);
+	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 28);
 	TestFalse(TEXT("Unused key removed"), config->JsonObjectDefinitions.Contains(TEXT("CraftingAction")));
 
 	auto checkField = [this, config](const FString& DefinitionKey, const FName FieldName, const FName PinCategory,
@@ -83,13 +90,27 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 		TestEqual(*(DefinitionKey + TEXT(" has no hidden inherited fields")), definition->IncludedDefinitions.Num(), 0);
 	};
 
+	checkDefinition(TEXT("ItemAction"), 2);
+	checkField(TEXT("ItemAction"), TEXT("actionContext"), TEXT("object"), UInterface::StaticClass(), EPinContainerType::None, true);
+	checkField(TEXT("ItemAction"), TEXT("subject"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::None, true);
+	checkDefinition(TEXT("InventoryActionSubject"), 2);
+	checkField(TEXT("InventoryActionSubject"), TEXT("owningInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, true);
+	checkField(TEXT("InventoryActionSubject"), TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
+
 	for (const FString& definitionKey : { FString(TEXT("ItemSelected_ItemActions")), FString(TEXT("ItemSelected_ItemAction")) })
 	{
 		checkField(definitionKey, TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
-		checkField(definitionKey, TEXT("inventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, false);
-		checkField(definitionKey, TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("actionContext"), TEXT("object"), UInterface::StaticClass(), EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("subject"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::None, false);
 		checkField(definitionKey, TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass(), EPinContainerType::None, false);
 	}
+
+	checkDefinition(TEXT("CraftingActionSubject"), 1);
+	checkField(TEXT("CraftingActionSubject"), TEXT("recipeGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
+	checkDefinition(TEXT("CraftingActionPayload"), 3);
+	checkField(TEXT("CraftingActionPayload"), TEXT("craftingParticipant"), TEXT("interface"), UMounteaAdvancedCraftingParticipantInterface::StaticClass(), EPinContainerType::None, true);
+	checkField(TEXT("CraftingActionPayload"), TEXT("recipeGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
+	checkField(TEXT("CraftingActionPayload"), TEXT("recipeTemplate"), TEXT("object"), UMounteaRecipeTemplate::StaticClass(), EPinContainerType::None, true);
 
 	checkDefinition(TEXT("ItemSelected_ItemActions"), 5);
 	checkField(TEXT("ItemSelected_ItemActions"), TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::Array, true);
