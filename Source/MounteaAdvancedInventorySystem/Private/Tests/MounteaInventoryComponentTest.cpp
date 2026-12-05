@@ -15,7 +15,7 @@
 
 #include "MounteaInventoryTestFixtures.h"
 #include "Components/MounteaInventoryComponent.h"
-#include "Decorations/MounteaInventoryItemAction.h"
+#include "Statics/MounteaItemActionContextStatics.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
@@ -76,7 +76,8 @@ bool FMounteaInventoryItemActionTargetTest::RunTest(const FString& Parameters)
 	{
 		const FMounteaInventoryItem item = FInventoryWorldFixture::MakeItem(FInventoryWorldFixture::MakeTemplate(1), 1);
 		TestTrue(TEXT("Add the target item"), IMounteaAdvancedInventoryInterface::Execute_AddItem(Inventory, item));
-		const auto* action = GetDefault<UMounteaInventoryItemAction>();
+		TScriptInterface<IMounteaAdvancedInventoryInterface> owner;
+		FMounteaInventoryItem resolved;
 
 		for (FName fieldName : { FName(TEXT("inventory")), FName(TEXT("owningInventory")) })
 		{
@@ -84,9 +85,13 @@ bool FMounteaInventoryItemActionTargetTest::RunTest(const FString& Parameters)
 			UMounteaJsonObject* out = nullptr;
 			TestTrue(TEXT("Write inventory"), UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, fieldName, Inventory, out));
 			TestTrue(TEXT("Write selected item GUID"), payload->SetGuidField(TEXT("itemGuid"), item.GetGuid(), out));
-			TestTrue(*fieldName.ToString(), action->IsAllowed(payload));
+			TestTrue(*fieldName.ToString(), UMounteaItemActionContextStatics::ResolveItemFromPayload(payload, owner, resolved));
+			TestEqual(TEXT("Resolved inventory is the payload owner"), owner.GetObject(), static_cast<UObject*>(Inventory));
+			TestEqual(TEXT("Resolved item is the requested stack"), resolved.GetGuid(), item.GetGuid());
 			payload->SetGuidField(TEXT("itemGuid"), FGuid::NewGuid(), out);
-			TestFalse(TEXT("A different GUID does not resolve"), action->IsAllowed(payload));
+			TestFalse(TEXT("A different GUID does not resolve"), UMounteaItemActionContextStatics::ResolveItemFromPayload(payload, owner, resolved));
+			TestNull(TEXT("A failed lookup clears the inventory"), owner.GetObject());
+			TestFalse(TEXT("A failed lookup clears the item"), resolved.IsItemValid());
 		}
 	});
 }

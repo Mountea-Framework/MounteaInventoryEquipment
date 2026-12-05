@@ -14,6 +14,34 @@
 #include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+
+bool UMounteaItemActionContextStatics::ResolveItemFromPayload(const UMounteaJsonObject* Payload,
+	TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory, FMounteaInventoryItem& Item)
+{
+	Inventory = nullptr;
+	Item = FMounteaInventoryItem();
+	FGuid itemGuid;
+
+	if (!IsValid(Payload) || !Payload->GetGuidField(TEXT("itemGuid"), itemGuid) || !itemGuid.IsValid())
+		return false;
+
+	const FName inventoryField = Payload->HasField(TEXT("inventory")) ? TEXT("inventory") : TEXT("owningInventory");
+	UObject* owner = nullptr;
+
+	if (!UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(const_cast<UMounteaJsonObject*>(Payload), inventoryField, owner) ||
+		!IsValid(owner) || !owner->Implements<UMounteaAdvancedInventoryInterface>())
+		return false;
+
+	const auto item = IMounteaAdvancedInventoryInterface::Execute_FindItem(owner, FInventoryItemSearchParams(itemGuid));
+
+	if (!item.IsItemValid())
+		return false;
+
+	Inventory = owner;
+	Item = item;
+	return true;
+}
 
 bool UMounteaItemActionContextStatics::CanQueryContext(const UObject* Target,
 	const UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)

@@ -12,6 +12,7 @@
 #pragma once
 
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "MounteaItemActionContextStatics.generated.h"
 
 class UMounteaInventoryScriptableAction;
@@ -24,6 +25,19 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaItemActionContextStatics : publ
 	GENERATED_BODY()
 
 public:
+
+	/**
+	 * Looks up the live inventory item identified by the payload's inventory and item GUID.
+	 * @param Payload Inventory subject with owningInventory or a selected-item payload with inventory.
+	 * @param Inventory Inventory containing the item, cleared if the lookup fails.
+	 * @param Item Current item, cleared if the lookup fails.
+	 * @return True when the specified inventory still contains the item.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Actions|Context",
+		meta=(MounteaGetter),
+		DisplayName="Resolve Item From Payload")
+	static bool ResolveItemFromPayload(const UMounteaJsonObject* Payload,
+		TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory, FMounteaInventoryItem& Item);
 
 	/**
 	 * Checks whether the captured subject still resolves for the configured action.

@@ -231,8 +231,4 @@ protected:
 	UPROPERTY(BlueprintAssignable, Category="Mountea|Inventory",
 		meta=(DisplayName="Inventory UI - On UI Screen Closed"))
 	FInventoryUIScreenClosed OnUIScreenClosed;
-
-private:
-
-	bool ResolveItemActionSubject(const UMounteaJsonObject* Subject, UObject*& Inventory, FMounteaInventoryItem& Item) const;
 };

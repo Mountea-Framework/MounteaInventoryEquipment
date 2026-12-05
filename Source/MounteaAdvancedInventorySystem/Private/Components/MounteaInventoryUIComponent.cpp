@@ -12,6 +12,7 @@
 
 #include "Components/MounteaInventoryUIComponent.h"
 #include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaItemActionContextStatics.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
@@ -555,50 +556,35 @@ TArray<UMounteaSelectableInventoryItemAction*> UMounteaInventoryUIComponent::Get
 	return result;
 }
 
-bool UMounteaInventoryUIComponent::ResolveItemActionSubject(const UMounteaJsonObject* Subject, UObject*& Inventory, FMounteaInventoryItem& Item) const
-{
-	Inventory = nullptr;
-	Item = FMounteaInventoryItem();
-	FGuid itemGuid;
-
-	if (!IsValid(Subject) || !Subject->GetGuidField(TEXT("itemGuid"), itemGuid) || !itemGuid.IsValid() ||
-		!UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(const_cast<UMounteaJsonObject*>(Subject), TEXT("owningInventory"), Inventory) ||
-		!IsValid(Inventory) || !Inventory->Implements<UMounteaAdvancedInventoryInterface>())
-		return false;
-
-	Item = IMounteaAdvancedInventoryInterface::Execute_FindItem(Inventory, FInventoryItemSearchParams(itemGuid));
-	return Item.IsItemValid();
-}
-
 UMounteaJsonObject* UMounteaInventoryUIComponent::BuildItemActionPayload_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)
 {
-	UObject* inventory = nullptr;
+	TScriptInterface<IMounteaAdvancedInventoryInterface> inventory;
 	FMounteaInventoryItem item;
 
-	if (!this->ResolveItemActionSubject(Subject, inventory, item))
+	if (!UMounteaItemActionContextStatics::ResolveItemFromPayload(Subject, inventory, item))
 		return nullptr;
 
-	return UMounteaInventoryStatics::CreateItemActionPayload(inventory, item.GetGuid());
+	return UMounteaInventoryStatics::CreateItemActionPayload(inventory.GetObject(), item.GetGuid());
 }
 
 bool UMounteaInventoryUIComponent::IsItemActionValid_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
 {
-	UObject* inventory = nullptr;
+	TScriptInterface<IMounteaAdvancedInventoryInterface> inventory;
 	FMounteaInventoryItem item;
-	return IsValid(ConfiguredAction) && ConfiguredAction->IsConfiguredAction() && this->ResolveItemActionSubject(Subject, inventory, item);
+	return IsValid(ConfiguredAction) && ConfiguredAction->IsConfiguredAction() && UMounteaItemActionContextStatics::ResolveItemFromPayload(Subject, inventory, item);
 }
 
 bool UMounteaInventoryUIComponent::IsItemActionEnabled_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
 {
-	UObject* inventory = nullptr;
+	TScriptInterface<IMounteaAdvancedInventoryInterface> inventory;
 	FMounteaInventoryItem item;
 
-	if (!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !this->ResolveItemActionSubject(Subject, inventory, item))
+	if (!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !UMounteaItemActionContextStatics::ResolveItemFromPayload(Subject, inventory, item))
 		return false;
 
 	if (item.GetCustomData().HasAny(ConfiguredAction->GetItemActionBlockingTags()))
 		return false;
 
-	const auto* payload = UMounteaInventoryStatics::CreateItemActionPayload(inventory, item.GetGuid());
+	const auto* payload = UMounteaInventoryStatics::CreateItemActionPayload(inventory.GetObject(), item.GetGuid());
 	return IsValid(payload) && ConfiguredAction->IsAllowed(payload);
 }
