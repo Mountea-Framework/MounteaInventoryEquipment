@@ -90,9 +90,10 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 		TestEqual(*(DefinitionKey + TEXT(" has no hidden inherited fields")), definition->IncludedDefinitions.Num(), 0);
 	};
 
-	checkDefinition(TEXT("ItemAction"), 2);
+	checkDefinition(TEXT("ItemAction"), 3);
 	checkField(TEXT("ItemAction"), TEXT("actionContext"), TEXT("object"), UInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("ItemAction"), TEXT("subject"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::None, true);
+	checkField(TEXT("ItemAction"), TEXT("action"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::None, false);
 	checkDefinition(TEXT("InventoryActionSubject"), 2);
 	checkField(TEXT("InventoryActionSubject"), TEXT("owningInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("InventoryActionSubject"), TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
@@ -129,7 +130,7 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	checkField(TEXT("FooterActionsSnapshotGroup"), TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
 	checkField(TEXT("FooterActionsSnapshotGroup"), TEXT("entries"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::Array, true);
 
-	for (const FString& definitionKey : { FString(TEXT("ItemSelected_ItemActions")), FString(TEXT("ItemSelected_ItemAction")) })
+	for (const FString& definitionKey : { FString(TEXT("ItemAction")), FString(TEXT("ItemSelected_ItemActions")), FString(TEXT("ItemSelected_ItemAction")) })
 	{
 		const FMounteaJsonObjectDefinition& definition = config->JsonObjectDefinitions.FindChecked(definitionKey);
 		UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinition(config, definition);

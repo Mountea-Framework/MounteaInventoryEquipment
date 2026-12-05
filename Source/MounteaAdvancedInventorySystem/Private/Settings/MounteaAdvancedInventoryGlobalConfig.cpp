@@ -277,12 +277,16 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 
 	auto actionContextField = MakeJsonUObjectDefinitionField(TEXT("actionContext"), UInterface::StaticClass());
 	auto subjectField = MakeJsonUObjectDefinitionField(TEXT("subject"), UMounteaJsonObject::StaticClass());
+	auto actionField = MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass());
+	actionField.bRequired = false;
+	actionField.bOmitIfUnset = true;
 
 	this->JsonObjectDefinitions.Add(TEXT("ItemAction"), MakeJsonObjectDefinition(
-		TEXT("Identifies the action context provider and the captured subject for an activation."),
+		TEXT("Identifies the action context provider and subject. Screen commands include the executing action and the resolved subject."),
 		{
 			actionContextField,
-			subjectField
+			subjectField,
+			actionField
 		}
 	));
 
