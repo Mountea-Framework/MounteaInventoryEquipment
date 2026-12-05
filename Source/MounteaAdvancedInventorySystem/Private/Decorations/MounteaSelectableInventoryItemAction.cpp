@@ -37,6 +37,21 @@ void UMounteaSelectableInventoryItemAction::ExecuteQueuedAction_Implementation(U
 	OnSelectableActionQueueExecuted.Broadcast(this, OptionalPayload);
 }
 
+void UMounteaSelectableInventoryItemAction::CompleteQueuedInvocation(UObject* Response)
+{
+	TGuardValue<const UObject*> responseGuard(this->PendingCallbackResponse, Response);
+	this->ExecuteQueuedAction(Response);
+}
+
+bool UMounteaSelectableInventoryItemAction::ClaimCallbackResponse(const UObject* Response)
+{
+	if (!IsValid(Response) || Response != this->PendingCallbackResponse)
+		return false;
+
+	this->PendingCallbackResponse = nullptr;
+	return true;
+}
+
 bool UMounteaSelectableInventoryItemAction::IsActionVisible(const UMounteaJsonObject* Payload) const
 {
 	return true;

@@ -93,6 +93,12 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions")
 	void ExecuteQueuedAction(UObject* OptionalPayload);
 	virtual void ExecuteQueuedAction_Implementation(UObject* OptionalPayload);
+
+	/** Delivers the response accepted by the queue manager to the Blueprint continuation. */
+	void CompleteQueuedInvocation(UObject* Response);
+
+	/** Claims the response once while the queue manager is dispatching this invocation. */
+	bool ClaimCallbackResponse(const UObject* Response);
 	
 	/**
 	 * Determines whether this action should be visible in the UI for the given payload.
@@ -111,6 +117,9 @@ public:
 public:
 	
 	virtual bool IsAllowed_Implementation(const UMounteaJsonObject* Payload) const override;
+
+private:
+	const UObject* PendingCallbackResponse = nullptr;
 };
 
 #undef LOCTEXT_NAMESPACE

@@ -17,7 +17,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Components/ActorComponent.h"
 #include "Decorations/MounteaCallbackInventoryItemAction.h"
-#include "Decorations/MounteaInventoryItemAction.h"
+#include "Statics/MounteaItemActionContextStatics.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Definitions/MounteaAdvancedInventoryNotification.h"
@@ -70,6 +70,29 @@ bool UMounteaInventoryStatics::ExecuteInventoryAction(UMounteaInventoryScriptabl
 	return IsValid(Target) && Target->ExecuteInvocation();
 }
 
+bool UMounteaInventoryStatics::ExecuteItemActionCallback(UMounteaSelectableInventoryItemAction* QueuedAction, UMounteaJsonObject* Response)
+{
+	if (!IsValid(QueuedAction) || !QueuedAction->IsPendingInvocation() || !QueuedAction->ClaimCallbackResponse(Response))
+		return false;
+
+	auto* callback = UMounteaInventoryScriptableAction::CreateInvocation(QueuedAction, QueuedAction->GetCallbackItemAction(),
+		Response, QueuedAction->GetInvocationSubject());
+
+	return ExecuteInventoryAction(callback);
+}
+
+bool UMounteaInventoryStatics::ResolveItemActionTarget(UMounteaInventoryScriptableAction* Action,
+	TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory, FMounteaInventoryItem& Item)
+{
+	const auto* subject = IsValid(Action) ? Action->GetInvocationSubject() : nullptr;
+	return UMounteaItemActionContextStatics::ResolveItemFromPayload(subject, Inventory, Item);
+}
+
+bool UMounteaInventoryStatics::IsItemActionExecuting(UMounteaInventoryScriptableAction* Action)
+{
+	return IsValid(Action) && Action->IsExecutingInvocation();
+}
+
 UMounteaJsonObject* UMounteaInventoryStatics::CreateItemActionPayload(UObject* Owner, const FGuid& ItemGuid)
 {
 	if (!IsValid(Owner))
@@ -97,7 +120,7 @@ UMounteaJsonObject* UMounteaInventoryStatics::CreateItemActionPayload(UObject* O
 	return payload;
 }
 
-FGameplayTagContainer UMounteaInventoryStatics::GetInventoryActionTags(UMounteaInventoryItemAction* Target)
+FGameplayTagContainer UMounteaInventoryStatics::GetInventoryActionTags(UMounteaInventoryScriptableAction* Target)
 {
 	return IsValid(Target) ? Target->GetInventoryActionTags() : FGameplayTagContainer();
 }

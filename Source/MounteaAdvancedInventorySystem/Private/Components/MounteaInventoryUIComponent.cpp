@@ -493,7 +493,7 @@ void UMounteaInventoryUIComponent::CompleteQueuedAction_Implementation(UMounteaS
 	const TStrongObjectPtr<UObject> payloadGuard(Payload);
 	this->ActionsQueue.Pending.RemoveAt(entryIndex);
 
-	ItemAction->ExecuteQueuedAction(Payload);
+	ItemAction->CompleteQueuedInvocation(Payload);
 	ItemAction->FinishInvocation(false);
 }
 

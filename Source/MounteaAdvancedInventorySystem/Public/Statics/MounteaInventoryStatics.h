@@ -22,7 +22,6 @@ class UMounteaAdvancedInventorySettings;
 class UMounteaAdvancedInventorySettingsConfig;
 class UMounteaSelectableInventoryItemAction;
 class UMounteaCallbackInventoryItemAction;
-class UMounteaInventoryItemAction;
 class UMounteaInventoryScriptableAction;
 class UMounteaJsonObject;
 
@@ -65,19 +64,52 @@ public:
 		DisplayName="Execute Inventory Action")
 	static bool ExecuteInventoryAction(UMounteaInventoryScriptableAction* Target);
 
+	/**
+	 * Runs a fresh configured callback using the response and the queued action's captured subject.
+	 * @param QueuedAction Pending invocation that owns the callback configuration.
+	 * @param Response Response delivered when the pending action completes.
+	 * @return True when the callback initialized and executed successfully.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		meta=(MounteaSetter),
+		DisplayName="Execute Item Action Callback")
+	static bool ExecuteItemActionCallback(UMounteaSelectableInventoryItemAction* QueuedAction, UMounteaJsonObject* Response);
+
+	/**
+	 * Looks up the current inventory item identified by the invocation's captured subject.
+	 * @param Action Invocation whose original inventory and item are requested.
+	 * @param Inventory Inventory containing the item.
+	 * @param Item Current item including quantity and tags.
+	 * @return True when the inventory and item still exist.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		meta=(MounteaGetter),
+		DisplayName="Resolve Item Action Target")
+	static bool ResolveItemActionTarget(UMounteaInventoryScriptableAction* Action, TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory, FMounteaInventoryItem& Item);
+
+	/**
+	 * Checks whether an invocation is currently inside its one-shot execute event.
+	 * @param Action Invocation to check.
+	 * @return True while the invocation is executing.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		meta=(MounteaValidate),
+		DisplayName="Is Item Action Executing")
+	static bool IsItemActionExecuting(UMounteaInventoryScriptableAction* Action);
+
 	/** C++ only: builds an "InventoryActionSubject" payload for the given owner object and item GUID. Returns nullptr on failure. */
 	static UMounteaJsonObject* CreateItemActionPayload(UObject* Owner, const FGuid& ItemGuid);
 	
 	/**
-	 * Gets the inventory interface that owns the target item.
+	 * Returns the gameplay tags configured for the action.
 	 * 
-	 * @param Target The Item Action.
-	 * @return Script interface to the inventory containing the target item.
+	 * @param Target Scriptable action to inspect.
+	 * @return Action tags, or an empty container if the action is invalid.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
 		meta=(MounteaGetter),
 		DisplayName="Get Inventory Action Tags")
-	static FGameplayTagContainer GetInventoryActionTags(UMounteaInventoryItemAction* Target);
+	static FGameplayTagContainer GetInventoryActionTags(UMounteaInventoryScriptableAction* Target);
 
 #pragma endregion
 	
