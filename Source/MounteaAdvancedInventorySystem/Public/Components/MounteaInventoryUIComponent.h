@@ -49,6 +49,7 @@ public:
 	virtual UMounteaJsonObject* BuildItemActionPayload_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) override;
 	virtual bool IsItemActionValid_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const override;
 	virtual bool IsItemActionEnabled_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const override;
+	virtual UUserWidget* GetItemActionScreen_Implementation() const override;
 
 public:
 	

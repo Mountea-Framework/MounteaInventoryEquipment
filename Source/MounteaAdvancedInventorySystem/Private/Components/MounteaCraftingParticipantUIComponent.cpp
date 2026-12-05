@@ -409,3 +409,8 @@ bool UMounteaCraftingParticipantUIComponent::IsItemActionEnabled_Implementation(
 	const auto* payload = this->CreateResolvedItemActionPayload(participant, recipe);
 	return IsValid(payload) && ConfiguredAction->IsAllowed(payload);
 }
+
+UUserWidget* UMounteaCraftingParticipantUIComponent::GetItemActionScreen_Implementation() const
+{
+	return IMounteaAdvancedCraftingParticipantUIInterface::Execute_GetCraftingWidget(this);
+}

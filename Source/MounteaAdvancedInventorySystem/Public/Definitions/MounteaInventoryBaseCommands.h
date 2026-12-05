@@ -113,13 +113,17 @@ namespace InventoryUICommands
 
 		inline const FString Selected(TEXT("ItemSelected"));
 		inline const FString ShowDetails(TEXT("ShowItemDetails"));
+		inline const FString ToggleFavorite(TEXT("ToggleFavorite"));
+		inline const FString ToggleDetailsPanel(TEXT("ToggleItemDetailsPanel"));
 
 		inline const TSet<FString> All = {
 			Added,
 			Removed,
 			Modified,
 			Selected,
-			ShowDetails
+			ShowDetails,
+			ToggleFavorite,
+			ToggleDetailsPanel
 		};
 	}
 

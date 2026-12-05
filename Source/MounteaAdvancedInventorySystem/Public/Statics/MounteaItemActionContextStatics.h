@@ -69,6 +69,18 @@ public:
 		UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaItemActionContextInterface")) UObject* Target,
 		UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject);
 
+	/**
+	 * Asks the action's context provider for its current screen and sends it the executing action.
+	 *
+	 * @param Action Executing invocation carrying the captured subject and resolved context.
+	 * @param Command Name delivered to the screen's Process Widget Command event.
+	 * @return True if the provider's current screen received the command.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Actions|Context",
+		meta=(MounteaSetter),
+		DisplayName="Execute Item Action Command")
+	static bool ExecuteItemActionCommand(UMounteaInventoryScriptableAction* Action, FName Command);
+
 private:
 
 	static bool CanQueryContext(const UObject* Target, const UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject);

@@ -16,6 +16,7 @@
 
 class UMounteaInventoryScriptableAction;
 class UMounteaJsonObject;
+class UUserWidget;
 
 UINTERFACE(MinimalAPI, BlueprintType, Blueprintable)
 class UMounteaItemActionContextInterface : public UInterface
@@ -50,6 +51,15 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Actions|Context",
 		DisplayName="Is Item Action Enabled")
 	bool IsItemActionEnabled(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const;
+
+	/**
+	 * Resolves this provider's current screen when delivering an action command.
+	 *
+	 * @return The current screen, or nullptr if the provider has none.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Actions|Context",
+		DisplayName="Get Item Action Screen")
+	UUserWidget* GetItemActionScreen() const;
 
 	/**
 	 * Resolves the captured selection into execution data for a new action instance.

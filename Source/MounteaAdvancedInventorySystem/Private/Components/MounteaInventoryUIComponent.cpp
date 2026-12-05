@@ -588,3 +588,8 @@ bool UMounteaInventoryUIComponent::IsItemActionEnabled_Implementation(UMounteaIn
 	const auto* payload = UMounteaInventoryStatics::CreateItemActionPayload(inventory.GetObject(), item.GetGuid());
 	return IsValid(payload) && ConfiguredAction->IsAllowed(payload);
 }
+
+UUserWidget* UMounteaInventoryUIComponent::GetItemActionScreen_Implementation() const
+{
+	return IMounteaAdvancedInventoryUIManagerInterface::Execute_GetInventoryWidget(this);
+}

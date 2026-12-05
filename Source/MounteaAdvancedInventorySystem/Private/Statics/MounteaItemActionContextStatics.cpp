@@ -10,10 +10,11 @@
 // For more information, visit: https://mountea.tools
 
 #include "Statics/MounteaItemActionContextStatics.h"
-
+#include "Blueprint/UserWidget.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
+#include "Interfaces/Widgets/MounteaInventoryGenericWidgetInterface.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 
 bool UMounteaItemActionContextStatics::ResolveItemFromPayload(const UMounteaJsonObject* Payload,
@@ -63,4 +64,23 @@ bool UMounteaItemActionContextStatics::IsItemActionEnabled(UObject* Target,
 {
 	return IsItemActionValid(Target, ConfiguredAction, Subject) &&
 		IMounteaItemActionContextInterface::Execute_IsItemActionEnabled(Target, ConfiguredAction, Subject);
+}
+
+bool UMounteaItemActionContextStatics::ExecuteItemActionCommand(UMounteaInventoryScriptableAction* Action, FName Command)
+{
+	if (!IsValid(Action) || !Action->IsExecutingInvocation() || Command.IsNone())
+		return false;
+
+	auto* provider = static_cast<UObject*>(Action->GetImplementingOuterObject(UMounteaItemActionContextInterface::StaticClass()));
+
+	if (!IsValid(provider))
+		return false;
+
+	auto* screen = IMounteaItemActionContextInterface::Execute_GetItemActionScreen(provider);
+
+	if (!IsValid(screen) || !screen->Implements<UMounteaInventoryGenericWidgetInterface>())
+		return false;
+
+	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(screen, Command.ToString(), Action);
+	return true;
 }
