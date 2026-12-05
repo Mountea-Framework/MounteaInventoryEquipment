@@ -86,7 +86,7 @@ struct FInventoryRarity
  *
  * @see [Item Categories](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/ItemCategories)
  * @see FInventoryCategory
- * @see UMounteaInventoryItemAction
+ * @see UMounteaInventoryScriptableAction
  */
 USTRUCT(BlueprintType)
 struct FInventoryCategoryData

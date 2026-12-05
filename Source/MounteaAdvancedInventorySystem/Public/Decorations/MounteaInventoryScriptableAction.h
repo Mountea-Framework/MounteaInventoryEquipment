@@ -22,10 +22,7 @@ class UMounteaJsonObject;
 #define LOCTEXT_NAMESPACE "MounteaInventoryScriptableAction"
 
 /**
- * UMounteaInventoryScriptableAction is the common parent of Inventory Actions.
- *
- * @see UMounteaInventoryItemAction
- * @see UMounteaCraftingAction
+ * Shared parent for actions initialized with an inventory, crafting or other provider's payload.
  */
 UCLASS(ClassGroup=(Mountea), Abstract, Blueprintable, BlueprintType, DefaultToInstanced, EditInlineNew,
 	HideCategories=("Cooking","Collision","Private"),

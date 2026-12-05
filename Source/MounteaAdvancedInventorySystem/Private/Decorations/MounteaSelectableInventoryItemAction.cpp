@@ -12,24 +12,14 @@
 
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 
-#include "Definitions/MounteaInventoryItemTemplate.h"
-#include "Statics/MounteaInventoryStatics.h"
-
-
 bool UMounteaSelectableInventoryItemAction::IsAllowed_Implementation(const UMounteaJsonObject* Payload) const
 {
-	if (!IsActionVisible(Payload))
-		return false;
+	return Super::IsAllowed_Implementation(Payload) && this->IsActionVisible(Payload);
+}
 
-	UObject* inventory = nullptr;
-	FMounteaInventoryItem item;
-	if (!ResolveItemFromPayload(Payload, inventory, item) || !IsValid(item.GetTemplate()))
-		return false;
-	
-	return item.GetTemplate()->ItemActions.ContainsByPredicate([this](const UMounteaSelectableInventoryItemAction* action)
-	{
-		return IsValid(action) && action->GetClass() == GetClass();
-	});
+bool UMounteaSelectableInventoryItemAction::ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload)
+{
+	return this->IsAllowed(Payload);
 }
 
 void UMounteaSelectableInventoryItemAction::ExecuteQueuedAction_Implementation(UObject* OptionalPayload)

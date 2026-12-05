@@ -12,7 +12,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "MounteaInventoryItemAction.h"
+#include "MounteaInventoryScriptableAction.h"
 #include "MounteaSelectableInventoryItemAction.generated.h"
 
 class UMounteaCallbackInventoryItemAction;
@@ -42,12 +42,12 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnSelectableActionQueueExecuted, U
  *
  * @see [Simple Actions](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/ItemActions)
  * @see UMounteaCallbackInventoryItemAction
- * @see UMounteaInventoryItemAction
+ * @see UMounteaInventoryScriptableAction
  */
 UCLASS(ClassGroup=(Mountea), Abstract, Blueprintable, 
 	HideCategories=("Cooking","Collision","Private"),
 	meta=(DisplayName="Selectable Item Action"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaSelectableInventoryItemAction : public UMounteaInventoryItemAction
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaSelectableInventoryItemAction : public UMounteaInventoryScriptableAction
 {
 	GENERATED_BODY()
 	
@@ -117,6 +117,7 @@ public:
 public:
 	
 	virtual bool IsAllowed_Implementation(const UMounteaJsonObject* Payload) const override;
+	virtual bool ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload) override;
 
 private:
 	const UObject* PendingCallbackResponse = nullptr;

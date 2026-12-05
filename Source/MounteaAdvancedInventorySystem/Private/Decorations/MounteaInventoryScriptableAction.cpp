@@ -16,16 +16,19 @@
 
 bool UMounteaInventoryScriptableAction::InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload)
 {
-	return false;
+	return IsValid(Payload) && Payload->IsJsonObjectValid();
 }
 
 bool UMounteaInventoryScriptableAction::IsAllowed_Implementation(const UMounteaJsonObject* Payload) const
 {
-	return false;
+	return IsValid(Payload) && Payload->IsJsonObjectValid();
 }
 
 FText UMounteaInventoryScriptableAction::GetDisallowedReason_Implementation(const UMounteaJsonObject* Payload) const
 {
+	if (!IsValid(Payload) || !Payload->IsJsonObjectValid())
+		return NSLOCTEXT("MounteaInventoryScriptableAction", "InvalidPayload", "Invalid action payload");
+
 	return FText::FromString(TEXT("Reason not implemented"));
 }
 
