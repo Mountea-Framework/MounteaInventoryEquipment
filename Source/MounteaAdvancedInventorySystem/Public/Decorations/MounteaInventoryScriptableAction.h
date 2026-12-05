@@ -47,7 +47,9 @@ public:
 		return this->ItemActionBlockingTags;
 	}
 
-	static UMounteaInventoryScriptableAction* CreateInvocation(UObject* Owner, UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload);
+	static UMounteaInventoryScriptableAction* CreateInvocation(UObject* Owner, UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload,
+		const UMounteaJsonObject* Subject = nullptr);
+	const UMounteaJsonObject* GetInvocationSubject() const;
 	bool ExecuteInvocation();
 	bool IsConfiguredAction() const;
 	bool IsExecutingInvocation() const;
@@ -191,6 +193,10 @@ protected:
 	TObjectPtr<UMounteaJsonObject> ContextPayload;
 
 private:
+
+	/** Independent snapshot of the selection captured by the provider for this activation. */
+	UPROPERTY(Transient, DuplicateTransient, NonTransactional)
+	TObjectPtr<UMounteaJsonObject> InvocationSubject;
 
 	enum class EInvocationState : uint8
 	{

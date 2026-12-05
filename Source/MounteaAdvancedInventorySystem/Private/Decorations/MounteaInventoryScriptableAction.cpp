@@ -39,7 +39,7 @@ void UMounteaInventoryScriptableAction::CancelInventoryAction_Implementation()
 }
 
 UMounteaInventoryScriptableAction* UMounteaInventoryScriptableAction::CreateInvocation(UObject* Owner,
-	UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload)
+	UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload, const UMounteaJsonObject* Subject)
 {
 	if (!IsValid(Owner) || !IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() ||
 		ConfiguredAction->GetClass()->HasAnyClassFlags(CLASS_Abstract) || !IsValid(Payload) || !Payload->IsJsonObjectValid())
@@ -49,9 +49,19 @@ UMounteaInventoryScriptableAction* UMounteaInventoryScriptableAction::CreateInvo
 		NAME_None, RF_Transient, ConfiguredAction, true);
 	const TStrongObjectPtr<UMounteaInventoryScriptableAction> instanceGuard(instance);
 	instance->InvocationState = EInvocationState::Initializing;
-	instance->ContextPayload = NewObject<UMounteaJsonObject>(instance, NAME_None, RF_Transient);
-	const auto destination = instance->ContextPayload->GetSharedJsonObject();
-	FJsonObject::Duplicate(Payload->GetSharedJsonObject(), destination);
+
+	auto copyPayload = [instance](const UMounteaJsonObject* Source)
+	{
+		auto* copy = NewObject<UMounteaJsonObject>(instance, NAME_None, RF_Transient);
+		const auto destination = copy->GetSharedJsonObject();
+		FJsonObject::Duplicate(Source->GetSharedJsonObject(), destination);
+		return copy;
+	};
+
+	instance->ContextPayload = copyPayload(Payload);
+
+	if (IsValid(Subject) && Subject->IsJsonObjectValid())
+		instance->InvocationSubject = copyPayload(Subject);
 
 	if (!instance->InitializeInventoryAction(instance->ContextPayload))
 	{
@@ -61,6 +71,11 @@ UMounteaInventoryScriptableAction* UMounteaInventoryScriptableAction::CreateInvo
 
 	instance->InvocationState = EInvocationState::Ready;
 	return instance;
+}
+
+const UMounteaJsonObject* UMounteaInventoryScriptableAction::GetInvocationSubject() const
+{
+	return this->InvocationSubject;
 }
 
 bool UMounteaInventoryScriptableAction::ExecuteInvocation()
@@ -111,4 +126,5 @@ void UMounteaInventoryScriptableAction::FinishInvocation(bool Cancelled)
 
 	this->CleanupInventoryAction();
 	this->ContextPayload = nullptr;
+	this->InvocationSubject = nullptr;
 }

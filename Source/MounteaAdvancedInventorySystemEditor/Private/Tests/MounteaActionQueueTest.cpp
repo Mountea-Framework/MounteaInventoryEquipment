@@ -36,7 +36,7 @@ bool FMounteaActionQueueInvocationTest::RunTest(const FString& Parameters)
 
 	auto create = [&]()
 	{
-		return Cast<UMounteaActionQueueTestProbe>(UMounteaInventoryScriptableAction::CreateInvocation(manager.Get(), configured.Get(), input.Get()));
+		return Cast<UMounteaActionQueueTestProbe>(UMounteaInventoryScriptableAction::CreateInvocation(manager.Get(), configured.Get(), input.Get(), input.Get()));
 	};
 
 	auto nested = MakeShared<FJsonObject>();
@@ -61,6 +61,10 @@ bool FMounteaActionQueueInvocationTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("First context is an independent snapshot"), first->GetContext()->GetSharedJsonObject()->GetStringField(TEXT("Subject")), FString(TEXT("First")));
 	TestEqual(TEXT("Second context reflects its own activation"), second->GetContext()->GetSharedJsonObject()->GetStringField(TEXT("Subject")), FString(TEXT("Second")));
 	TestEqual(TEXT("Nested JSON is copied independently"), first->GetContext()->GetSharedJsonObject()->GetObjectField(TEXT("details"))->GetIntegerField(TEXT("quantity")), 1);
+	if (!TestNotNull(TEXT("Captured subject exists"), first->GetInvocationSubject()))
+		return false;
+	TestTrue(TEXT("Captured subject is independent of the mutable execution payload"), first->GetInvocationSubject() != first->GetContext());
+	TestEqual(TEXT("Captured subject keeps its original nested data"), first->GetInvocationSubject()->GetSharedJsonObject()->GetObjectField(TEXT("details"))->GetIntegerField(TEXT("quantity")), 1);
 	TestTrue(TEXT("First activation queues"), first->ExecuteInvocation());
 	TestTrue(TEXT("Second activation queues independently"), second->ExecuteInvocation());
 	TestTrue(TEXT("A duplicate enqueue is rejected"), first->bDuplicateEnqueueRejected && second->bDuplicateEnqueueRejected);
@@ -84,6 +88,7 @@ bool FMounteaActionQueueInvocationTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Completion does not cancel"), first->CancellationCalls, 0);
 	TestTrue(TEXT("Removed queue payload survives completion dispatch GC"), first->bQueuePayloadSurvivedDispatch);
 	TestNull(TEXT("Completed invocation releases context"), first->GetContext());
+	TestNull(TEXT("Completion releases the captured subject"), first->GetInvocationSubject());
 	TestEqual(TEXT("Completing one invocation preserves the other"), manager->GetItemActionsQueue_Implementation().Num(), 1);
 	TestTrue(TEXT("Other invocation remains pending"), second->IsPendingInvocation());
 	manager->CompleteQueuedAction_Implementation(first, nullptr);
@@ -98,6 +103,7 @@ bool FMounteaActionQueueInvocationTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Cancel never executes completion"), second->CompletionCalls, 0);
 	TestTrue(TEXT("Removed queue payload survives cancellation dispatch GC"), second->bQueuePayloadSurvivedDispatch);
 	TestNull(TEXT("Cancelled invocation releases context"), second->GetContext());
+	TestNull(TEXT("Cancellation releases the captured subject"), second->GetInvocationSubject());
 
 	const TStrongObjectPtr<UMounteaActionQueueTestProbe> third(create());
 	const TStrongObjectPtr<UMounteaActionQueueTestProbe> fourth(create());

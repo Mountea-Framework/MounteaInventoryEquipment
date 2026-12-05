@@ -62,7 +62,7 @@ UMounteaInventoryScriptableAction* UMounteaInventoryStatics::CreateInitializedIt
 
 	const auto* payload = IMounteaItemActionContextInterface::Execute_BuildItemActionPayload(Target, ConfiguredAction, Subject);
 
-	return UMounteaInventoryScriptableAction::CreateInvocation(Target, ConfiguredAction, payload);
+	return UMounteaInventoryScriptableAction::CreateInvocation(Target, ConfiguredAction, payload, Subject);
 }
 
 bool UMounteaInventoryStatics::ExecuteInventoryAction(UMounteaInventoryScriptableAction* Target)
