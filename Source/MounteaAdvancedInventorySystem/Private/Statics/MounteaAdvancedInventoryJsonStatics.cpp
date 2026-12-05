@@ -972,6 +972,20 @@ bool UMounteaAdvancedInventoryJsonStatics::GetIntJsonField(UMounteaJsonObject* T
 	return IsValidJsonObject(Target) ? Target->GetIntField(FieldName, Value) : false;
 }
 
+bool UMounteaAdvancedInventoryJsonStatics::IsIntegerJsonField(const UMounteaJsonObject* Target, FName FieldName)
+{
+	if (!IsValid(Target) || !Target->IsJsonObjectValid())
+		return false;
+
+	const auto field = Target->GetSharedJsonObject()->TryGetField(FieldName.ToString());
+
+	if (!field.IsValid() || field->Type != EJson::Number)
+		return false;
+
+	const double number = field->AsNumber();
+	return number >= MIN_int32 && number <= MAX_int32 && number == static_cast<int32>(number);
+}
+
 bool UMounteaAdvancedInventoryJsonStatics::GetInt64JsonField(UMounteaJsonObject* Target, const FName FieldName, int64& Value)
 {
 	Value = 0;

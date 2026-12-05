@@ -419,6 +419,17 @@ public:
 	static bool GetIntJsonField(UMounteaJsonObject* Target, FName FieldName, int32& Value);
 
 	/**
+	 * Checks whether a JSON field contains a whole number representable as a Blueprint integer.
+	 * @param Target JSON object containing the field.
+	 * @param FieldName Field to check.
+	 * @return True for an exact signed 32-bit integer, including zero.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|JSON|Fields",
+		meta=(MounteaValidate),
+		DisplayName="JSON Field - Is Integer")
+	static bool IsIntegerJsonField(const UMounteaJsonObject* Target, FName FieldName);
+
+	/**
 	 * Gets a 64-bit integer field from a JSON object.
 	 *
 	 * @param Target JSON object to read.
