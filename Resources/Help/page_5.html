@@ -2,20 +2,73 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		<title>Empty Page</title>
+		<title>Widget Gameplay Tags</title>
 	</head>
 	<body>
-		<div class="doc-page">
+		<div class="doc-page" id="top">
 			<header>
 				<div class="version">Version · 1.0</div>
-				<h1>Empty Page</h1>
+				<h1>Widget Gameplay Tags</h1>
 				<p>
-					This page is empty and serves as a placeholder for future content.
+					Add gameplay tags to individual widgets in the UMG Designer. For example,
+					a footer can use a tag to identify which Named Slot should display inventory
+					actions. You can use the standard Named Slot widget.
 				</p>
 			</header>
 
+			<section>
+				<h2>Show the component picker</h2>
+				<p>
+					In Unreal Engine 5.6, the inventory plugin enables <strong>Add New Component</strong>
+					when its editor module starts. The button is available in Widget Blueprint
+					Designers throughout the editor session.
+				</p>
+				<p>
+					If the button is missing, enter <code>Widget.ExposeUIComponents 1</code>
+					in the editor console, reopen the Widget Blueprint and select a widget in the
+					Designer hierarchy. To hide the picker for the session, enter
+					<code>Widget.ExposeUIComponents 0</code>. Existing component tags stay on the widget.
+				</p>
+			</section>
+
+			<section>
+				<h2>Tag a Named Slot</h2>
+				<ol>
+					<li>Open the footer Widget Blueprint in <strong>Designer</strong> and select the Named Slot in the hierarchy.</li>
+					<li>In <strong>Details</strong>, choose <strong>Add New Component</strong>, then <strong>Mountea Widget Gameplay Tags</strong>.</li>
+					<li>In the component's <strong>Gameplay Tags</strong> field, select one or more tags under <code>Mountea_Inventory.UI.ActionGroups</code>.</li>
+					<li><strong>Compile</strong> and <strong>Save</strong> the Widget Blueprint.</li>
+				</ol>
+				<p>
+					For a footer with two slots, assign <code>Mountea_Inventory.UI.ActionGroups.Global</code>
+					to the slot for wrapper-wide actions and <code>Mountea_Inventory.UI.ActionGroups.Inventory</code>
+					to the slot for inventory actions. Each slot keeps its own tag container.
+				</p>
+			</section>
+
+			<section>
+				<h2>Use the tags in your footer</h2>
+				<p>
+					The component stores the slot's tags. Your footer supplies the routing logic:
+					when displaying an action group, match its group ID against the tags on the
+					slot, then place the group's content there. In the footer Blueprint, call
+					<strong>Find First Widget With Tag</strong> with the footer as <strong>Root Widget</strong>,
+					the group's ID as <strong>Tag</strong>, and <strong>Named Slot</strong> as the
+					<strong>Widget Class Filter</strong>. The node returns the first slot with that
+					exact tag and its matching component. Check the returned widget before using it.
+				</p>
+				<p>
+					To list matches, use <strong>Get All Widget Components By Class</strong> or
+					<strong>Get All Widgets With Component</strong>. Both search the root and its
+					descendants, including nested Widget Blueprints. Pass a Named Slot as the root
+					to search only that slot and its content. If you already have a runtime component
+					reference, <strong>Get UI Component Owner Widget</strong> returns its attached widget.
+				</p>
+			</section>
+
 			<footer>
-				<span class="tag">placeholder</span>
+				<span class="tag">UMG</span>
+				<span class="tag">gameplay tags</span>
 				·
 				<a href="#top">Back to top</a>
 			</footer>

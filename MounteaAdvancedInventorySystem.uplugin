@@ -7,7 +7,7 @@
 	"Category": "Mountea Framework",
 	"CreatedBy": "Dominik (Pavlicek) Morse",
 	"CreatedByURL": "https://github.com/Mountea-Framework",
-	"DocsURL": "",
+	"DocsURL": "https://mountea.tools/docs/advancedinventoryequipmentsystem/overview/",
 	"MarketplaceURL": "",
 	"SupportURL": "https://discord.gg/waYT2cn37z",
 	"EngineVersion": "5.6.0",
@@ -59,11 +59,6 @@
 		{
 			"Name": "GameplayAbilities",
 			"Enabled": true
-		},
-		{
-			"Name": "WebBrowserWidget",
-			"Enabled": false,
-			"Optional": true
 		}
 	]
 }

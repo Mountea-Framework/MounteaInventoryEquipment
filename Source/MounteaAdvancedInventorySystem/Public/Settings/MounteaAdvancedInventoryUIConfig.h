@@ -12,7 +12,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Engine/DataAsset.h"
+#include "Settings/MounteaAdvancedInventoryScreenUIConfig.h"
 #include "MounteaAdvancedInventoryUIConfig.generated.h"
 
 /**
@@ -23,7 +23,7 @@
  */
 UCLASS(ClassGroup=(Mountea), BlueprintType, Blueprintable, DisplayName="Inventory Settings UI Config", 
 	meta=(ShortTooltip="Configuration asset for the Mountea Inventory System defining visual components."))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryUIConfig : public UPrimaryDataAsset
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryUIConfig : public UMounteaAdvancedInventoryScreenUIConfig
 {
 	GENERATED_BODY()
 	
@@ -71,7 +71,15 @@ public:
 		meta=(ForceShowEngineContent))
 	TSoftClassPtr<UUserWidget> ItemsContainerWidgetClass;
 	
-	/** Widget class representing a single inventory item (slot visual, icon, quantity, tooltip, etc.). */
+	/** Widget class representing a single inventory slot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Items",
+		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryItemSlotWidgetInterface"),
+		meta=(NoResetToDefault),
+		meta=(ForceShowPluginContent),
+		meta=(ForceShowEngineContent))
+	TSoftClassPtr<UUserWidget> ItemSlotWidgetClass;
+	
+	/** Widget class representing a single inventory item. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Items",
 		meta = (MustImplement = "/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryItemWidgetInterface"),
 		meta=(NoResetToDefault),

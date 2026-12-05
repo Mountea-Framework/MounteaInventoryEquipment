@@ -14,14 +14,14 @@
 
 #include "Algo/Copy.h"
 #include "Algo/ForEach.h"
+#include "Algo/MaxElement.h"
+#include "Algo/MinElement.h"
 #include "Algo/Transform.h"
 #include "Definitions/MounteaCraftingBaseDataTypes.h"
 #include "Definitions/MounteaCraftingBaseEnums.h"
 #include "Definitions/MounteaInventoryBaseDataTypes.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Definitions/MounteaInventoryItemTemplate_Recipe.h"
-#include "Definitions/MounteaRecipeIngredient.h"
-#include "Definitions/MounteaRecipeIngredientsList.h"
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
 #include "Interfaces/Crafting/MounteaAdvancedCraftingStationInterface.h"
@@ -111,50 +111,73 @@ int32 UMounteaCraftingStatics::GetIngredientQuantityCached(
 	if (const int32* cachedQuantity = IngredientQuantityCache.Find(IngredientTemplate))
 		return *cachedQuantity;
 
+	if (!Inventory)
+		return 0;
+
 	const TArray<FMounteaInventoryItem> matchingItems =
 		IMounteaAdvancedInventoryInterface::Execute_FindItems(
 			Inventory.GetObject(),
 			FInventoryItemSearchParams(IngredientTemplate));
 
-	int32 totalQuantity = 0;
+	int64 totalQuantity = 0;
 	for (const FMounteaInventoryItem& matchingItem : matchingItems)
 		totalQuantity += matchingItem.Quantity;
 
-	IngredientQuantityCache.Add(IngredientTemplate, totalQuantity);
-	return totalQuantity;
+	const int32 availableQuantity = static_cast<int32>(FMath::Clamp<int64>(totalQuantity, 0, MAX_int32));
+	IngredientQuantityCache.Add(IngredientTemplate, availableQuantity);
+	return availableQuantity;
 }
 
-bool UMounteaCraftingStatics::IsIngredientSatisfied(
-	const TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory,
-	const UMounteaRecipeIngredient* Ingredient,
-	TMap<UMounteaInventoryItemTemplate*, int32>& IngredientQuantityCache)
+bool UMounteaCraftingStatics::GetRecipeRequiredQuantities(
+	const UMounteaRecipeTemplate* Recipe,
+	TMap<UMounteaInventoryItemTemplate*, int32>& OutRequiredQuantities)
 {
-	if (!IsValid(Ingredient))
+	OutRequiredQuantities.Reset();
+	// Empty recipes cannot be crafted: they have no finite ingredient-based limit.
+	if (!IsValid(Recipe) || Recipe->RecipeIngredients.IsEmpty())
 		return false;
 
-	UMounteaInventoryItemTemplate* ingredientTemplate = Ingredient->IngredientSource.LoadSynchronous();
-	if (!IsValid(ingredientTemplate))
-		return false;
-
-	return GetIngredientQuantityCached(Inventory, ingredientTemplate, IngredientQuantityCache) >= Ingredient->RequiredQuantity;
-}
-
-bool UMounteaCraftingStatics::IsIngredientGroupSatisfied(
-	const TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory,
-	const UMounteaRecipeIngredientsList* IngredientGroup,
-	TMap<UMounteaInventoryItemTemplate*, int32>& IngredientQuantityCache)
-{
-	if (!IsValid(IngredientGroup))
+	for (const UMounteaRecipeIngredient* ingredient : Recipe->RecipeIngredients)
 	{
-		// invalid ingredient groups are treated as non-craftable options and skipped.
-		return false;
-	}
-
-	return !IngredientGroup->RecipeIngredients.ContainsByPredicate(
-		[&Inventory, &IngredientQuantityCache](const UMounteaRecipeIngredient* ingredient) -> bool
+		if (!IsValid(ingredient))
 		{
-			return !IsIngredientSatisfied(Inventory, ingredient, IngredientQuantityCache);
-		});
+			OutRequiredQuantities.Reset();
+			return false;
+		}
+		UMounteaInventoryItemTemplate* ingredientTemplate = ingredient->IngredientSource.LoadSynchronous();
+		if (!IsValid(ingredientTemplate) || ingredient->RequiredQuantity <= 0)
+		{
+			OutRequiredQuantities.Reset();
+			return false;
+		}
+
+		int32& requiredQuantity = OutRequiredQuantities.FindOrAdd(ingredientTemplate);
+		if (requiredQuantity > MAX_int32 - ingredient->RequiredQuantity)
+		{
+			OutRequiredQuantities.Reset();
+			return false;
+		}
+		requiredQuantity += ingredient->RequiredQuantity;
+	}
+	return true;
+}
+
+int32 UMounteaCraftingStatics::GetRecipeCraftableCreations(
+	const TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory,
+	const UMounteaRecipeTemplate* Recipe,
+	TMap<UMounteaInventoryItemTemplate*, int32>& IngredientQuantityCache)
+{
+	TMap<UMounteaInventoryItemTemplate*, int32> requiredQuantities;
+	if (!GetRecipeRequiredQuantities(Recipe, requiredQuantities))
+		return 0;
+
+	int32 craftableCreations = MAX_int32;
+	for (const TPair<UMounteaInventoryItemTemplate*, int32>& requirement : requiredQuantities)
+	{
+		const int32 availableQuantity = GetIngredientQuantityCached(Inventory, requirement.Key, IngredientQuantityCache);
+		craftableCreations = FMath::Min(craftableCreations, FMath::Max(0, availableQuantity) / requirement.Value);
+	}
+	return craftableCreations;
 }
 
 bool UMounteaCraftingStatics::IsRecipeSatisfiedByIngredients(
@@ -162,17 +185,7 @@ bool UMounteaCraftingStatics::IsRecipeSatisfiedByIngredients(
 	const UMounteaRecipeTemplate* Recipe,
 	TMap<UMounteaInventoryItemTemplate*, int32>& IngredientQuantityCache)
 {
-	if (!IsValid(Recipe))
-		return false;
-
-	if (Recipe->RecipeIngredientOptions.Num() == 0)
-		return true;
-
-	return Recipe->RecipeIngredientOptions.ContainsByPredicate(
-		[&Inventory, &IngredientQuantityCache](const UMounteaRecipeIngredientsList* ingredientGroup) -> bool
-		{
-			return IsIngredientGroupSatisfied(Inventory, ingredientGroup, IngredientQuantityCache);
-		});
+	return GetRecipeCraftableCreations(Inventory, Recipe, IngredientQuantityCache) > 0;
 }
 
 TArray<UMounteaRecipeTemplate*> UMounteaCraftingStatics::ApplyIngredientAvailabilityFilter(
@@ -510,9 +523,44 @@ bool UMounteaCraftingStatics::IsCraftingPossible(UObject* Target, UMounteaRecipe
 	return IsValidRecipeHandler(Target) ? IMounteaAdvancedCraftingParticipantInterface::Execute_IsCraftingPossible(Target, TemplateToCraft) : false;
 }
 
-FMounteaCraftingResult UMounteaCraftingStatics::StartCrafting(UObject* Target, UMounteaRecipeTemplate* TemplateToCraft, UMounteaRecipeIngredientsList* Ingredients)
+int32 UMounteaCraftingStatics::GetMaximumCraftableUnits(UObject* CraftingParticipant, UMounteaRecipeTemplate* TemplateToCraft)
 {
-	return IMounteaAdvancedCraftingParticipantInterface::Execute_StartCrafting(Target, TemplateToCraft, Ingredients);
+	if (!IsValidRecipeHandler(CraftingParticipant) || !IsValid(TemplateToCraft) || TemplateToCraft->QuantityPerCreation <= 0)
+		return 0;
+
+	const TScriptInterface<IMounteaAdvancedInventoryInterface> parentInventory = GetParentInventory(CraftingParticipant);
+	if (!parentInventory)
+		return 0;
+
+	TMap<UMounteaInventoryItemTemplate*, int32> ingredientQuantityCache;
+	const int32 maxCraftableCreations = GetRecipeCraftableCreations(parentInventory, TemplateToCraft, ingredientQuantityCache);
+
+	return static_cast<int32>(FMath::Min<int64>(MAX_int32, static_cast<int64>(maxCraftableCreations) * TemplateToCraft->QuantityPerCreation));
+}
+
+TMap<UMounteaInventoryItemTemplate*, FIntPoint> UMounteaCraftingStatics::GetRecipeIngredientQuantities(UObject* CraftingParticipant, UMounteaRecipeTemplate* TemplateToCraft)
+{
+	TMap<UMounteaInventoryItemTemplate*, FIntPoint> result;
+	TMap<UMounteaInventoryItemTemplate*, int32> requiredQuantities;
+	if (!IsValidRecipeHandler(CraftingParticipant) || !GetRecipeRequiredQuantities(TemplateToCraft, requiredQuantities))
+		return result;
+
+	const TScriptInterface<IMounteaAdvancedInventoryInterface> parentInventory = GetParentInventory(CraftingParticipant);
+	if (!parentInventory)
+		return result;
+
+	TMap<UMounteaInventoryItemTemplate*, int32> ingredientQuantityCache;
+	for (const TPair<UMounteaInventoryItemTemplate*, int32>& requirement : requiredQuantities)
+	{
+		const int32 ownedQuantity = GetIngredientQuantityCached(parentInventory, requirement.Key, ingredientQuantityCache);
+		result.Add(requirement.Key, FIntPoint(ownedQuantity, requirement.Value));
+	}
+	return result;
+}
+
+FMounteaCraftingResult UMounteaCraftingStatics::StartCrafting(UObject* Target, UMounteaRecipeTemplate* TemplateToCraft)
+{
+	return IsValidRecipeHandler(Target) ? IMounteaAdvancedCraftingParticipantInterface::Execute_StartCrafting(Target, TemplateToCraft) : FMounteaCraftingResult{};
 }
 
 TScriptInterface<IMounteaAdvancedInventoryInterface> UMounteaCraftingStatics::GetParentInventory(UObject* Target)
@@ -540,77 +588,80 @@ TScriptInterface<IMounteaAdvancedCraftingStationInterface> UMounteaCraftingStati
 	return IsValidRecipeHandler(Target) ? IMounteaAdvancedCraftingParticipantInterface::Execute_GetCraftingStation(Target) : TScriptInterface<IMounteaAdvancedCraftingStationInterface>();
 }
 
-TSet<UMounteaRecipeTemplate*> UMounteaCraftingStatics::GetAllRecipeTemplates()
+TArray<UMounteaRecipeTemplate*> UMounteaCraftingStatics::GetAllRecipeTemplates()
 {
 	const auto settings = GetDefault<UMounteaAdvancedInventorySettings>();
 	if (!IsValid(settings))
-		return TSet<UMounteaRecipeTemplate*>();
+		return TArray<UMounteaRecipeTemplate*>();
 	const auto craftingConfig = settings->AdvancedCraftingSettingsConfig.LoadSynchronous();
 	if (!IsValid(craftingConfig))
-		return TSet<UMounteaRecipeTemplate*>();
+		return TArray<UMounteaRecipeTemplate*>();
 	const auto& allowedRecipes = craftingConfig->AllowedRecipes;
 
-	TSet<UMounteaRecipeTemplate*> returnValue;
+	TArray<UMounteaRecipeTemplate*> returnValue;
 	returnValue.Reserve(allowedRecipes.Num());
 
 	for(const auto& recipe : allowedRecipes)
 	{
-		returnValue.Add(recipe.Get());
+		returnValue.Add(recipe.LoadSynchronous());
 	}
 
 	return returnValue;
 }
 
-FMounteaCraftingResult UMounteaCraftingStatics::CraftItem(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Target, const UMounteaRecipeTemplate* TemplateToCraft, UMounteaRecipeIngredientsList* Ingredients)
+FMounteaCraftingResult UMounteaCraftingStatics::CraftItem(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Target, UMounteaRecipeTemplate* TemplateToCraft)
 {
 	FMounteaCraftingResult result;
-
-	if (!Target || !IsValid(TemplateToCraft) || !IsValid(Ingredients))
+	if (!Target || !IsValid(TemplateToCraft) || TemplateToCraft->QuantityPerCreation <= 0)
 		return result;
-	
-	const auto craftingStation = Target->Execute_GetCraftingStation(Target.GetObject());
-	if (TemplateToCraft->RequiredCraftingPlace.IsValid() && !IsValid(craftingStation.GetObject()))
-		return result;
-	
-	if (IsValid(craftingStation.GetObject()) && TemplateToCraft->RequiredCraftingPlace != craftingStation->Execute_GetCraftingPlaceType(craftingStation.GetObject()))
+	if (!IMounteaAdvancedCraftingParticipantInterface::Execute_IsRecipeKnown(Target.GetObject(), TemplateToCraft))
 		return result;
 
-	const TScriptInterface<IMounteaAdvancedInventoryInterface> inventory =
-		IMounteaAdvancedCraftingParticipantInterface::Execute_GetParentInventory(Target.GetObject());
+	const auto craftingStation = IMounteaAdvancedCraftingParticipantInterface::Execute_GetCraftingStation(Target.GetObject());
+	if (TemplateToCraft->RequiredCraftingPlace.IsValid()
+		&& (!IsValidCraftingPlace(craftingStation.GetObject())
+			|| TemplateToCraft->RequiredCraftingPlace != GetCraftingPlaceType(craftingStation.GetObject())))
+		return result;
+
+	const TScriptInterface<IMounteaAdvancedInventoryInterface> inventory = GetParentInventory(Target.GetObject());
 	if (!inventory)
 		return result;
 
 	UMounteaInventoryItemTemplate* resultTemplate = TemplateToCraft->ResultItem.LoadSynchronous();
-	if (!IsValid(resultTemplate))
+	TMap<UMounteaInventoryItemTemplate*, int32> requiredQuantities;
+	if (!IsValid(resultTemplate) || !GetRecipeRequiredQuantities(TemplateToCraft, requiredQuantities))
 		return result;
 
-	for (const UMounteaRecipeIngredient* ingredient : Ingredients->RecipeIngredients)
+	TMap<UMounteaInventoryItemTemplate*, int32> ingredientQuantityCache;
+	TMap<FGuid, int32> quantitiesToConsume;
+	for (const TPair<UMounteaInventoryItemTemplate*, int32>& requirement : requiredQuantities)
 	{
-		if (!IsValid(ingredient))
+		if (GetIngredientQuantityCached(inventory, requirement.Key, ingredientQuantityCache) < requirement.Value)
 			return result;
 
-		UMounteaInventoryItemTemplate* ingredientTemplate = ingredient->IngredientSource.LoadSynchronous();
-		if (!IsValid(ingredientTemplate))
-			return result;
-
-		const TArray<FMounteaInventoryItem> foundItems =
-			IMounteaAdvancedInventoryInterface::Execute_FindItems(inventory.GetObject(), FInventoryItemSearchParams(ingredientTemplate));
-
-		int32 totalQuantity = 0;
-		for (const FMounteaInventoryItem& item : foundItems)
-			totalQuantity += item.Quantity;
-
-		if (totalQuantity < ingredient->RequiredQuantity)
+		// Plan the complete requirement across stacks before changing the inventory.
+		int32 remainingQuantity = requirement.Value;
+		const TArray<FMounteaInventoryItem> matchingItems = IMounteaAdvancedInventoryInterface::Execute_FindItems(
+			inventory.GetObject(), FInventoryItemSearchParams(requirement.Key));
+		for (const FMounteaInventoryItem& item : matchingItems)
+		{
+			const int32 quantityToConsume = FMath::Min(remainingQuantity, FMath::Max(0, item.Quantity));
+			if (quantityToConsume > 0)
+				quantitiesToConsume.Add(item.GetGuid(), quantityToConsume);
+			remainingQuantity -= quantityToConsume;
+			if (remainingQuantity == 0)
+				break;
+		}
+		if (remainingQuantity > 0)
 			return result;
 	}
 
 	if (!IMounteaAdvancedInventoryInterface::Execute_CanAddItemFromTemplate(inventory.GetObject(), resultTemplate, TemplateToCraft->QuantityPerCreation))
 		return result;
 
-	for (const UMounteaRecipeIngredient* ingredient : Ingredients->RecipeIngredients)
+	for (const TPair<FGuid, int32>& consumption : quantitiesToConsume)
 	{
-		UMounteaInventoryItemTemplate* ingredientTemplate = ingredient->IngredientSource.LoadSynchronous();
-		if (!IMounteaAdvancedInventoryInterface::Execute_RemoveItemFromTemplate(inventory.GetObject(), ingredientTemplate, ingredient->RequiredQuantity))
+		if (!IMounteaAdvancedInventoryInterface::Execute_DecreaseItemQuantity(inventory.GetObject(), consumption.Key, consumption.Value))
 			return result;
 	}
 
@@ -673,4 +724,24 @@ bool UMounteaCraftingStatics::StopUsing(UObject* Target, const TScriptInterface<
 TArray<UMounteaRecipeTemplate*> UMounteaCraftingStatics::GetRecipesByCategory(UObject* Target, const FGameplayTag& CategoryTag)
 {
 	return GetFilteredRecipesByCategory(Target, CategoryTag);
+}
+
+TArray<FGuid> UMounteaCraftingStatics::GetRecipeGuids(const TArray<UMounteaRecipeTemplate*>& Recipes)
+{
+	TArray<FGuid> returnValue;
+	returnValue.Reserve(Recipes.Num());
+
+	Algo::TransformIf(
+		Recipes,
+		returnValue,
+		[](const UMounteaRecipeTemplate* Recipe)
+		{
+			return IsValid(Recipe);
+		},
+		[](const UMounteaRecipeTemplate* Recipe)
+		{
+			return Recipe->RecipeGuid;
+		});
+
+	return returnValue;
 }

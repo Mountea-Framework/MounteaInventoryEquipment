@@ -35,12 +35,12 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryLoadoutConfig 
 public:
 	
 	/**
-	 * Unique identifier for this Loadout Config entry, matching the referenced item template's GUID.
+	 * Unique identifier for this loadout asset, independent of the referenced item template GUIDs.
 	 * Used by the import pipeline to match and update existing entries without loading the template.
 	 */
 	UPROPERTY(SaveGame, VisibleAnywhere, BlueprintReadOnly, Category = "Configuration",
 		meta=(NoResetToDefault))
-	FGuid Guid;
+	FGuid Guid = FGuid::NewGuid();
 	
 	/**
 	 * Ordered list of item entries that make up this loadout configuration.
@@ -57,7 +57,23 @@ public:
 		meta=(FullyExpand=true))
 	TArray<TObjectPtr<UMounteaAdvancedInventoryLoadoutItem>> Items;
 
+protected:
+
+#if WITH_EDITORONLY_DATA
+	// Absolute path to the file this loadout was imported from (set automatically by the import pipeline).
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
+		meta=(NoResetToDefault))
+	FString SourceFilePath;
+#endif
+
+public:
+
+	virtual void PostDuplicate(EDuplicateMode::Type DuplicateMode) override;
+
 #if WITH_EDITOR
+	FString GetSourceFilePath() const;
+	void SetSourceFilePath(const FString& InPath);
+
 	virtual void PostEditChangeChainProperty(FPropertyChangedChainEvent& PropertyChangedEvent) override;
 #endif
 };

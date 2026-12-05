@@ -12,8 +12,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "MounteaInventoryItemAction.h"
+#include "MounteaInventoryScriptableAction.h"
 #include "MounteaCallbackInventoryItemAction.generated.h"
+
+class UGameplayEffect;
 
 /**
  * UMounteaCallbackInventoryItemAction provides the "Callable" counterpart to Selectable UI actions.
@@ -33,14 +35,17 @@
  *
  * @see [Simple Actions](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/ItemActions)
  * @see UMounteaSelectableInventoryItemAction
- * @see UMounteaInventoryItemAction
+ * @see UMounteaInventoryScriptableAction
  */
 UCLASS(ClassGroup=(Mountea), Abstract, Blueprintable,
 	HideCategories=("Cooking","Collision","Private"),
 	meta=(DisplayName="Callback Item Action"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaCallbackInventoryItemAction : public UMounteaInventoryItemAction
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaCallbackInventoryItemAction : public UMounteaInventoryScriptableAction
 {
 	GENERATED_BODY()
+
+public:
+	virtual bool ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload) override;
 	
 protected:
 	

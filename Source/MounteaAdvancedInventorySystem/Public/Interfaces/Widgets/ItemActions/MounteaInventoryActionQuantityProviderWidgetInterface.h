@@ -36,7 +36,8 @@ public:
 	 * 
 	 * @return FVector2f containing the minimum and maximum range values.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		DisplayName="Get Range Values")
 	FVector2f GetRangeValues() const;
 	virtual FVector2f GetRangeValues_Implementation() const = 0;
 
@@ -46,7 +47,8 @@ public:
 	 * 
 	 * @param RangeValues A vector containing the minimum and maximum range values to set.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		DisplayName="Set Range Values")
 	void SetRangeValues(const FVector2f& RangeValues);
 	virtual void SetRangeValues_Implementation(const FVector2f& RangeValues) = 0;
 };

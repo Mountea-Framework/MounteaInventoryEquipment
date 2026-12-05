@@ -85,6 +85,7 @@ protected:
 	virtual void NotifyPostChange(const FPropertyChangedEvent& PropertyChangedEvent, FProperty* PropertyThatChanged) override;
 
 private:
+	friend class FMounteaInventoryTreeRowParityTest;
 	TSharedRef<SWidget> CreatePropertyMatrix();
 	TSharedRef<SWidget> CreateToolbar();
 	TSharedRef<ITableRow> GenerateTemplateTreeRow(TSharedPtr<FTemplateTreeItem> Item, const TSharedRef<STableViewBase>& OwnerTable);
@@ -112,14 +113,16 @@ private:
 	FReply ShowHelpModal();
 	FReply OnCloseHelp();
 
+	FReply ImportTemplateAction();
+	FReply ReimportAll();
+	FReply ExportTemplateAction();
 	void ImportTemplate();
 	void ExportTemplate();
 	
 	void CreateTransientTemplate();
 	void CleanupTransientTemplate();
 	bool ValidateTemplateData(FString& ErrorMessage) const;
-	static void ShowTemplateEditorNotification(const FString& Message, const bool bSuccess = true);
-	
+
 	void TrackDirtyAsset(UMounteaInventoryItemTemplate* Template);
 	void UntrackDirtyAsset(UMounteaInventoryItemTemplate* Template);
 	bool HasUnsavedChanges() const;
@@ -157,6 +160,7 @@ private:
 	
 	TWeakObjectPtr<UMounteaInventoryItemTemplate> CurrentTemplate;
 	TWeakObjectPtr<UMounteaInventoryItemTemplate> OriginalTemplate;
+	bool bReimporting = false;
 	bool bIsEditingExisting = false;
 	bool bIsShowingTransient = false;
 	
@@ -164,7 +168,7 @@ private:
 	TWeakPtr<FActiveTimerHandle> PendingRefreshTimer;
 	bool bPendingRefresh = false;
 	
-	TSet<UMounteaInventoryItemTemplate*> PendingChanges;
+	TSet<TWeakObjectPtr<UMounteaInventoryItemTemplate>> PendingChanges;
 	FTimerHandle ProcessChangesTimer;
 	float ChangeDebounceDelay = 0.5f;
 	

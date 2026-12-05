@@ -1,4 +1,4 @@
-﻿// Copyright (C) 2025 Dominik (Pavlicek) Morse. All rights reserved.
+// Copyright (C) 2025 Dominik (Pavlicek) Morse. All rights reserved.
 //
 // Developed for the Mountea Framework as a free tool. This solution is provided
 // for use and sharing without charge. Redistribution is allowed under the following conditions:
@@ -50,6 +50,7 @@
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Settings/MounteaAdvancedInventoryUIConfig.h"
 #include "Settings/MounteaAdvancedInventoryThemeConfig.h"
+#include "Settings/MounteaAdvancedInventoryScreenUIConfig.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
 
 #include "Slate/MounteaInventoryScrollBox.h"
@@ -58,46 +59,13 @@
 #include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
 #include "Widgets/ItemPreview/MounteaAdvancedInventoryInteractableObjectWidget.h"
 
-#define MOUNTEA_BIND_INVENTORY_UI_DELEGATE(Target, Binding, HandleGetter) \
-	if (!IsValid(Target) || !(Binding).IsBound()) \
-		return false; \
-	IMounteaAdvancedInventoryUIManagerInterface* nativeInterface = Cast<IMounteaAdvancedInventoryUIManagerInterface>(Target); \
-	if (!nativeInterface) \
-		return false; \
-	nativeInterface->HandleGetter().AddUnique(Binding); \
-	return true
-
-#define MOUNTEA_UNBIND_INVENTORY_UI_DELEGATE(Target, Binding, HandleGetter) \
-	if (!IsValid(Target) || !(Binding).IsBound()) \
-		return false; \
-	IMounteaAdvancedInventoryUIManagerInterface* nativeInterface = Cast<IMounteaAdvancedInventoryUIManagerInterface>(Target); \
-	if (!nativeInterface) \
-		return false; \
-	nativeInterface->HandleGetter().Remove(Binding); \
-	return true
-
-#define MOUNTEA_BIND_CATEGORY_UI_DELEGATE(Target, Binding, HandleGetter) \
-	if (!IsValid(Target) || !(Binding).IsBound()) \
-		return false; \
-	IMounteaAdvancedInventoryCategoryWidgetInterface* nativeInterface = Cast<IMounteaAdvancedInventoryCategoryWidgetInterface>(Target); \
-		if (!nativeInterface) \
-			return false; \
-		nativeInterface->HandleGetter().AddUnique(Binding); \
-	return true
-
-#define MOUNTEA_UNBIND_CATEGORY_UI_DELEGATE(Target, Binding, HandleGetter) \
-	if (!IsValid(Target) || !(Binding).IsBound()) \
-		return false; \
-	IMounteaAdvancedInventoryCategoryWidgetInterface* nativeInterface = Cast<IMounteaAdvancedInventoryCategoryWidgetInterface>(Target); \
-		if (!nativeInterface) \
-			return false; \
-	nativeInterface->HandleGetter().Remove(Binding); \
-		return true
-
 APlayerController* UMounteaInventoryUIStatics::FindPlayerController(AActor* Actor, int SearchDepth)
 {
 	SearchDepth++;
 	if (SearchDepth >= 8)
+		return nullptr;
+	
+	if (!IsValid(Actor))
 		return nullptr;
 	
 	if (APlayerController* playerController = Cast<APlayerController>(Actor))
@@ -289,26 +257,6 @@ void UMounteaInventoryUIStatics::SetParentInventory(const TScriptInterface<IMoun
 		Target->Execute_SetParentInventory(Target.GetObject(), NewParentInventory);
 }
 
-bool UMounteaInventoryUIStatics::BindToOnCategorySelected(UObject* Target, const FMounteaInventoryCategorySelectedBinding& Binding)
-{
-	MOUNTEA_BIND_INVENTORY_UI_DELEGATE(Target, Binding, GetOnCategorySelectedHandle);
-}
-
-bool UMounteaInventoryUIStatics::UnbindFromOnCategorySelected(UObject* Target, const FMounteaInventoryCategorySelectedBinding& Binding)
-{
-	MOUNTEA_UNBIND_INVENTORY_UI_DELEGATE(Target, Binding, GetOnCategorySelectedHandle);
-}
-
-bool UMounteaInventoryUIStatics::BindToOnItemSelected(UObject* Target, const FMounteaInventoryItemSelectedBinding& Binding)
-{
-	MOUNTEA_BIND_INVENTORY_UI_DELEGATE(Target, Binding, GetOnItemSelectedHandle);
-}
-
-bool UMounteaInventoryUIStatics::UnbindFromOnItemSelected(UObject* Target, const FMounteaInventoryItemSelectedBinding& Binding)
-{
-	MOUNTEA_UNBIND_INVENTORY_UI_DELEGATE(Target, Binding, GetOnItemSelectedHandle);
-}
-
 #pragma region InventoryWidget
 
 bool UMounteaInventoryUIStatics::CreateInventoryWidget(
@@ -399,49 +347,6 @@ FMounteaInventoryItem UMounteaInventoryUIStatics::FindItem(const TScriptInterfac
 	return inventory->Execute_FindItem(inventory.GetObject(), SearchParams);
 }
 
-TMap<FGameplayTag, FInventoryUICustomData> UMounteaInventoryUIStatics::GetCustomItemsMap(
-	const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target)
-{
-	return Target.GetObject() ? 
-		IMounteaAdvancedInventoryUIManagerInterface::Execute_GetCustomItemsMap(Target.GetObject()) : TMap<FGameplayTag, FInventoryUICustomData>();
-}
-
-void UMounteaInventoryUIStatics::AddCustomItem(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target,
-	const FGameplayTag& ItemTag, const FGuid& ItemId)
-{
-	if (Target.GetObject())
-		IMounteaAdvancedInventoryUIManagerInterface::Execute_AddCustomItemToMap(Target.GetObject(), ItemTag, ItemId);
-}
-
-void UMounteaInventoryUIStatics::AppendCustomItems(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target,
-	const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems)
-{
-	if (Target.GetObject())
-		IMounteaAdvancedInventoryUIManagerInterface::Execute_AppendCustomItemsMap(Target.GetObject(), OtherItems);
-}
-
-void UMounteaInventoryUIStatics::ClearCustomItems(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target)
-{
-	if (Target.GetObject())
-		IMounteaAdvancedInventoryUIManagerInterface::Execute_ClearCustomItemsMap(Target.GetObject());
-}
-
-bool UMounteaInventoryUIStatics::RemoveCustomItem(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target,
-	const FGameplayTag& ItemTag, const FGuid& ItemId)
-{
-	if (Target.GetObject())
-		return IMounteaAdvancedInventoryUIManagerInterface::Execute_RemoveCustomItemFromMap(Target.GetObject(), ItemTag, ItemId);
-	return false;
-}
-
-bool UMounteaInventoryUIStatics::IsItemStoredInCustomMap(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target, 
-	const FGameplayTag& ItemTag, const FGuid& ItemId)
-{
-	if (Target.GetObject())
-		return IMounteaAdvancedInventoryUIManagerInterface::Execute_IsItemStoredInCustomMap(Target.GetObject(), ItemTag, ItemId);
-	return false;
-}
-
 TArray<UMounteaSelectableInventoryItemAction*> UMounteaInventoryUIStatics::GetItemActionsQueue(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target)
 {
 	return Target.GetObject() ? IMounteaAdvancedInventoryUIManagerInterface::Execute_GetItemActionsQueue(Target.GetObject()) : TArray<UMounteaSelectableInventoryItemAction*>();
@@ -482,21 +387,33 @@ void UMounteaInventoryUIStatics::RemoveQueuedAction(const TScriptInterface<IMoun
 
 #pragma endregion
 
-UMounteaAdvancedInventoryThemeConfig* UMounteaInventoryUIStatics::GetThemeConfig()
+UMounteaAdvancedInventoryThemeConfig* UMounteaInventoryUIStatics::GetThemeConfig(UMounteaAdvancedInventoryScreenUIConfig* OptionalUIConfig)
 {
-	const auto settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
-	if (!IsValid(settings))
+	if (IsValid(OptionalUIConfig) && !OptionalUIConfig->ThemeOverride.IsNull())
 	{
-		LOG_ERROR(TEXT("[GetThemeConfig] Settings not found!"))
-		return nullptr;
+		UMounteaAdvancedInventoryThemeConfig* theme = OptionalUIConfig->ThemeOverride.LoadSynchronous();
+
+		if (IsValid(theme))
+			return theme;
+
+		LOG_WARNING(TEXT("[GetThemeConfig] Screen config '%s' could not load theme override '%s'; using the global theme."),
+			*OptionalUIConfig->GetPathName(), *OptionalUIConfig->ThemeOverride.ToSoftObjectPath().ToString());
 	}
-	const auto config = settings->AdvancedInventorySettingsConfig.LoadSynchronous();
-	if (!IsValid(config))
+
+	const UMounteaAdvancedInventoryGlobalUIConfig* globalConfig = UMounteaInventoryBaseUIStatics::GetGlobalUIConfig();
+
+	if (!IsValid(globalConfig) || globalConfig->BaseTheme.IsNull())
+		return nullptr;
+
+	UMounteaAdvancedInventoryThemeConfig* theme = globalConfig->BaseTheme.LoadSynchronous();
+
+	if (!IsValid(theme))
 	{
-		LOG_ERROR(TEXT("[GetThemeConfig] Config not found!"))
-		return nullptr;
+		LOG_WARNING(TEXT("[GetThemeConfig] Global UI config '%s' could not load base theme '%s'."),
+			*globalConfig->GetPathName(), *globalConfig->BaseTheme.ToSoftObjectPath().ToString());
 	}
-	return config->BaseTheme.LoadSynchronous();
+
+	return theme;
 }
 
 void UMounteaInventoryUIStatics::SetGridSlotData(FMounteaInventoryGridSlot& SourceData, 
@@ -831,6 +748,11 @@ FString UMounteaInventoryUIStatics::GetInventoryCategoryKey(UWidget* Target)
 		) ? IMounteaAdvancedInventoryCategoryWidgetInterface::Execute_GetInventoryCategoryKey(Target) : TEXT("none");
 }
 
+FString UMounteaInventoryUIStatics::SelectInventoryCategory(const FString& CategoryId)
+{
+	return CategoryId;
+}
+
 void UMounteaInventoryUIStatics::SetCategoryOwningInventoryUI(UWidget* Target,
 	const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& OwningInventoryUI)
 {
@@ -866,12 +788,6 @@ void UMounteaInventoryUIStatics::SetActiveItemWidget(
 	if (!IsValid(Target.GetObject())) return;
 
 	Target->Execute_SetActiveItemWidget(Target.GetObject(), NewActiveItemWidget);
-}
-
-void UMounteaInventoryUIStatics::ItemWidget_SelectItem(UWidget* Target)
-{
-	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryItemWidgetInterface>())
-		IMounteaAdvancedInventoryItemWidgetInterface::Execute_SelectItem(Target);
 }
 
 FGuid UMounteaInventoryUIStatics::ItemWidget_GetInventoryItemId(UWidget* Target)
@@ -925,14 +841,12 @@ void UMounteaInventoryUIStatics::Item_HighlightItem(UWidget* Target, const bool 
 		IMounteaAdvancedInventoryItemWidgetInterface::Execute_HighlightItem(Target, bIsSelected);
 }
 
-void UMounteaInventoryUIStatics::ItemAction_InitializeItemAction(UWidget* Target,
-                                                                 const UMounteaSelectableInventoryItemAction* ItemAction, const FGuid& SelectedItem)
+void UMounteaInventoryUIStatics::ItemAction_InitializeInventoryAction(UWidget* Target, const UMounteaJsonObject* Payload)
 {
 	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryItemActionWidgetInterface>())
-		IMounteaAdvancedInventoryItemActionWidgetInterface::Execute_InitializeItemAction(
-				Target, ItemAction, SelectedItem);
+		IMounteaAdvancedInventoryItemActionWidgetInterface::Execute_InitializeInventoryAction(Target, Payload);
 	else
-		LOG_ERROR(TEXT("[InitializeItemAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
+		LOG_ERROR(TEXT("[InitializeInventoryAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
 }
 
 bool UMounteaInventoryUIStatics::ItemAction_IsActionEnabled(UWidget* Target)
@@ -957,7 +871,7 @@ void UMounteaInventoryUIStatics::ItemAction_ExecuteItemAction(UWidget* Target)
 		LOG_ERROR(TEXT("[ExecuteItemAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
 }
 
-TSoftClassPtr<UMounteaSelectableInventoryItemAction> UMounteaInventoryUIStatics::ItemAction_GetItemAction(UWidget* Target)
+UMounteaInventoryScriptableAction* UMounteaInventoryUIStatics::ItemAction_GetItemAction(UWidget* Target)
 {
 	if (!IsValid(Target))
 	{
@@ -981,18 +895,17 @@ bool UMounteaInventoryUIStatics::IsValidActionsContainerWidget(const UObject* Ta
 	return IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryItemActionsContainerWidgetInterface>();
 }
 
-void UMounteaInventoryUIStatics::ItemActionsContainer_ConstructFromActionsList(UWidget* Target, 
-	const TArray<UMounteaSelectableInventoryItemAction*>& ItemActionsList)
+void UMounteaInventoryUIStatics::ItemActionsContainer_ConstructFromActionsList(UWidget* Target,
+	const UMounteaJsonObject* Payload)
 {
 	if (IsValidActionsContainerWidget(Target))
-		IMounteaAdvancedInventoryItemActionsContainerWidgetInterface::Execute_ConstructFromActionsList(Target, ItemActionsList);
+		IMounteaAdvancedInventoryItemActionsContainerWidgetInterface::Execute_ConstructFromActionsList(Target, Payload);
 }
 
-UWidget* UMounteaInventoryUIStatics::ItemActionsContainer_AddItemActionToContainer(UWidget* Target, UMounteaSelectableInventoryItemAction* ItemAction, 
-	const FGuid& ItemId)
+UWidget* UMounteaInventoryUIStatics::ItemActionsContainer_AddItemActionToContainer(UWidget* Target, const UMounteaJsonObject* Payload)
 {
-	return IsValidActionsContainerWidget(Target) ? 
-		IMounteaAdvancedInventoryItemActionsContainerWidgetInterface::Execute_AddItemActionToContainer(Target, ItemAction, ItemId) :
+	return IsValidActionsContainerWidget(Target) ?
+		IMounteaAdvancedInventoryItemActionsContainerWidgetInterface::Execute_AddItemActionToContainer(Target, Payload) :
 		nullptr;
 }
 
@@ -1076,6 +989,18 @@ void UMounteaInventoryUIStatics::ItemTooltip_SetTooltipItem(UWidget* Target, con
 {
 	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryTooltipWidgetInterface>())
 		IMounteaAdvancedInventoryTooltipWidgetInterface::Execute_SetTooltipItem(Target, SourceSlot);
+}
+
+void UMounteaInventoryUIStatics::ItemTooltip_SetTooltipHeader(UWidget* Target, const FText& TooltipHeader)
+{
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryTooltipWidgetInterface>())
+		IMounteaAdvancedInventoryTooltipWidgetInterface::Execute_SetTooltipHeader(Target, TooltipHeader);
+}
+
+void UMounteaInventoryUIStatics::ItemTooltip_SetTooltipBody(UWidget* Target, const FText& TooltipBody)
+{
+	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryTooltipWidgetInterface>())
+		IMounteaAdvancedInventoryTooltipWidgetInterface::Execute_SetTooltipBody(Target, TooltipBody);
 }
 
 FInventorySlot UMounteaInventoryUIStatics::MakeInventoryGridSlotData(const FInventorySlot& SlotData)

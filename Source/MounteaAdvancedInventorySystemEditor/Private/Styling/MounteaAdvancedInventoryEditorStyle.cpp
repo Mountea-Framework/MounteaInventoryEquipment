@@ -56,8 +56,12 @@ void FMounteaAdvancedInventoryEditorStyle::Create()
 
 	StyleSet->Set("MAISStyleSet.Level", new SVG_BRUSH_TINT(TEXT("WebIcons/mountain-snow"), Icon40x40, FLinearColor::White));
 	StyleSet->Set("MAISStyleSet.Folder", new SVG_BRUSH_TINT(TEXT("WebIcons/folder-open"), Icon40x40, FLinearColor::White));
-	
+	StyleSet->Set("MAISStyleSet.FolderOpen", new SVG_BRUSH_TINT(TEXT("WebIcons/folder-open"), Icon16x16, FLinearColor::White));
+
 	StyleSet->Set("MAISStyleSet.Import", new SVG_BRUSH_TINT(TEXT("WebIcons/import"), Icon16x16, FLinearColor::White));
+	StyleSet->Set("MAISStyleSet.ReimportAll", new SVG_BRUSH_TINT(TEXT("WebIcons/refresh-cw"), Icon16x16, FLinearColor::White));
+	StyleSet->Set("MAISStyleSet.Dependencies", new SVG_BRUSH_TINT(TEXT("WebIcons/link-2"), Icon16x16, FLinearColor::White));
+	StyleSet->Set("MAISStyleSet.Delete", new SVG_BRUSH_TINT(TEXT("WebIcons/trash-2"), Icon16x16, FLinearColor::White));
 	StyleSet->Set("MAISStyleSet.Export", new SVG_BRUSH_TINT(TEXT("WebIcons/export"), Icon16x16, FLinearColor::White));
 	StyleSet->Set("MAISStyleSet.Close", new SVG_BRUSH_TINT(TEXT("WebIcons/x"), Icon16x16, FLinearColor::White));
 	StyleSet->Set("MAISStyleSet.SaveMultiple", new SVG_BRUSH_TINT(TEXT("WebIcons/save-all"), Icon16x16, FLinearColor::White));
@@ -73,6 +77,7 @@ void FMounteaAdvancedInventoryEditorStyle::Create()
 	StyleSet->Set("MAISStyleSet.Error.Filled", new SVG_BRUSH_TINT(TEXT("WebIcons/exclamation-circle_filled"), Icon16x16, FLinearColor::FromSRGBColor(FColor::FromHex("#F92C30"))));
 	
 	StyleSet->Set("MAISStyleSet.TemplatesEditor",  new SVG_BRUSH_TINT(TEXT("WebIcons/template"), Icon16x16, FLinearColor::White));
+	StyleSet->Set("MAISStyleSet.CraftingRecipesEditor", new SVG_BRUSH_TINT(TEXT("WebIcons/hammer"), Icon16x16, FLinearColor::White));
 
 	StyleSet->Set("MAISStyleSet.InventorySystemIcon", new IMAGE_BRUSH(TEXT("InventorySystem_Icon"), Icon16x16));
 
@@ -177,12 +182,14 @@ void FMounteaAdvancedInventoryEditorStyle::Initialize()
 		FSlateStyleRegistry::RegisterSlateStyle(*StyleSet.Get());
 
 		StyleSet->SetParentStyleName(FAppStyle::GetAppStyleSetName());
-		FAppStyle::SetAppStyleSet(*StyleSet);
 	}
 }
 
 void FMounteaAdvancedInventoryEditorStyle::Shutdown()
 {
+	if (!StyleSet.IsValid())
+		return;
+
 	FSlateStyleRegistry::UnRegisterSlateStyle(*StyleSet.Get());
 	ensure(StyleSet.IsUnique());
 	StyleSet.Reset();

@@ -12,15 +12,25 @@
 
 #include "Statics/MounteaInventoryStatics.h"
 
+#include "Algo/Copy.h"
+#include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/ActorComponent.h"
 #include "Decorations/MounteaCallbackInventoryItemAction.h"
-#include "Decorations/MounteaInventoryItemAction.h"
+#include "Statics/MounteaItemActionContextStatics.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Definitions/MounteaAdvancedInventoryNotification.h"
 #include "Definitions/MounteaInventoryBaseUIEnums.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Definitions/MounteaEquipmentBaseDataTypes.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "Helpers/MounteaJsonObject.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Settings/MounteaAdvancedInventorySettingsConfig.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Statics/MounteaInventorySystemStatics.h"
 
 #define MOUNTEA_BIND_INVENTORY_DELEGATE(Target, Binding, HandleGetter) \
@@ -43,21 +53,76 @@
 
 #pragma region ItemActions
 
-bool UMounteaInventoryStatics::InitializeItemAction(UMounteaInventoryItemAction* Target,
-	const FMounteaInventoryItem& TargetItem, const TScriptInterface<IMounteaAdvancedInventoryInterface>& OwningInventory,
-	UObject* ContextPayload)
+UMounteaInventoryScriptableAction* UMounteaInventoryStatics::CreateInitializedItemAction(UObject* Target,
+	UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)
 {
-	return IsValid(Target) ? Target->InitializeItemAction(TargetItem, OwningInventory, ContextPayload) : false;
+	if (!IsValid(Target) || !Target->Implements<UMounteaItemActionContextInterface>() ||
+		!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !IsValid(Subject))
+		return nullptr;
+
+	const auto* payload = IMounteaItemActionContextInterface::Execute_BuildItemActionPayload(Target, ConfiguredAction, Subject);
+
+	return UMounteaInventoryScriptableAction::CreateInvocation(Target, ConfiguredAction, payload, Subject);
 }
 
-bool UMounteaInventoryStatics::ExecuteInventoryAction(UMounteaInventoryItemAction* Target, const FMounteaInventoryItem& TargetItem)
+bool UMounteaInventoryStatics::ExecuteInventoryAction(UMounteaInventoryScriptableAction* Target)
 {
-	return IsValid(Target) ? Target->ExecuteInventoryAction(TargetItem) : false;
+	return IsValid(Target) && Target->ExecuteInvocation();
 }
 
-FGameplayTagContainer UMounteaInventoryStatics::GetItemActionTags(UMounteaInventoryItemAction* Target)
+bool UMounteaInventoryStatics::ExecuteItemActionCallback(UMounteaSelectableInventoryItemAction* QueuedAction, UMounteaJsonObject* Response)
 {
-	return IsValid(Target) ? Target->GetItemActionTags() : FGameplayTagContainer();
+	if (!IsValid(QueuedAction) || !QueuedAction->IsPendingInvocation() || !QueuedAction->ClaimCallbackResponse(Response))
+		return false;
+
+	auto* callback = UMounteaInventoryScriptableAction::CreateInvocation(QueuedAction, QueuedAction->GetCallbackItemAction(),
+		Response, QueuedAction->GetInvocationSubject());
+
+	return ExecuteInventoryAction(callback);
+}
+
+bool UMounteaInventoryStatics::ResolveItemActionTarget(UMounteaInventoryScriptableAction* Action,
+	TScriptInterface<IMounteaAdvancedInventoryInterface>& Inventory, FMounteaInventoryItem& Item)
+{
+	const auto* subject = IsValid(Action) ? Action->GetInvocationSubject() : nullptr;
+	return UMounteaItemActionContextStatics::ResolveItemFromPayload(subject, Inventory, Item);
+}
+
+bool UMounteaInventoryStatics::IsItemActionExecuting(UMounteaInventoryScriptableAction* Action)
+{
+	return IsValid(Action) && Action->IsExecutingInvocation();
+}
+
+UMounteaJsonObject* UMounteaInventoryStatics::CreateItemActionPayload(UObject* Owner, const FGuid& ItemGuid)
+{
+	if (!IsValid(Owner))
+	{
+		return nullptr;
+	}
+
+	UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Owner, TEXT("InventoryActionSubject"));
+	if (!IsValid(payload))
+	{
+		return nullptr;
+	}
+
+	UMounteaJsonObject* result = nullptr;
+	if (!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("owningInventory"), Owner, result))
+	{
+		return nullptr;
+	}
+
+	if (!payload->SetGuidField(TEXT("itemGuid"), ItemGuid, result))
+	{
+		return nullptr;
+	}
+
+	return payload;
+}
+
+FGameplayTagContainer UMounteaInventoryStatics::GetInventoryActionTags(UMounteaInventoryScriptableAction* Target)
+{
+	return IsValid(Target) ? Target->GetInventoryActionTags() : FGameplayTagContainer();
 }
 
 #pragma endregion 
@@ -156,16 +221,77 @@ UMounteaAdvancedInventorySettings* UMounteaInventoryStatics::GetInventorySetting
 UMounteaAdvancedInventorySettingsConfig* UMounteaInventoryStatics::GetInventorySettingsConfig()
 {
 	const auto settings = GetDefault<UMounteaAdvancedInventorySettings>();
-	if (!settings) return nullptr;
+	if (!settings) 
+		return nullptr;
 	return settings->AdvancedInventorySettingsConfig.LoadSynchronous();
 }
 
 UPrimaryDataAsset* UMounteaInventoryStatics::GetTemplateConfig(const FString& Key)
 {
 	const auto config = GetInventorySettingsConfig();
-	if (!config) return nullptr;
+	if (!config) 
+		return nullptr;
 	const auto templateConfig = config->TemplatesConfig.Find(Key);
 	return templateConfig ? templateConfig->LoadSynchronous() : nullptr;
+}
+
+static TArray<UObject*, TInlineAllocator<3>> GetRelatedInventoryTargets(UObject* Target)
+{
+	if (const UUserWidget* widget = Cast<UUserWidget>(Target))
+		return {widget->GetOwningPlayerPawn(), widget->GetOwningPlayer(), widget->GetOwningPlayerState()};
+
+	if (const UActorComponent* component = Cast<UActorComponent>(Target))
+		return {component->GetOwner()};
+
+	if (const APlayerController* controller = Cast<APlayerController>(Target))
+		return {controller->GetPawn(), controller->GetPlayerState<APlayerState>(), controller->GetOwner()};
+
+	if (const APawn* pawn = Cast<APawn>(Target))
+		return {pawn->GetController(), pawn->GetPlayerState(), pawn->GetOwner()};
+
+	if (const APlayerState* playerState = Cast<APlayerState>(Target))
+		return {playerState->GetPlayerController(), playerState->GetPawn(), playerState->GetOwner()};
+
+	if (const AActor* actor = Cast<AActor>(Target))
+		return {actor->GetOwner()};
+
+	return {};
+}
+
+TScriptInterface<IMounteaAdvancedInventoryInterface> UMounteaInventoryStatics::GetInventoryInterface(UObject* Target)
+{
+	if (!IsValid(Target))
+		return nullptr;
+
+	constexpr int32 maxSearchLevels = 8;
+	TArray<UObject*, TInlineAllocator<8>> currentLevel = {Target};
+	TArray<UObject*, TInlineAllocator<8>> visited;
+
+	for (int32 depth = 0; depth < maxSearchLevels && !currentLevel.IsEmpty(); ++depth)
+	{
+		visited.Append(currentLevel);
+		TArray<UObject*, TInlineAllocator<8>> nextLevel;
+		const auto isNewTarget = [&visited, &nextLevel](UObject* Object)
+		{
+			return IsValid(Object) && !visited.Contains(Object) && !nextLevel.Contains(Object);
+		};
+
+		for (UObject* candidate : currentLevel)
+		{
+			bool found = false;
+			const auto inventory = UMounteaInventorySystemStatics::GetSingleInterfaceByClass(
+				candidate, UMounteaAdvancedInventoryInterface::StaticClass(), found);
+
+			if (found && IsValid(inventory.GetObject()))
+				return inventory.GetObject();
+
+			Algo::CopyIf(GetRelatedInventoryTargets(candidate), nextLevel, isNewTarget);
+		}
+
+		currentLevel = MoveTemp(nextLevel);
+	}
+
+	return nullptr;
 }
 
 FMounteaInventoryItem UMounteaInventoryStatics::NewInventoryItem(const FGuid& ItemGuid)
@@ -306,11 +432,14 @@ FString UMounteaInventoryStatics::GetInventoryCategoryKey(const FMounteaInventor
 
 FInventoryRarity UMounteaInventoryStatics::GetInventoryRarity(const FMounteaInventoryItem& Item)
 {
-	if (!Item.Template) return FInventoryRarity();
+	if (!Item.Template) 
+		return FInventoryRarity();
 	const auto settings = GetDefault<UMounteaAdvancedInventorySettings>();
-	if (!settings) return FInventoryRarity();
+	if (!settings) 
+		return FInventoryRarity();
 	const auto advancedInventorySettingsConfig = settings->AdvancedInventorySettingsConfig.LoadSynchronous();
-	if (!advancedInventorySettingsConfig) return FInventoryRarity();
+	if (!advancedInventorySettingsConfig) 
+		return FInventoryRarity();
 	const auto rarityKey = Item.Template->ItemRarity;
 	return advancedInventorySettingsConfig->AllowedRarities.Contains(rarityKey) ? advancedInventorySettingsConfig->AllowedRarities.FindChecked(rarityKey) : FInventoryRarity();
 }
@@ -375,12 +504,18 @@ TArray<UMounteaSelectableInventoryItemAction*> UMounteaInventoryStatics::GetDisp
 	const auto itemTemplate = Item.GetTemplate();
 	if (!itemTemplate) return {};
 	
+	const UMounteaJsonObject* payload = CreateItemActionPayload(Item.GetOwningInventory().GetObject(), Item.GetGuid());
+	if (!payload)
+	{
+		return {};
+	}
+
 	const TArray<UMounteaSelectableInventoryItemAction*> uniqueActions = itemTemplate->ItemActions;
 	TArray<UMounteaSelectableInventoryItemAction*> validActions = uniqueActions;
-	
-	validActions.RemoveAll([Item](const UMounteaSelectableInventoryItemAction* actionData)
+
+	validActions.RemoveAll([payload](const UMounteaSelectableInventoryItemAction* actionData)
 	{
-		return actionData && actionData->IsAllowed(Item) != true && actionData->IsActionVisible(Item) != true;
+		return actionData && actionData->IsAllowed(payload) != true && actionData->IsActionVisible(payload) != true;
 	});
 	
 	validActions.Sort([](const UMounteaSelectableInventoryItemAction& A, const UMounteaSelectableInventoryItemAction& B)
@@ -457,6 +592,44 @@ TArray<FMounteaInventoryItem> UMounteaInventoryStatics::SortInventoryItems(const
 		});
 	}
 	
+	return returnValue;
+}
+
+TArray<FGuid> UMounteaInventoryStatics::GetInventoryItemGuids(const TArray<FMounteaInventoryItem>& Items, TArray<FString>& Errors)
+{
+	Errors.Reset();
+
+	TArray<FGuid> returnValue;
+	returnValue.Reserve(Items.Num());
+
+	Algo::TransformIf(
+		Items,
+		returnValue,
+		[&Errors, itemIndex = -1](const FMounteaInventoryItem& Item) mutable
+		{
+			++itemIndex;
+
+			const FGuid itemGuid = Item.GetGuid();
+			if (!itemGuid.IsValid())
+			{
+				Errors.Add(FString::Printf(TEXT("Item at index %d has invalid GUID."), itemIndex));
+				return false;
+			}
+
+			if (!Item.IsItemValid())
+			{
+				Errors.Add(FString::Printf(TEXT("Item at index %d is invalid. GUID: %s."), itemIndex, *itemGuid.ToString()));
+				return false;
+			}
+
+			return true;
+		},
+		[](const FMounteaInventoryItem& Item)
+		{
+			return Item.GetGuid();
+		}
+	);
+
 	return returnValue;
 }
 
@@ -561,12 +734,6 @@ bool UMounteaInventoryStatics::ItemTemplate_CalculateItemTemplateJson(UMounteaIn
     }
     
     return false;
-}
-
-void UMounteaInventoryStatics::CleanupInventoryAction(UMounteaInventoryItemAction* Target)
-{
-	if (IsValid(Target))
-		Target->CleanupInventoryAction();
 }
 
 FInventoryNotificationData UMounteaInventoryStatics::CreateNotificationData(

@@ -18,8 +18,10 @@
 #include "K2Node_CallFunction.h"
 #include "K2Node_IfThenElse.h"
 #include "KismetCompiler.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "K2Nodes/MounteaAdvancedInventoryK2NodeWidget.h"
 #include "Styling/MounteaAdvancedInventoryDeveloperStyle.h"
 
 #define LOCTEXT_NAMESPACE "K2Node_BreakJsonObjectByDefinition"
@@ -192,7 +194,21 @@ void UK2Node_BreakJsonObjectByDefinition::ExpandNode(FKismetCompilerContext& Com
 
 		UEdGraphPin* getterValuePin = getterNode->FindPinChecked(TEXT("Value"));
 		getterValuePin->PinType = targetFieldPin->PinType;
-		CompilerContext.MovePinLinksToIntermediate(*targetFieldPin, *getterValuePin);
+
+		if (!field.bRequired && field.DefaultIntValue != 0 &&
+			field.FieldValueType.ContainerType == EPinContainerType::None &&
+			field.FieldValueType.PinCategory == UEdGraphSchema_K2::PC_Int)
+		{
+			UK2Node_CallFunction* selectNode = CompilerContext.SpawnIntermediateNode<UK2Node_CallFunction>(this, SourceGraph);
+			selectNode->SetFromFunction(UKismetMathLibrary::StaticClass()->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UKismetMathLibrary, SelectInt)));
+			selectNode->AllocateDefaultPins();
+			schema->TryCreateConnection(getterValuePin, selectNode->FindPinChecked(TEXT("A")));
+			schema->TryCreateConnection(getterNode->GetReturnValuePin(), selectNode->FindPinChecked(TEXT("bPickA")));
+			selectNode->FindPinChecked(TEXT("B"))->DefaultValue = FString::FromInt(field.DefaultIntValue);
+			CompilerContext.MovePinLinksToIntermediate(*targetFieldPin, *selectNode->GetReturnValuePin());
+		}
+		else
+			CompilerContext.MovePinLinksToIntermediate(*targetFieldPin, *getterValuePin);
 
 		if (field.bRequired)
 		{
@@ -300,7 +316,6 @@ void UK2Node_BreakJsonObjectByDefinition::CreateFieldPins()
 			continue;
 
 		FEdGraphPinType pinType = field.FieldValueType;
-		pinType.ContainerType = EPinContainerType::None;
 		if (!UMounteaAdvancedInventoryJsonStatics::IsSupportedJsonDefinitionFieldPinType(pinType))
 			continue;
 
@@ -316,6 +331,11 @@ UFunction* UK2Node_BreakJsonObjectByDefinition::GetGetterFunctionForPinType(cons
 
 	if (!UMounteaAdvancedInventoryJsonStatics::IsSupportedJsonDefinitionFieldPinType(PinType))
 		return nullptr;
+
+	if (PinType.ContainerType == EPinContainerType::Array)
+		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetArrayJsonField));
+	if (PinType.ContainerType == EPinContainerType::Set)
+		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetSetJsonField));
 
 	if (PinType.PinCategory == UEdGraphSchema_K2::PC_Int)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetIntJsonField));
@@ -333,7 +353,7 @@ UFunction* UK2Node_BreakJsonObjectByDefinition::GetGetterFunctionForPinType(cons
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetByteJsonField));
 	if (PinType.PinCategory == UEdGraphSchema_K2::PC_Text)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetTextJsonField));
-	if (PinType.PinCategory == UEdGraphSchema_K2::PC_Object)
+	if (PinType.PinCategory == UEdGraphSchema_K2::PC_Object || PinType.PinCategory == UEdGraphSchema_K2::PC_Interface)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetObjectJsonField));
 	if (PinType.PinCategory == UEdGraphSchema_K2::PC_SoftObject)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetSoftObjectJsonField));
@@ -397,11 +417,25 @@ FText UK2Node_BreakJsonObjectByDefinition::GetNodeTitle(ENodeTitleType::Type Tit
 	return functionName;
 }
 
+void UK2Node_BreakJsonObjectByDefinition::GetPinHoverText(const UEdGraphPin& Pin, FString& HoverTextOut) const
+{
+	Super::GetPinHoverText(Pin, HoverTextOut);
+
+	if (IsGeneratedFieldPin(&Pin))
+		HoverTextOut += FString::Printf(TEXT("\nType: %s"), *UEdGraphSchema_K2::TypeToText(Pin.PinType).ToString());
+}
+
 FText UK2Node_BreakJsonObjectByDefinition::GetTooltipText() const
 {
 	return LOCTEXT("BreakJsonObjectByDefinition_Tooltip",
 		"Validates and breaks a Mountea Json Object using a Global Config JSON definition. "
 		"Output pins are generated from the merged definition, including included definitions.");
+}
+
+FText UK2Node_BreakJsonObjectByDefinition::GetKeywords() const
+{
+	return LOCTEXT("BreakJsonObjectByDefinition_Keywords",
+		"json object definition break read get extract decode payload request response data fields schema");
 }
 
 FText UK2Node_BreakJsonObjectByDefinition::GetVisualWarningTooltipText() const
@@ -423,6 +457,11 @@ FSlateIcon UK2Node_BreakJsonObjectByDefinition::GetIconAndTint(FLinearColor& Out
 {
 	OutColor = FLinearColor(.823f, .823f, .823f);
 	return FSlateIcon(FMounteaAdvancedInventoryDeveloperStyle::GetAppStyleSetName(), "MAISStyleSet.K2Node_SetPropertyByName.Small");
+}
+
+TSharedPtr<SGraphNode> UK2Node_BreakJsonObjectByDefinition::CreateVisualWidget()
+{
+	return MounteaAdvancedInventoryK2NodeWidget::Create(this);
 }
 
 FName UK2Node_BreakJsonObjectByDefinition::GetCornerIcon() const

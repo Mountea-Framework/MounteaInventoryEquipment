@@ -30,6 +30,11 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
+#include "Slate/SMounteaJsonDefinitionDependencyList.h"
+#include "Helpers/MounteaJsonDefinitionDeletionCheck.h"
+#include "Misc/MessageDialog.h"
+#include "Containers/Ticker.h"
 
 #define LOCTEXT_NAMESPACE "MounteaJsonObjectDefinitionCustomization"
 
@@ -197,6 +202,87 @@ namespace MounteaJsonObjectDefinitionCustomization
 				return cfg;
 		}
 		return nullptr;
+	}
+
+	static FString ResolveDefinitionKey(const TSharedRef<IPropertyHandle>& StructHandle)
+	{
+		TArray<void*> rawData;
+		StructHandle->AccessRawData(rawData);
+
+		if (rawData.Num() != 1 || !rawData[0])
+			return FString();
+
+		if (const UMounteaAdvancedInventoryGlobalConfig* cfg = ResolveGlobalConfig(StructHandle))
+		{
+			for (const TPair<FString, FMounteaJsonObjectDefinition>& pair : cfg->JsonObjectDefinitions)
+			{
+				if (&pair.Value == rawData[0])
+					return pair.Key;
+			}
+		}
+
+		return FString();
+	}
+
+	static FText GetDescriptionText(const TSharedRef<IPropertyHandle>& StructHandle)
+	{
+		const FMounteaJsonObjectDefinition* def = GetDefinition(StructHandle);
+		return def ? def->Description : FText::GetEmpty();
+	}
+
+	static FText GetUsageTooltip(const TSharedRef<IPropertyHandle>& StructHandle)
+	{
+		if (FMounteaJsonDefinitionDependencyScanner::GetLastScanTime().IsEmpty())
+			return LOCTEXT("NotScanned", "Not scanned yet. Run Recalculate Dependencies on the Global Config.");
+
+		const TArray<FMounteaJsonDefinitionUsage> usages = FMounteaJsonDefinitionDependencyScanner::GetUsages(ResolveDefinitionKey(StructHandle));
+		int32 total = 0;
+		for (const FMounteaJsonDefinitionUsage& usage : usages)
+		{
+			total += usage.Count;
+		}
+
+		return FText::Format(
+			LOCTEXT("UsageTooltip", "{0} use(s) in {1} location(s). Last scan: {2}"),
+			FText::AsNumber(total),
+			FText::AsNumber(usages.Num()),
+			FText::FromString(FMounteaJsonDefinitionDependencyScanner::GetLastScanTime())
+		);
+	}
+
+	static void DeleteDefinition(const TSharedRef<IPropertyHandle>& StructHandle)
+	{
+		UMounteaAdvancedInventoryGlobalConfig* cfg = ResolveGlobalConfig(StructHandle);
+		const FString key = ResolveDefinitionKey(StructHandle);
+		
+		if (!cfg)
+			return;
+
+		const FMounteaJsonDefinitionDeletionReport report = FMounteaJsonDefinitionDeletionCheck::Check(*cfg, key, FMounteaJsonDefinitionDependencyScanner::GetUsages(key));
+
+		if (report.HasBlockers() && FMessageDialog::Open(EAppMsgType::YesNo, FMounteaJsonDefinitionDeletionCheck::Describe(key, report)) != EAppReturnType::Yes)
+			return;
+
+		// Walk up to the map handle; the child just below it carries the index inside the map.
+		TSharedPtr<IPropertyHandle> child = StructHandle;
+		TSharedPtr<IPropertyHandle> parent = StructHandle->GetParentHandle();
+		while (parent.IsValid() && !parent->AsMap().IsValid())
+		{
+			child = parent;
+			parent = parent->GetParentHandle();
+		}
+
+		if (parent.IsValid())
+		{
+			// Delete on the next tick, outside this click; the engine's own delete is deferred the same way.
+			const TSharedPtr<IPropertyHandleMap> map = parent->AsMap();
+			const int32 index = child->GetIndexInArray();
+			FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([map, index](float)
+			{
+				map->DeleteItem(index);
+				return false;
+			}));
+		}
 	}
 
 	static void RebuildDefinitionOptions(const TSharedRef<IPropertyHandle>& Handle, const TSharedRef<TArray<TSharedPtr<FString>>>& Options)
@@ -387,6 +473,51 @@ void FMounteaJsonObjectDefinitionCustomization::CustomizeHeader(
 			{
 				return MounteaJsonObjectDefinitionCustomization::GetSummaryText(StructPropertyHandle);
 			})
+			.ToolTipText_Lambda([StructPropertyHandle]()
+			{
+				return MounteaJsonObjectDefinitionCustomization::GetDescriptionText(StructPropertyHandle);
+			})
+		]
+
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Center)
+		.Padding(6.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
+			.ToolTipText_Lambda([StructPropertyHandle]()
+			{
+				return MounteaJsonObjectDefinitionCustomization::GetUsageTooltip(StructPropertyHandle);
+			})
+			.OnClicked_Lambda([StructPropertyHandle]()
+			{
+				SMounteaJsonDefinitionDependencyList::ShowModal(MounteaJsonObjectDefinitionCustomization::ResolveDefinitionKey(StructPropertyHandle), MounteaJsonObjectDefinitionCustomization::GetDescriptionText(StructPropertyHandle));
+				return FReply::Handled();
+			})
+			[
+				SNew(SImage)
+				.Image(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Dependencies"))
+			]
+		]
+
+		+ SHorizontalBox::Slot()
+		.AutoWidth()
+		.VAlign(VAlign_Center)
+		.Padding(4.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
+			.ToolTipText(LOCTEXT("DeleteDefinitionTip", "Delete this definition. Dependencies are checked first."))
+			.OnClicked_Lambda([StructPropertyHandle]()
+			{
+				MounteaJsonObjectDefinitionCustomization::DeleteDefinition(StructPropertyHandle);
+				return FReply::Handled();
+			})
+			[
+				SNew(SImage)
+				.Image(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Delete"))
+			]
 		]
 	];
 }
@@ -399,6 +530,9 @@ void FMounteaJsonObjectDefinitionCustomization::CustomizeChildren(
 	IPropertyTypeCustomizationUtils& StructCustomizationUtils)
 {
 	const TSharedPtr<IPropertyUtilities> utils = StructCustomizationUtils.GetPropertyUtilities();
+
+	if (const TSharedPtr<IPropertyHandle> descriptionHandle = StructPropertyHandle->GetChildHandle(TEXT("Description")))
+		StructBuilder.AddProperty(descriptionHandle.ToSharedRef());
 
 	if (!NewFieldPinType.IsValid())
 	{
@@ -472,7 +606,7 @@ void FMounteaJsonObjectDefinitionCustomization::CustomizeChildren(
 				}
 			})
 			.Schema(GetDefault<UEdGraphSchema_K2>())
-			.bAllowArrays(false)
+			.bAllowArrays(true)
 			.CustomFilters(pinFilters)
 			.SelectorType(SPinTypeSelector::ESelectorType::Full)
 			.TypeTreeFilter(ETypeTreeFilter::None)
@@ -670,7 +804,7 @@ void FMounteaJsonObjectDefinitionCustomization::CustomizeChildren(
 					MounteaJsonObjectDefinitionCustomization::SetFieldPinType(StructPropertyHandle, capturedJ, NewType, utils);
 				})
 				.Schema(GetDefault<UEdGraphSchema_K2>())
-				.bAllowArrays(false)
+				.bAllowArrays(true)
 				.SelectorType(SPinTypeSelector::ESelectorType::Full)
 				.TypeTreeFilter(ETypeTreeFilter::None)
 				.CustomFilters(pinFilters)

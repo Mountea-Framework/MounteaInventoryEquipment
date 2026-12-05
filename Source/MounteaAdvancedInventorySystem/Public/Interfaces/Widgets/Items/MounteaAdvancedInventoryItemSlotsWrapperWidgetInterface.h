@@ -38,32 +38,44 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryItemSlotsWrapp
 public:
 
 	/**
-	 * 
-	 * @param ItemId 
+	 * Adds a representation of the identified item to this slot wrapper.
+	 *
+	 * @param ItemId Unique identifier of the item to display.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items",
+		DisplayName="Add Item")
 	void AddItem(const FGuid& ItemId);
 	virtual void AddItem_Implementation(const FGuid& ItemId) = 0;
 
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items")
+	/**
+	 * Refreshes the identified item in this slot wrapper, optionally targeting a specific slot.
+	 *
+	 * @param ItemId Unique identifier of the item to refresh.
+	 * @param OptionalItemSlot Slot index to refresh, or INDEX_NONE when no particular slot is specified.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items",
+		DisplayName="Update Item")
 	void UpdateItem(const FGuid& ItemId, const int32 OptionalItemSlot = INDEX_NONE);
 	virtual void UpdateItem_Implementation(const FGuid& ItemId, const int32 OptionalItemSlot = INDEX_NONE) = 0;
 
 	/**
+	 * Removes the requested quantity of the identified item from this slot wrapper.
 	 *
 	 * @param ItemId Unique identifier of the item to be removed.
 	 * @param Quantity The number of items to remove. If set to -1, all items with the given ID will be removed.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items",
+		DisplayName="Remove Item")
 	void RemoveItem(const FGuid& ItemId, const int32 Quantity = -1);
 	virtual void RemoveItem_Implementation(const FGuid& ItemId, const int32 Quantity = -1) = 0;
 
 	/**
 	 * Retrieves the currently selected item widget.
 	 *
-	 * @return Returns a pointer to the selected UUserWidget instance.
+	 * @return The selected item widget, or nullptr if no item widget is selected.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items",
+		DisplayName="Get Selected Item Widget")
 	UWidget* GetSelectedItemWidget() const;
 	virtual UWidget* GetSelectedItemWidget_Implementation() const = 0;
 
@@ -72,7 +84,8 @@ public:
 	 *
 	 * @param NewSelectedItemWidget The widget to set as the currently selected item widget.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Items",
+		DisplayName="Set Selected Item Widget")
 	void SetSelectedItemWidget(UWidget* NewSelectedItemWidget);
 	virtual void SetSelectedItemWidget_Implementation(UWidget* NewSelectedItemWidget) = 0;
 

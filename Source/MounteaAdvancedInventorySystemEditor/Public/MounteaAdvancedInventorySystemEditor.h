@@ -13,7 +13,9 @@
 
 #include "Modules/ModuleManager.h"
 
+class IPropertyTypeIdentifier;
 class SMounteaInventoryTemplateEditor;
+class SMounteaCraftingRecipesEditor;
 
 class FMounteaAdvancedInventorySystemEditor : public IModuleInterface
 {
@@ -31,10 +33,13 @@ private:
 	void UnregisterTabSpawners();
 
 	void OpenInventoryTemplateEditor();
+	void OpenCraftingRecipesEditor();
+	TSharedRef<SDockTab> SpawnCraftingRecipesEditorTab(const FSpawnTabArgs& Args);
 	void SetupDefaultsButtonClicked();
 	TSharedRef<SDockTab> SpawnInventoryTemplateEditorTab(const FSpawnTabArgs& Args);
 
 	static const FName InventoryTemplateEditorTabId;
+	static const FName CraftingRecipesEditorTabId;
 	
 	void RegisterMenus();
 
@@ -44,6 +49,8 @@ private:
 	TArray<TSharedPtr<class FAssetTypeActions_Base>> AssetActions;
 	TArray<FName> RegisteredCustomClassLayouts;
 	TArray<FName> RegisteredCustomPropertyTypeLayouts;
+	TSharedPtr<IPropertyTypeIdentifier> ThemePickerIdentifier;
 	TSharedPtr<class FUICommandList> PluginCommands;
 	TWeakPtr<SMounteaInventoryTemplateEditor> CurrentTemplateEditor;
+	TWeakPtr<SMounteaCraftingRecipesEditor> CurrentRecipesEditor;
 };

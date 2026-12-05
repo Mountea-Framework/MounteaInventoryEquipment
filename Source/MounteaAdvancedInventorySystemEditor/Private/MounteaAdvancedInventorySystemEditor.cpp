@@ -13,11 +13,15 @@
 
 #include "AssetToolsModule.h"
 #include "ContentBrowserModule.h"
+#include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "FileHelpers.h"
+#include "HAL/IConsoleManager.h"
 #include "IContentBrowserSingleton.h"
+#include "Modules/ModuleManager.h"
 
 #include "AssetActions/MounteaAdvancedEquipmentComponent_AssetAction.h"
 #include "AssetActions/MounteaAdvancedEquipmentSettingsConfig_AssetAction.h"
+#include "AssetActions/MounteaAdvancedEquipmentUIConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryCallbackInventoryItemAction_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryComponent_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryGlobalConfig_AssetAction.h"
@@ -25,6 +29,7 @@
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetEnvConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryItemTemplate_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryCraftingUIConfig_AssetAction.h"
+#include "AssetActions/MounteaAdvancedInventoryScriptableAction_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventorySelectableInventoryItemAction_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventorySettingsConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryThemeConfig_AssetAction.h"
@@ -34,12 +39,20 @@
 #include "Commands/FMAISCommands.h"
 
 #include "Customizations/MounteaJsonObjectDefinitionCustomization.h"
+#include "DetailsCustomizations/MounteaSourceFilePathDetailsCustomization.h"
+#include "Helpers/MounteaEditorNotificationHelpers.h"
+#include "Definitions/MounteaAdvancedInventoryLoadoutConfig.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
+#include "Definitions/MounteaRecipeTemplate.h"
 #include "Interfaces/IMainFrameModule.h"
 #include "Interfaces/IPluginManager.h"
 #include "PropertyEditorModule.h"
+#include "DetailsCustomizations/MounteaThemePickerCustomization.h"
+#include "DetailsCustomizations/MounteaThemeCategoryIconsCustomization.h"
+#include "Settings/MounteaAdvancedInventoryThemeConfig.h"
 
 #include "Editor/SMounteaInventoryTemplateEditor.h"
+#include "Editor/SMounteaCraftingRecipesEditor.h"
 #include "Popups/MAISSetupDefaultsPopup.h"
 #include "Setup/MounteaInventorySetupUtilities.h"
 
@@ -63,22 +76,41 @@
 #include "AssetActions/MounteaAdvancedInventoryLoadoutConfigs_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryLoadoutItem_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryModalsDataTable_AssetAction.h"
-#include "AssetActions/MounteaAdvancedInventoryRecipeIngredientsList_AssetAction.h"
-#include "AssetActions/MounteaAdvancedInventoryRecipeIngredient_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryRecipeTemplate_AssetAction.h"
+#include "AssetActions/MounteaAdvancedInventoryRecipeIngredient_AssetAction.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
+#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "WebBrowserModule.h"
 
 #define LOCTEXT_NAMESPACE "FMounteaAdvancedInventorySystemEditor"
 
 static const FName MenuName("LevelEditor.LevelEditorToolBar.PlayToolBar");
 const FName FMounteaAdvancedInventorySystemEditor::InventoryTemplateEditorTabId = TEXT("MounteaInventoryTemplateEditor");
+const FName FMounteaAdvancedInventorySystemEditor::CraftingRecipesEditorTabId = TEXT("MounteaCraftingRecipesEditor");
 TSharedPtr<SMounteaInventoryTemplateEditor> CurrentEditor;
 
 void FMounteaAdvancedInventorySystemEditor::StartupModule()
 {
+	FModuleManager::Get().LoadModuleChecked(TEXT("UMGEditor"));
+
+	if (IConsoleVariable* exposeUIComponents = IConsoleManager::Get().FindConsoleVariable(TEXT("Widget.ExposeUIComponents")))
+		exposeUIComponents->Set(true, ECVF_SetByPluginLowPriority);
+
+	// Load WebBrowser module - SWebBrowserView only creates a browser if the module is already loaded
+	// (normally done by the WebBrowserWidget plugin, which we do not want to require)
+	{
+		if (!IWebBrowserModule::Get().IsWebModuleAvailable())
+			UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("[MounteaAdvancedInventorySystemEditor] Web browser module is not available, HTML pages will not render."));
+	}
+
 	// Register Style
 	{
 		FMounteaAdvancedInventoryEditorStyle::Initialize();
+	}
+
+	// JSON definition dependency scan
+	{
+		FMounteaJsonDefinitionDependencyScanner::Bind();
 	}
 	
 	// Register new Category
@@ -108,6 +140,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 					{ TEXT("MounteaInventoryItemTemplate"), TEXT("MounteaInventoryItemTemplate") },
 					{ TEXT("MounteaAdvancedInventorySettingsConfig"), TEXT("MounteaAdvancedInventorySettingsConfig") },
 					{ TEXT("MounteaAdvancedEquipmentSettingsConfig"), TEXT("MounteaAdvancedEquipmentSettingsConfig") },
+					{ TEXT("MounteaAdvancedEquipmentUIConfig"), TEXT("MounteaAdvancedEquipmentSettingsConfig") },
 					{ TEXT("MounteaAdvancedInventoryThemeConfig"), TEXT("ThemeConfigClassIcon") },
 					{ TEXT("MounteaAdvancedInventoryInteractiveWidgetConfig"), TEXT("InteractiveWidgetConfigIcon") },
 					{ TEXT("MounteaAttachmentContainerComponent"), TEXT("AttachmentContainerIcon") },
@@ -124,7 +157,6 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 					{ TEXT("MounteaAdvancedInventoryLoadoutComponent"), TEXT("LoadoutComponent") },
 					{ TEXT("MounteaAdvancedInventoryLoadoutItem"), TEXT("LoadoutItem") },
 					{ TEXT("MounteaRecipeTemplate"), TEXT("RecipeBook") },
-					{ TEXT("MounteaRecipeIngredientsList"), TEXT("RecipeIngredientsList") },
 					{ TEXT("MounteaRecipeIngredient"), TEXT("MounteaRecipeIngredients") },
 					{ TEXT("MounteaCraftingParticipantComponent"), TEXT("CraftingParticipantIcon") },
 					{ TEXT("MounteaCraftingParticipantUIComponent"), TEXT("CraftingParticipantUIIcon") },
@@ -167,12 +199,14 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryThemeConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentSettingsConfig_AssetAction>());
+		this->AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentUIConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryItemTemplate_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryComponent_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryUIComponent_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentComponent_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryUIConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventorySelectableInventoryItemAction_AssetAction>());
+		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryScriptableAction_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryCallbackInventoryItemAction_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryInteractiveWidgetEnvironmentConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryLoadoutConfigs_AssetAction>());
@@ -181,7 +215,6 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryModalsDataTable_AssetAction>());
 		
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryRecipeTemplate_AssetAction>());
-		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryRecipeIngredientsList_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryRecipeIngredient_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryCraftingConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryCraftingUIConfig_AssetAction>());
@@ -197,6 +230,11 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 	// Detail Customizations
 	{
 		FPropertyEditorModule& PropertyModule = FModuleManager::LoadModuleChecked<FPropertyEditorModule>("PropertyEditor");
+		this->ThemePickerIdentifier = MakeShared<FMounteaThemePickerIdentifier>();
+		PropertyModule.RegisterCustomPropertyTypeLayout(FNameProperty::StaticClass()->GetFName(),
+			FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FMounteaThemePickerCustomization::MakeInstance),
+			this->ThemePickerIdentifier);
+
 		RegisteredCustomPropertyTypeLayouts =
 		{
 			TEXT("MounteaJsonObjectDefinition")
@@ -206,6 +244,25 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 			RegisteredCustomPropertyTypeLayouts[0],
 			FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FMounteaJsonObjectDefinitionCustomization::MakeInstance)
 		);
+
+		RegisteredCustomClassLayouts =
+		{
+			UMounteaInventoryItemTemplate::StaticClass()->GetFName(),
+			UMounteaRecipeTemplate::StaticClass()->GetFName(),
+			UMounteaAdvancedInventoryLoadoutConfig::StaticClass()->GetFName(),
+		};
+		for (const FName& className : RegisteredCustomClassLayouts)
+		{
+			PropertyModule.RegisterCustomClassLayout(
+				className,
+				FOnGetDetailCustomizationInstance::CreateStatic(&FMounteaSourceFilePathDetailsCustomization::MakeInstance)
+			);
+		}
+
+		this->RegisteredCustomClassLayouts.Add(UMounteaAdvancedInventoryThemeConfig::StaticClass()->GetFName());
+		PropertyModule.RegisterCustomClassLayout(UMounteaAdvancedInventoryThemeConfig::StaticClass()->GetFName(),
+			FOnGetDetailCustomizationInstance::CreateStatic(&FMounteaThemeCategoryIconsCustomization::MakeInstance));
+
 		PropertyModule.NotifyCustomizationModuleChanged();
 	}
 
@@ -274,71 +331,14 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 			compVisualizer->OnRegister();
 		}
 	}
-	
-	// Validate WebBrowserWidget
-	{
-		if (!FModuleManager::Get().IsModuleLoaded("WebBrowserWidget"))
-		{
-			FText errorTitle = NSLOCTEXT("MounteaInventory", "WebBrowserMissing", "⚠ Missing Plugin ⚠");
-			FText errorMessage = NSLOCTEXT("MounteaInventory", "WebBrowserMissingMessage", 
-				"The 'Web Browser Widget' plugin is required for the Item Template Editor system.\n\n"
-				"We need to enable the plugin and restart the Editor. Sorry for the inconvenience.");
-		
-			FMessageDialog::Open(EAppMsgType::Ok, errorMessage, errorTitle);
-		
-			FString projectFilePath = FPaths::ProjectDir() / FApp::GetProjectName() + TEXT(".uproject");			
-			FString jsonString;
-			if (FFileHelper::LoadFileToString(jsonString, *projectFilePath))
-			{
-				TSharedPtr<FJsonObject> jsonObject;
-				TSharedRef<TJsonReader<>> reader = TJsonReaderFactory<>::Create(jsonString);
-				
-				if (FJsonSerializer::Deserialize(reader, jsonObject) && jsonObject.IsValid())
-				{
-					TArray<TSharedPtr<FJsonValue>> pluginsArray;
-					if (jsonObject->HasField(TEXT("Plugins")))
-						pluginsArray = jsonObject->GetArrayField(TEXT("Plugins"));
-					
-					bool bExists = false;
-					for (const TSharedPtr<FJsonValue>& plugin : pluginsArray)
-					{
-						TSharedPtr<FJsonObject> pluginObj = plugin->AsObject();
-						if (pluginObj.IsValid() && pluginObj->GetStringField(TEXT("Name")) == TEXT("WebBrowserWidget"))
-						{
-							pluginObj->SetBoolField(TEXT("Enabled"), true);
-							bExists = true;
-							break;
-						}
-					}
-					
-					if (!bExists)
-					{
-						TSharedPtr<FJsonObject> newPlugin = MakeShareable(new FJsonObject());
-						newPlugin->SetStringField(TEXT("Name"), TEXT("WebBrowserWidget"));
-						newPlugin->SetBoolField(TEXT("Enabled"), true);
-						pluginsArray.Add(MakeShareable(new FJsonValueObject(newPlugin)));
-					}
-					
-					jsonObject->SetArrayField(TEXT("Plugins"), pluginsArray);
-					
-					FString outputString;
-					TSharedRef<TJsonWriter<>> writer = TJsonWriterFactory<>::Create(&outputString);
-					if (FJsonSerializer::Serialize(jsonObject.ToSharedRef(), writer))
-					{
-						if (FFileHelper::SaveStringToFile(outputString, *projectFilePath))
-							FUnrealEdMisc::Get().RestartEditor(false);
-					}
-				}
-			}
-		}
-	}
 }
 
 void FMounteaAdvancedInventorySystemEditor::ShutdownModule()
 {
 	// Thumbnails and Icons
 	{
-		FSlateStyleRegistry::UnRegisterSlateStyle(AdvancedInventorySet->GetStyleSetName());
+		if (AdvancedInventorySet.IsValid())
+			FSlateStyleRegistry::UnRegisterSlateStyle(AdvancedInventorySet->GetStyleSetName());
 	}
 
 	// Asset Types Cleanup
@@ -357,8 +357,14 @@ void FMounteaAdvancedInventorySystemEditor::ShutdownModule()
 		if (FModuleManager::Get().IsModuleLoaded("PropertyEditor"))
 		{
 			FPropertyEditorModule& PropertyModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>("PropertyEditor");
+			PropertyModule.UnregisterCustomPropertyTypeLayout(FNameProperty::StaticClass()->GetFName(), this->ThemePickerIdentifier);
+			this->ThemePickerIdentifier.Reset();
+
 			for (const FName& layoutName : RegisteredCustomPropertyTypeLayouts)
 				PropertyModule.UnregisterCustomPropertyTypeLayout(layoutName);
+
+			for (const FName& className : RegisteredCustomClassLayouts)
+				PropertyModule.UnregisterCustomClassLayout(className);
 
 			PropertyModule.NotifyCustomizationModuleChanged();
 		}
@@ -367,6 +373,11 @@ void FMounteaAdvancedInventorySystemEditor::ShutdownModule()
 	// Style Shutdown
 	{
 		FMounteaAdvancedInventoryEditorStyle::Shutdown();
+	}
+
+	// JSON definition dependency scan
+	{
+		FMounteaJsonDefinitionDependencyScanner::Unbind();
 	}
 
 	// Help Button Cleanup
@@ -399,12 +410,21 @@ void FMounteaAdvancedInventorySystemEditor::RegisterTabSpawners()
 	.SetDisplayName(LOCTEXT("InventoryTemplateEditorTabTitle", "Mountea Inventory Template Editor"))
 	.SetTooltipText(LOCTEXT("InventoryTemplateEditorTooltipText", "Open the Mountea Inventory Template Editor"))
 	.SetIcon(FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.TemplatesEditor")); 
+	FGlobalTabmanager::Get()->RegisterTabSpawner(CraftingRecipesEditorTabId,
+		FOnSpawnTab::CreateRaw(this, &FMounteaAdvancedInventorySystemEditor::SpawnCraftingRecipesEditorTab))
+		.SetDisplayName(LOCTEXT("CraftingRecipesTitle", "Mountea Crafting Recipes Editor"))
+		.SetTooltipText(LOCTEXT("CraftingRecipesTip", "Create and edit crafting recipes"))
+		.SetIcon(FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.CraftingRecipesEditor"));
+
 }
 
 void FMounteaAdvancedInventorySystemEditor::UnregisterTabSpawners()
 {
 	if (FSlateApplication::IsInitialized())
+	{
 		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(InventoryTemplateEditorTabId);
+		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(CraftingRecipesEditorTabId);
+	}
 }
 
 void FMounteaAdvancedInventorySystemEditor::OpenInventoryTemplateEditor()
@@ -435,9 +455,28 @@ TSharedRef<SDockTab> FMounteaAdvancedInventorySystemEditor::SpawnInventoryTempla
 			newEditor
 		];
 	
-	newTab->SetTabIcon(FAppStyle::GetBrush("MAISStyleSet.TemplatesEditor"));
+	newTab->SetTabIcon(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.TemplatesEditor"));
 
 	return newTab;
+}
+
+void FMounteaAdvancedInventorySystemEditor::OpenCraftingRecipesEditor()
+{
+	FGlobalTabmanager::Get()->TryInvokeTab(CraftingRecipesEditorTabId);
+}
+
+TSharedRef<SDockTab> FMounteaAdvancedInventorySystemEditor::SpawnCraftingRecipesEditorTab(const FSpawnTabArgs& Args)
+{
+	TSharedRef<SMounteaCraftingRecipesEditor> Editor = SNew(SMounteaCraftingRecipesEditor);
+	CurrentRecipesEditor = Editor;
+	TWeakPtr<SMounteaCraftingRecipesEditor> WeakEditor = Editor;
+	TSharedRef<SDockTab> Tab = SNew(SDockTab).TabRole(ETabRole::NomadTab)
+		.Label(LOCTEXT("CraftingRecipesLabel", "Crafting Recipes Editor"))
+		.ToolTipText(LOCTEXT("CraftingRecipesTooltip", "Create and edit Mountea crafting recipes"))[Editor];
+	Tab->SetTabIcon(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.CraftingRecipesEditor"));
+	Tab->SetCanCloseTab(SDockTab::FCanCloseTab::CreateLambda([WeakEditor]()
+	{ auto Pinned = WeakEditor.Pin(); return !Pinned || Pinned->CanCloseEditor(); }));
+	return Tab;
 }
 
 void FMounteaAdvancedInventorySystemEditor::SetupDefaultsButtonClicked()
@@ -506,6 +545,7 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 				LOCTEXT("InvSubMenu_Tooltip", "📦 Mountea Advanced Inventory & Equipment tools"),
 				FNewToolMenuDelegate::CreateLambda([this](UToolMenu* subMenu)
 				{
+					// TOOLS
 					{
 						FToolMenuSection& toolsSection = subMenu->FindOrAddSection("MounteaInventory_Tools");
 						toolsSection.Label = LOCTEXT("InvTools_Label", "Mountea Inventory Tools");
@@ -523,8 +563,17 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.TemplatesEditor"),
 							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&) { OpenInventoryTemplateEditor(); })
 						));
+						toolsSection.AddEntry(FToolMenuEntry::InitMenuEntry(
+							"MounteaInventory_CraftingRecipesEditor",
+							LOCTEXT("CraftingRecipesMenu", "Mountea Crafting Recipes Editor"),
+							LOCTEXT("CraftingRecipesMenuTooltip", "Create, edit, duplicate, import and export crafting recipes."),
+							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.CraftingRecipesEditor"),
+							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&) { OpenCraftingRecipesEditor(); })
+						));
+
 					}
 
+					// PLUGIN CONTENT
 					{
 						FToolMenuSection& contentSection = subMenu->FindOrAddSection("MounteaInventory_Content");
 						contentSection.Label = LOCTEXT("InvContent_Label", "Mountea Plugin Content");
@@ -540,13 +589,10 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 									FEditorFileUtils::LoadMap(mapPath, false, true);
 								else
 								{
-									FNotificationInfo notifInfo(LOCTEXT("MounteaSystemEditor_OpenExampleLevel_Notification", "Unable to open example level!"));
-									notifInfo.bUseSuccessFailIcons = true;
-									notifInfo.SubText = LOCTEXT("MounteaSystemEditor_OpenExampleLevel_Notification_SubText",
-										"The example level is missing. Please, verify that the Mountea Advanced Inventory & Equipment plugin is installed correctly!");
-									TSharedPtr<SNotificationItem> notificationItem = FSlateNotificationManager::Get().AddNotification(notifInfo);
-									if (notificationItem.IsValid())
-										notificationItem->SetCompletionState(SNotificationItem::CS_Fail);
+									FMounteaEditorNotificationHelpers::ShowNotification(
+										TEXT("Unable to open example level!"),
+										EMounteaEditorNotificationType::Error,
+										TEXT("The example level is missing. Please, verify that the Mountea Advanced Inventory & Equipment plugin is installed correctly!"));
 								}
 							})
 						));
@@ -564,7 +610,34 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 							})
 						));
 					}
+					
+					// SETTINGS
+					{
+						FToolMenuSection& settingsSection = subMenu->FindOrAddSection("MounteaInventory_Settings");
+						settingsSection.Label = LOCTEXT("InvSettings_Label", "Mountea Advanced Inventory Settings");
+						settingsSection.AddEntry(FToolMenuEntry::InitMenuEntry(
+							"MounteaInventory_Settings",
+							LOCTEXT("MounteaSystemEditor_SettingsButton_Label", "Mountea Advanced Inventory Settings"),
+							LOCTEXT("MounteaSystemEditor_SettingsButton_ToolTip", "⚙ Open Mountea Advanced Inventory Settings\n\n❔ Configure core Advanced Inventory system settings including default behaviors, performance options, and Advanced Inventory flow parameters. Customize your Advanced Inventory system's foundation here."),
+							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Settings"),
+							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&)
+							{
+								UMounteaAdvancedInventorySystemEditorStatics::OpenSettings("Project",  TEXT("Mountea Framework"), TEXT("Mountea Inventory System"));
+							})
+						));
+						settingsSection.AddEntry(FToolMenuEntry::InitMenuEntry(
+							"MounteaInventory_EditorSettings",
+							LOCTEXT("MounteaSystemEditor_EditorSettingsButton_Label", "Mountea Advanced Inventory Editor Settings"),
+							LOCTEXT("MounteaSystemEditor_EditorSettingsButton_ToolTip", "⚙ Open Mountea Advanced Inventory Editor Settings\n\n❔ Customize your Advanced Inventory editor experience with settings for:TBD\n\nAll settings are saved in DefaultMounteaSettings.ini"),
+							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Settings"),
+							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&)
+							{
+								UMounteaAdvancedInventorySystemEditorStatics::OpenSettings("Project",  TEXT("Mountea Framework"), TEXT("Mountea Inventory System (Editor)"));
+							})
+						));
+					}
 
+					// CONFIG
 					{
 						FToolMenuSection& configSection = subMenu->FindOrAddSection("MounteaInventory_Config");
 						configSection.Label = LOCTEXT("InvConfig_Label", "Mountea Advanced Inventory Configs");
@@ -681,6 +754,21 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 											LOCTEXT("MounteaSystemEditor_EquipmentConfigButton_Error", "Unable to locate the Mountea Equipment Config asset.\nPlease, open Inventory & Equipment Settings and select proper Config!"));
 									})
 								));
+								equipmentConfigSection.AddEntry(FToolMenuEntry::InitMenuEntry(
+									"MounteaInventory_EquipmentUIConfig",
+									LOCTEXT("MounteaSystemEditor_EquipmentUIConfigButton_Label", "Mountea Advanced Equipment UI Config"),
+									LOCTEXT("MounteaSystemEditor_EquipmentUIConfigButton_ToolTip", "Open Mountea Equipment UI Configuration"),
+									FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Config"),
+									FToolMenuExecuteAction::CreateLambda([](const FToolMenuContext&)
+									{
+										FText errorMessage;
+										const UMounteaAdvancedInventorySettings* settings = GetDefault<UMounteaAdvancedInventorySettings>();
+										UMounteaAdvancedInventorySystemEditorStatics::OpenConfig(
+											settings ? settings->AdvancedEquipmentUISettingsConfig.ToSoftObjectPath() : FSoftObjectPath(),
+											errorMessage,
+											LOCTEXT("MounteaSystemEditor_EquipmentUIConfigButton_Error", "Unable to locate the Mountea Equipment UI Config asset.\nPlease, open Inventory & Equipment Settings and select proper Config!"));
+									})
+								));
 							}),
 							false,
 							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Config")
@@ -729,33 +817,9 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 							false,
 							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Config")
 						));
-					}
+					}					
 
-					{
-						FToolMenuSection& settingsSection = subMenu->FindOrAddSection("MounteaInventory_Settings");
-						settingsSection.Label = LOCTEXT("InvSettings_Label", "Mountea Advanced Inventory Settings");
-						settingsSection.AddEntry(FToolMenuEntry::InitMenuEntry(
-							"MounteaInventory_Settings",
-							LOCTEXT("MounteaSystemEditor_SettingsButton_Label", "Mountea Advanced Inventory Settings"),
-							LOCTEXT("MounteaSystemEditor_SettingsButton_ToolTip", "⚙ Open Mountea Advanced Inventory Settings\n\n❔ Configure core Advanced Inventory system settings including default behaviors, performance options, and Advanced Inventory flow parameters. Customize your Advanced Inventory system's foundation here."),
-							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Settings"),
-							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&)
-							{
-								UMounteaAdvancedInventorySystemEditorStatics::OpenSettings("Project",  TEXT("Mountea Framework"), TEXT("Mountea Inventory System"));
-							})
-						));
-						settingsSection.AddEntry(FToolMenuEntry::InitMenuEntry(
-							"MounteaInventory_EditorSettings",
-							LOCTEXT("MounteaSystemEditor_EditorSettingsButton_Label", "Mountea Advanced Inventory Editor Settings"),
-							LOCTEXT("MounteaSystemEditor_EditorSettingsButton_ToolTip", "⚙ Open Mountea Advanced Inventory Editor Settings\n\n❔ Customize your Advanced Inventory editor experience with settings for:TBD\n\nAll settings are saved in DefaultMounteaSettings.ini"),
-							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Settings"),
-							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&)
-							{
-								UMounteaAdvancedInventorySystemEditorStatics::OpenSettings("Project",  TEXT("Mountea Framework"), TEXT("Mountea Inventory System (Editor)"));
-							})
-						));
-					}
-
+					// LINKS
 					{
 						FToolMenuSection& linksSection = subMenu->FindOrAddSection("MounteaInventory_Links");
 						linksSection.Label = LOCTEXT("InvLinks_Label", "Mountea Inventory Links");

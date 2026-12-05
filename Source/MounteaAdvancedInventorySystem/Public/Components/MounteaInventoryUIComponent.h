@@ -17,6 +17,10 @@
 #include "Definitions/MounteaInventoryBaseUIDataTypes.h"
 #include "Definitions/MounteaInventoryItem.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryUIManagerInterface.h"
+#include "Interfaces/UserInterface/MounteaAdvancedCustomItemsMapInterface.h"
+#include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
+#include "Interfaces/Widgets/Category/MounteaCategoryWidgetEventRegistrarInterface.h"
+#include "Interfaces/Widgets/Items/MounteaItemWidgetEventRegistrarInterface.h"
 #include "MounteaInventoryUIComponent.generated.h"
 
 class UMounteaAdvancedInventoryUIConfig;
@@ -34,13 +38,18 @@ class UMounteaAdvancedInventorySharedHUDSubsystem;
 UCLASS(ClassGroup=(Mountea), Blueprintable, AutoExpandCategories=("Mountea","Inventory","Mountea|Inventory"), HideCategories=("Cooking","Collision"), 
     meta=(BlueprintSpawnableComponent),
     meta=(DisplayName="Mountea Inventory UI Component"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryUIComponent : public UActorComponent, public IMounteaAdvancedInventoryUIManagerInterface
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryUIComponent : public UActorComponent, public IMounteaAdvancedInventoryUIManagerInterface, public IMounteaAdvancedCustomItemsMapInterface, public IMounteaCategoryWidgetEventRegistrarInterface, public IMounteaItemWidgetEventRegistrarInterface, public IMounteaItemActionContextInterface
 {
 	GENERATED_BODY()
 
 public:
 
 	UMounteaInventoryUIComponent();
+
+	virtual UMounteaJsonObject* BuildItemActionPayload_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) override;
+	virtual bool IsItemActionValid_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const override;
+	virtual bool IsItemActionEnabled_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const override;
+	virtual UUserWidget* GetItemActionScreen_Implementation() const override;
 
 public:
 	
@@ -85,14 +94,8 @@ public:
 		return CustomItemsMap;
 	};
 	virtual void AddCustomItemToMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) override;
-	virtual void AppendCustomItemsMap_Implementation(const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems) override
-	{
-		CustomItemsMap.Append(OtherItems);
-	};
-	virtual void ClearCustomItemsMap_Implementation() override
-	{
-		CustomItemsMap.Reset();
-	};
+	virtual void AppendCustomItemsMap_Implementation(const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems) override;
+	virtual void ClearCustomItemsMap_Implementation() override;
 	virtual bool RemoveCustomItemFromMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) override;
 	virtual bool IsItemStoredInCustomMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) override;
 	
@@ -106,6 +109,18 @@ public:
 	{ return OnCategorySelected; };
 	virtual FInventoryItemSelected& GetOnItemSelectedHandle() override
 	{ return OnItemSelected; };
+	virtual FInventoryUIScreenOpened& GetOnUIScreenOpenedHandle() override
+	{ return OnUIScreenOpened; };
+	virtual FInventoryUIScreenClosed& GetOnUIScreenClosedHandle() override
+	{ return OnUIScreenClosed; };
+
+	virtual bool BindCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding) override;
+	virtual bool UnbindCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding) override;
+	virtual bool TriggerCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FString& CategoryId) override;
+
+	virtual bool BindItemWidgetSelected_Implementation(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding) override;
+	virtual bool UnbindItemWidgetSelected_Implementation(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding) override;
+	virtual bool TriggerItemWidgetSelected_Implementation(UObject* ItemWidget, const FGuid& ItemId) override;
 
 protected:
 	
@@ -127,8 +142,20 @@ protected:
 		meta=(NoResetToDefault))
 	TMap<FGameplayTag, FInventoryUICustomData> CustomItemsMap;
 	
+	UPROPERTY(Transient)
 	FActionsQueue ActionsQueue;
-	
+
+	bool bClearingActionsQueue = false;
+	bool bEndingPlay = false;
+
+	// Per-Category-widget-instance OnCategorySelected listeners, keyed by the widget itself. Not a UPROPERTY:
+	// UHT does not support delegate value types in reflected TMaps, and TWeakObjectPtr keys need no GC tracking.
+	TMap<TWeakObjectPtr<UObject>, FOnCategoryWidgetSelected> CategoryWidgetSelectedRegistry;
+
+	// Per-Item-widget-instance OnItemWidgetSelected listeners, keyed by the widget itself. Not a UPROPERTY:
+	// UHT does not support delegate value types in reflected TMaps, and TWeakObjectPtr keys need no GC tracking.
+	TMap<TWeakObjectPtr<UObject>, FOnItemWidgetSelected> ItemWidgetSelectedRegistry;
+
 	// Currently active category in UI.
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Transient, Category="Inventory", 
 		meta=(NoResetToDefault))
@@ -191,4 +218,18 @@ protected:
 	 */
 	UPROPERTY(BlueprintAssignable, Category="Mountea|Inventory")
 	FInventoryItemSelected OnItemSelected;
+
+	/**
+	 * Delegate triggered after the inventory UI screen has been successfully opened.
+	 */
+	UPROPERTY(BlueprintAssignable, Category="Mountea|Inventory",
+		meta=(DisplayName="Inventory UI - On UI Screen Opened"))
+	FInventoryUIScreenOpened OnUIScreenOpened;
+
+	/**
+	 * Delegate triggered when the inventory UI screen is being closed after a valid widget was present.
+	 */
+	UPROPERTY(BlueprintAssignable, Category="Mountea|Inventory",
+		meta=(DisplayName="Inventory UI - On UI Screen Closed"))
+	FInventoryUIScreenClosed OnUIScreenClosed;
 };

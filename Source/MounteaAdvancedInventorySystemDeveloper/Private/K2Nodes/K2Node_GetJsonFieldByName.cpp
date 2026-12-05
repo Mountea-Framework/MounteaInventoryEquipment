@@ -17,6 +17,7 @@
 #include "K2Node_CallFunction.h"
 #include "KismetCompiler.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "K2Nodes/MounteaAdvancedInventoryK2NodeWidget.h"
 #include "Styling/MounteaAdvancedInventoryDeveloperStyle.h"
 
 #define LOCTEXT_NAMESPACE "K2Node_GetJsonFieldByName"
@@ -122,6 +123,11 @@ UFunction* UK2Node_GetJsonFieldByName::GetTargetFunction(const UEdGraphPin* Valu
 	if (!UMounteaAdvancedInventoryJsonStatics::IsSupportedJsonDefinitionFieldPinType(effectiveType))
 		return nullptr;
 
+	if (effectiveType.ContainerType == EPinContainerType::Array)
+		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetArrayJsonField));
+	if (effectiveType.ContainerType == EPinContainerType::Set)
+		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetSetJsonField));
+
 	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Int)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetIntJsonField));
 	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Int64)
@@ -138,7 +144,7 @@ UFunction* UK2Node_GetJsonFieldByName::GetTargetFunction(const UEdGraphPin* Valu
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetByteJsonField));
 	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Text)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetTextJsonField));
-	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Object)
+	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Object || effectiveType.PinCategory == UEdGraphSchema_K2::PC_Interface)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetObjectJsonField));
 	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_SoftObject)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaAdvancedInventoryJsonStatics, GetSoftObjectJsonField));
@@ -190,8 +196,12 @@ void UK2Node_GetJsonFieldByName::ExpandNode(FKismetCompilerContext& CompilerCont
 	CompilerContext.MovePinLinksToIntermediate(*fieldNamePin, *callFunctionNode->FindPinChecked(TEXT("FieldName")));
 
 	UEdGraphPin* callValuePin = callFunctionNode->FindPinChecked(TEXT("Value"));
-	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Struct)
+	if (effectiveType.ContainerType == EPinContainerType::Array ||
+		effectiveType.ContainerType == EPinContainerType::Set ||
+		effectiveType.PinCategory == UEdGraphSchema_K2::PC_Struct)
+	{
 		callValuePin->PinType = effectiveType;
+	}
 	CompilerContext.MovePinLinksToIntermediate(*valuePin, *callValuePin);
 
 	BreakAllNodeLinks();
@@ -235,7 +245,8 @@ FText UK2Node_GetJsonFieldByName::GetTooltipText() const
 		"- String, Name, Text, Byte\n"
 		"- Object, Soft Object, Class, Soft Class\n"
 		"- Mountea Json Object from a nested JSON object\n"
-		"- Any UStruct from a nested JSON object");
+		"- Any UStruct from a nested JSON object\n"
+		"- Arrays and Sets of supported types");
 }
 
 FText UK2Node_GetJsonFieldByName::GetToolTipHeading() const
@@ -252,6 +263,11 @@ FSlateIcon UK2Node_GetJsonFieldByName::GetIconAndTint(FLinearColor& OutColor) co
 {
 	OutColor = FLinearColor(.823f, .823f, .823f);
 	return FSlateIcon(FMounteaAdvancedInventoryDeveloperStyle::GetAppStyleSetName(), "MAISStyleSet.K2Node_SetPropertyByName.Small");
+}
+
+TSharedPtr<SGraphNode> UK2Node_GetJsonFieldByName::CreateVisualWidget()
+{
+	return MounteaAdvancedInventoryK2NodeWidget::Create(this);
 }
 
 FName UK2Node_GetJsonFieldByName::GetCornerIcon() const

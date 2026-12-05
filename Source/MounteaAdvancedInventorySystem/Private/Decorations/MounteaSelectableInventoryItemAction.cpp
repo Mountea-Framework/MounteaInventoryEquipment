@@ -12,21 +12,14 @@
 
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 
-#include "Statics/MounteaInventoryStatics.h"
-
-bool UMounteaSelectableInventoryItemAction::IsAllowed_Implementation(const FMounteaInventoryItem& TargetItem) const
+bool UMounteaSelectableInventoryItemAction::IsAllowed_Implementation(const UMounteaJsonObject* Payload) const
 {
-	if (!Super::IsAllowed_Implementation(TargetItem) && IsActionVisible(TargetItem))
-		return false;
-	
-	TArray<UMounteaSelectableInventoryItemAction*> allowedActions = UMounteaInventoryStatics::GetDisplayableItemActions(TargetItem);
+	return Super::IsAllowed_Implementation(Payload) && this->IsActionVisible(Payload);
+}
 
-	const bool bFound = Algo::FindByPredicate(allowedActions, [this](const UMounteaSelectableInventoryItemAction* action)
-	{
-		return action && action->GetClass() == GetClass();
-	}) != nullptr;
-
-	return bFound;
+bool UMounteaSelectableInventoryItemAction::ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload)
+{
+	return this->IsAllowed(Payload);
 }
 
 void UMounteaSelectableInventoryItemAction::ExecuteQueuedAction_Implementation(UObject* OptionalPayload)
@@ -34,7 +27,25 @@ void UMounteaSelectableInventoryItemAction::ExecuteQueuedAction_Implementation(U
 	OnSelectableActionQueueExecuted.Broadcast(this, OptionalPayload);
 }
 
-bool UMounteaSelectableInventoryItemAction::IsActionVisible_Implementation(const FMounteaInventoryItem& TargetItem) const
+void UMounteaSelectableInventoryItemAction::CompleteQueuedInvocation(UObject* Response)
+{
+	TGuardValue<const UObject*> responseGuard(this->PendingCallbackResponse, Response);
+	this->ExecuteQueuedAction(Response);
+}
+
+bool UMounteaSelectableInventoryItemAction::ClaimCallbackResponse(const UObject* Response)
+{
+	if (!IsValid(Response) || Response != this->PendingCallbackResponse)
+		return false;
+
+	this->PendingCallbackResponse = nullptr;
+	return true;
+}
+
+bool UMounteaSelectableInventoryItemAction::IsActionVisible(const UMounteaJsonObject* Payload) const
 {
 	return true;
 }
+
+
+

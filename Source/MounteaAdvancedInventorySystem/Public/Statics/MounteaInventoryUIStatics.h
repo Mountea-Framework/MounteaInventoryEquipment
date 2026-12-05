@@ -16,6 +16,7 @@
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "MounteaInventoryUIStatics.generated.h"
 
+struct FInventorySlot;
 class IMounteaAdvancedCraftingParticipantInterface;
 enum class EMounteaWidgetInputPhase : uint8;
 enum class ECommonInputType : uint8;
@@ -24,18 +25,20 @@ struct FMounteaInventoryGridSlot;
 struct FInventoryItemSearchParams;
 struct FMounteaItemActionData;
 struct FGameplayTagContainer;
-struct FGameplayTag;
 
 class UMounteaAdvancedInventoryUISubsystem;
 
+class UMounteaInventoryScriptableAction;
 class UUserWidget;
 class UMounteaSelectableInventoryItemAction;
+class UMounteaJsonObject;
 class UMounteaInventoryScrollBox;
 class UVerticalBoxSlot;
 class UWidget;
 class UTextBlock;
 class UMounteaAdvancedInventoryInterface;
 class UMounteaAdvancedInventoryThemeConfig;
+class UMounteaAdvancedInventoryScreenUIConfig;
 class UMounteaAdvancedInventoryUIConfig;
 class UMounteaAdvancedInventoryInteractableObjectWidget;
 class IMounteaAdvancedInventoryCategoryWidgetInterface;
@@ -68,34 +71,6 @@ public:
 	static APlayerController* FindPlayerController(AActor* Actor, int SearchDepth);
 	static void SetOwningInventoryUIInternal(UWidget* Target, const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& NewOwningInventoryUI);
 
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Bindings",
-		meta=(MounteaBinding),
-		meta=(DefaultToSelf="Target"),
-		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Bind On Category Selected")
-	static bool BindToOnCategorySelected(UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryUIManagerInterface")) UObject* Target, const FMounteaInventoryCategorySelectedBinding& Binding);
-
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Bindings",
-		meta=(MounteaBinding),
-		meta=(DefaultToSelf="Target"),
-		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Unbind From On Category Selected")
-	static bool UnbindFromOnCategorySelected(UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryUIManagerInterface")) UObject* Target, const FMounteaInventoryCategorySelectedBinding& Binding);
-
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Bindings",
-		meta=(MounteaBinding),
-		meta=(DefaultToSelf="Target"),
-		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Bind On Item Selected")
-	static bool BindToOnItemSelected(UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryUIManagerInterface")) UObject* Target, const FMounteaInventoryItemSelectedBinding& Binding);
-
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Bindings",
-		meta=(MounteaBinding),
-		meta=(DefaultToSelf="Target"),
-		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Unbind From On Item Selected")
-	static bool UnbindFromOnItemSelected(UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryUIManagerInterface")) UObject* Target, const FMounteaInventoryItemSelectedBinding& Binding);
-	
 	// --- UI Subsystem
 #pragma region UISubsystem
 	
@@ -144,7 +119,7 @@ public:
 		meta=(MounteaSetter),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(Keywords="make,add"),
-		DisplayName="Create Inventory Widget")
+		DisplayName="Inventory UI Manager - Create Inventory Widget")
 	static bool CreateInventoryWidget(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
 	
 	/**
@@ -155,7 +130,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory", 
 		meta=(MounteaGetter),
-		DisplayName="Get Inventory Widget")
+		DisplayName="Inventory UI Manager - Get Inventory Widget")
 	static UUserWidget* GetInventoryWidget(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
 	
 	/**
@@ -167,7 +142,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory", 
 		meta=(MounteaSetter),
 		meta=(Keywords="destroy"),
-		DisplayName="Remove Wrapper Widget")
+		DisplayName="Inventory UI Manager - Remove Inventory Widget")
 	static void RemoveInventoryWidget(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
 	
 	/**
@@ -181,7 +156,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory", 
 		meta=(MounteaSetter),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Set Inventory Widget")
+		DisplayName="Inventory UI Manager - Set Inventory Widget")
 	static bool SetInventoryWidget(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target,
 		UUserWidget* NewInventoryWidget);
 	
@@ -199,85 +174,6 @@ public:
 		meta=(MounteaGetter),
 		DisplayName="Inventory UI Manager - Find Item")
 	static FMounteaInventoryItem FindItem(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target, const FInventoryItemSearchParams& SearchParams);
-	
-	/**
-	 * Retrieves local custom items map.
-	 * 
-	 * @param Target     UI component implementing MounteaAdvancedInventoryUIManagerInterface.
-	 * @return Custom items map if any entries are present.
-	 */
-	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager|Custom Items Map",
-		meta=(MounteaGetter),
-		DisplayName="Inventory UI Manager - Get Custom Items")
-	static TMap<FGameplayTag,FInventoryUICustomData> GetCustomItemsMap(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
-	
-	/**
-	 * Adds (or replaces) a custom item entry in the target UI component's custom items map.
-	 *
-	 * @param Target     UI component implementing MounteaAdvancedInventoryUIManagerInterface.
-	 * @param ItemTag    Gameplay tag representing the custom item key.
-	 * @param ItemId     Guid value associated with the item.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Custom Items Map",
-		meta=(MounteaSetter),
-		DisplayName="Inventory UI Manager - Add Custom Item")
-	static void AddCustomItem(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target, const FGameplayTag& ItemTag,
-		const FGuid& ItemId);
-	
-	/**
-	 * Appends custom item entries to the target UI component's custom items map.
-	 * Existing keys will be overwritten.
-	 *
-	 * @param Target       UI component implementing MounteaAdvancedInventoryUIManagerInterface.
-	 * @param OtherItems   Map of custom items to append.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Custom Items Map",
-		meta=(MounteaSetter),
-		DisplayName="Inventory UI Manager - Append Custom Items")
-	static void AppendCustomItems(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target,
-		const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems);
-
-	/**
-	 * Clears all custom items from the target UI component's custom items map.
-	 *
-	 * @param Target     UI component implementing MounteaAdvancedInventoryUIManagerInterface.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager|Custom Items Map",
-		meta=(MounteaSetter),
-		DisplayName="Inventory UI Manager - Clear Custom Items")
-	static void ClearCustomItems(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
-
-	/**
-	 * Removes a single custom item from the target UI component's custom items map.
-	 *
-	 * @param Target    UI component implementing MounteaAdvancedInventoryUIManagerInterface.
-	 * @param ItemTag   Gameplay tag representing the custom item key to remove.
-	 * @param ItemId	Guid of the item to be removed.
-	 *
-	 * @return True if an entry was removed, false otherwise.
-	 */
-	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager|Custom Items Map",
-		meta=(MounteaSetter),
-		meta=(ExpandBoolAsExecs="ReturnValue"),		
-		DisplayName="Inventory UI Manager - Remove Custom Item")
-	static bool RemoveCustomItem(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target,
-		const FGameplayTag& ItemTag, const FGuid& ItemId);
-	
-	/**
-	 * Validates whether the provided Item guid is stored in a map for specified tag.
-	 * Example:
-	 * - Is Item in Favorites
-	 * 
-	 * @param Target UI manager implementing MounteaAdvancedInventoryUIManagerInterface.
-	 * @param ItemTag Tag which defines the key, like "Favorite"
-	 * @param ItemId Item guid to search for
-	 * @return True if item is stored in such container, false otherwise
-	 */
-	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager|Custom Items Map",
-		meta=(MounteaValidate),
-		DisplayName="Inventory UI Manager - Is Item Stored In Custom Map")
-	static bool IsItemStoredInCustomMap(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target,
-		const FGameplayTag& ItemTag, const FGuid& ItemId);
 	
 	/**
 	 * Returns a snapshot of the currently queued Item Actions waiting to be processed.
@@ -900,17 +796,15 @@ public:
 #pragma region ItemActions
 	
 	/**
-	 * Initializes the item action widget with the Initiator UI and item action data.
+	 * Initializes the item action widget from an ItemSelected_ItemAction payload.
 	 * 
 	 * @param Target Widget object which implements MounteaAdvancedInventoryItemActionWidgetInterface
-	 * @param ItemAction The item action associated with this widget.
-	 * @param SelectedItem Inventory Item which this action affects.
+	 * @param Payload ItemSelected_ItemAction JSON containing "groupId" and "action" with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Action",
 		meta=(MounteaSetter),
 		DisplayName="Item Action - Initialize")
-	static void ItemAction_InitializeItemAction(UWidget* Target,
-		const UMounteaSelectableInventoryItemAction* ItemAction, const FGuid& SelectedItem);
+	static void ItemAction_InitializeInventoryAction(UWidget* Target, const UMounteaJsonObject* Payload);
 
 	/**
 	 * Checks if the item action associated with the specified target widget is enabled.
@@ -959,12 +853,12 @@ public:
 	 *
 	 * @param Target The target widget from which to retrieve the item action class. Must implement the MounteaAdvancedInventoryItemActionWidgetInterface.
 	 * 
-	 * @return A TSoftClassPtr to the UMounteaInventorySimpleItemAction class if available; otherwise, returns nullptr.
+	 * @return The UMounteaInventorySimpleItemAction class if available; otherwise, returns nullptr.
 	 */
 	UFUNCTION(BlueprintPure, BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Action",
 		meta=(MounteaGetter),
 		DisplayName="Item Action - Get Item Action")
-	static TSoftClassPtr<UMounteaSelectableInventoryItemAction> ItemAction_GetItemAction(UWidget* Target);
+	static UMounteaInventoryScriptableAction* ItemAction_GetItemAction(UWidget* Target);
 
 #pragma endregion
 	
@@ -974,31 +868,30 @@ public:
 	static bool IsValidActionsContainerWidget(const UObject* Target);
 
 	/**
-	 * Constructs the item actions container from a list of item action classes.
+	 * Constructs the item actions container from a Mountea JSON payload.
 	 *
 	 * @param Target The target widget. Must implement the MounteaAdvancedInventoryItemActionsContainerWidgetInterface.
-	 * @param ItemActionsList An array of TSoftClassPtr<UObject> representing the item actions to be added to the container.
-	 * 
-	 * Each class must implement IMounteaAdvancedInventoryItemActionWidgetInterface.
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemActions definition: "groupId", "actions" (array of scriptable actions) and optional "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Construct From Actions List")
-	static void ItemActionsContainer_ConstructFromActionsList(UWidget* Target, const TArray<UMounteaSelectableInventoryItemAction*>& ItemActionsList);
+	static void ItemActionsContainer_ConstructFromActionsList(UWidget* Target, const UMounteaJsonObject* Payload);
 
 	/**
 	 * Adds an item action widget to the container.
-	 * 
+	 *
 	 * @param Target The target widget. Must implement the MounteaAdvancedInventoryItemActionsContainerWidgetInterface.
-	 * @param ItemAction The Action that we need to generate widget for.
-	 * @param ItemId Item Guid which this Action is related to.
-	 * 
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation. Omitted "order" or INDEX_NONE appends the action.
+	 *
 	 * @return Returns create Widget if action is successful
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Add Item Action To Container")
-	static UWidget* ItemActionsContainer_AddItemActionToContainer(UWidget* Target, UMounteaSelectableInventoryItemAction* ItemAction, const FGuid& ItemId);
+	static UWidget* ItemActionsContainer_AddItemActionToContainer(UWidget* Target, const UMounteaJsonObject* Payload);
 
 	/**
 	 * Removes the specified item action widget from the item actions container.
@@ -1008,6 +901,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Remove Item Action From Container")
 	static void ItemActionsContainer_RemoveItemActionFromContainer(UWidget* Target, UWidget* ItemActionWidget);
 
@@ -1018,6 +912,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Clear Item Actions Container")
 	static void ItemActionsContainer_ClearItemActionsContainer(UWidget* Target);
 
@@ -1029,6 +924,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Select Item Action")
 	static void ItemActionsContainer_SelectItemAction(UWidget* Target, UWidget* ItemActionWidget);
 
@@ -1040,6 +936,7 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaGetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Get Item Actions In Container")
 	static TArray<UWidget*> ItemActionsContainer_GetItemActionsInContainer(UWidget* Target);
 
@@ -1051,6 +948,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
 		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
 		DisplayName="Get Item Actions In Container By Index")
 	static void ItemActionsContainer_SelectItemActionByIndex(UWidget* Target, int32 ItemActionIndex);
 	
@@ -1062,18 +960,16 @@ public:
 #pragma region Theme	
 
 	/**
-	 * Retrieves the theme configuration for the Mountea Advanced Inventory system.
+	 * Resolves a screen override, falling back to the active global UI theme.
+	 * An unresolved override emits a diagnostic and still allows the global fallback.
 	 *
-	 * This method fetches the theme configuration by accessing the global settings
-	 * for the Mountea Advanced Inventory system, resolving any configured BaseTheme.
-	 *
-	 * @return Pointer to UMounteaAdvancedInventoryThemeConfig if the configuration
-	 *         is valid and successfully resolved. Returns nullptr if the configuration
-	 *         is invalid or unavailable.
+	 * @param OptionalUIConfig Actual config used to open the screen; nullptr selects the global theme.
+	 * @return Resolved screen or global theme, or nullptr when no theme can be loaded.
 	 */
-	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Theme", 
-		meta=(MounteaGetter))
-	static UMounteaAdvancedInventoryThemeConfig* GetThemeConfig();
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Theme",
+		meta=(MounteaGetter),
+		DisplayName="Get Theme Config")
+	static UMounteaAdvancedInventoryThemeConfig* GetThemeConfig(UMounteaAdvancedInventoryScreenUIConfig* OptionalUIConfig = nullptr);
 
 #pragma endregion
 
@@ -1266,6 +1162,17 @@ public:
 	static FString GetInventoryCategoryKey(UWidget* Target);
 
 	/**
+	 * Returns the selected inventory category key from the configured category list.
+	 *
+	 * @param CategoryId Category key selected from the inventory settings.
+	 * @return The selected category key.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
+		meta=(MounteaGetter, MounteaInventoryCategoryPin="CategoryId", Keywords="category,key,id,get,select"),
+		DisplayName="Select Inventory Category")
+	static FString SelectInventoryCategory(const FString& CategoryId);
+
+	/**
 	 * Associates a UWidget with its owning inventory UI interface.
 	 *
 	 * @param Target The widget to associate with the owning inventory UI.
@@ -1308,19 +1215,6 @@ public:
 		meta=(Keywords="dirty,check,validate,equal,=="),
 		DisplayName="Compare Item Widget Data")
 	static bool CompareItemWidgetData(const FInventoryItemData& NewState, const FInventoryItemData& OldState);
-	
-	/**
-	 * Selects this inventory item in the UI.
-	 * 
-	 * This method checks if the provided widget implements the MounteaAdvancedInventoryItemWidgetInterface and,
-	 * if so, calls to the Item Widget to process its selection.
-	 * 
-	 * @param Target The widget from which the Inventory Item ID is to be retrieved.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Items",
-		meta=(MounteaSetter),
-		DisplayName="Item - Select Item")
-	static void ItemWidget_SelectItem(UWidget* Target);
 
 	/**
 	 * Retrieves the Inventory Item ID associated with the given widget.
@@ -1449,6 +1343,35 @@ public:
 		meta=(MounteaSetter),
 		DisplayName="Item Tooltip - Set Tooltip Item")
 	static void ItemTooltip_SetTooltipItem(UWidget* Target, const FInventorySlot& SourceSlot);
+
+	/**
+	 * Sets the tooltip header for the specified widget if it implements the Mountea Advanced Inventory Tooltip Widget Interface.
+	 *
+	 * This function verifies that the provided widget is valid and implements the required interface
+	 * before executing the SetTooltipHeader method on the interface.
+	 *
+	 * @param Target The widget that will have its tooltip header set.
+	 * @param TooltipHeader The text to set as the tooltip header of the target widget.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|ItemTooltip",
+		meta=(MounteaSetter),
+		DisplayName="Item Tooltip - Set Tooltip Header")
+	static void ItemTooltip_SetTooltipHeader(UWidget* Target, const FText& TooltipHeader);
+
+	/**
+	 * Updates the tooltip body of a target widget implementing the tooltip interface.
+	 *
+	 * This function checks if the provided widget is valid and implements the
+	 * UMounteaAdvancedInventoryTooltipWidgetInterface before invoking the corresponding
+	 * interface function to set the tooltip body text.
+	 *
+	 * @param Target The widget to which the tooltip body will be applied. Must be valid and implement the required interface.
+	 * @param TooltipBody The text to be displayed as the body of the tooltip.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|ItemTooltip",
+		meta=(MounteaSetter),
+		DisplayName="Item Tooltip - Set Tooltip Body")
+	static void ItemTooltip_SetTooltipBody(UWidget* Target, const FText& TooltipBody);
 	
 #pragma endregion
 	

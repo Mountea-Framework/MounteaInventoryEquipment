@@ -16,7 +16,7 @@
 #include "MounteaAdvancedInventoryItemActionsContainerWidgetInterface.generated.h"
 
 class UWidget;
-class UMounteaSelectableInventoryItemAction;
+class UMounteaJsonObject;
 
 UINTERFACE(MinimalAPI, BlueprintType, Blueprintable)
 class UMounteaAdvancedInventoryItemActionsContainerWidgetInterface : public UInterface
@@ -39,34 +39,33 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryItemActionsCon
 public:
 
 	/**
-	 * Constructs the item actions container from a list of item action classes.
-	 * 
-	 * @param ItemActionsList An array of TSoftClassPtr<UObject> representing the item actions to be added to the container.
-	 * 
-	 * Each class must implement IMounteaAdvancedInventoryItemActionWidgetInterface.
+	 * Constructs the item actions container from a Mountea JSON payload.
+	 *
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemActions definition: "groupId", "actions" (array of scriptable actions) and optional "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container")
-	void ConstructFromActionsList(const TArray<UMounteaSelectableInventoryItemAction*>& ItemActionsList);
-	virtual void ConstructFromActionsList_Implementation(const TArray<UMounteaSelectableInventoryItemAction*>& ItemActionsList) = 0;
-	
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
+		DisplayName="Construct From Actions List")
+	void ConstructFromActionsList(const UMounteaJsonObject* Payload);
+	virtual void ConstructFromActionsList_Implementation(const UMounteaJsonObject* Payload) = 0;
+
 	/**
 	 * Adds an item action widget to the container.
-	 * 
-	 * @param ItemAction The Action that we need to generate widget for.
-	 * @param ItemId Item Guid which this Action is related to.
-	 * 
-	 * @return Returns create Widget if action is successful
+	 *
+	 * @param Payload JSON payload conforming to the ItemSelected_ItemAction definition: "groupId" and "action" (scriptable action) with optional "order" and "itemActionWidgetClass". Supply "actionContext" and the captured "subject" for activation. Omitted "order" or INDEX_NONE appends the action.
+	 * @return The created action widget, or nullptr if the action widget could not be added.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container")
-	UWidget* AddItemActionToContainer(UMounteaSelectableInventoryItemAction* ItemAction, const FGuid& ItemId);
-	virtual UWidget* AddItemActionToContainer_Implementation(UMounteaSelectableInventoryItemAction* ItemAction, const FGuid& ItemId) = 0;
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
+		DisplayName="Add Item Action To Container")
+	UWidget* AddItemActionToContainer(const UMounteaJsonObject* Payload);
+	virtual UWidget* AddItemActionToContainer_Implementation(const UMounteaJsonObject* Payload) = 0;
 
 	/**
 	 * Removes an item action widget from the container.
 	 * 
 	 * @param ItemActionWidget The widget to be removed from the container. Must implement IMounteaAdvancedInventoryItemActionWidgetInterface.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
+		DisplayName="Remove Item Action From Container")
 	void RemoveItemActionFromContainer(UWidget* ItemActionWidget);
 	virtual void RemoveItemActionFromContainer_Implementation(UWidget* ItemActionWidget) = 0;
 
@@ -75,7 +74,8 @@ public:
 	 * 
 	 * This function is typically called when the item actions are no longer needed or when the inventory is closed.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
+		DisplayName="Clear Item Actions Container")
 	void ClearItemActionsContainer();
 	virtual void ClearItemActionsContainer_Implementation() = 0;
 
@@ -84,7 +84,8 @@ public:
 	 * 
 	 * @param ItemActionWidget The widget to be selected. Must implement IMounteaAdvancedInventoryItemActionWidgetInterface.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
+		DisplayName="Select Item Action")
 	void SelectItemAction(UWidget* ItemActionWidget);
 	virtual void SelectItemAction_Implementation(UWidget* ItemActionWidget) = 0;
 
@@ -94,7 +95,8 @@ public:
 	 * @return An array of UWidget pointers representing the item action widgets in the container.
 	 * Each widget must implement IMounteaAdvancedInventoryItemActionWidgetInterface.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Inventory|Item Actions Container",
+		DisplayName="Get Item Actions In Container")
 	TArray<UWidget*> GetItemActionsInContainer();
 	virtual TArray<UWidget*> GetItemActionsInContainer_Implementation() const = 0;
 };

@@ -47,13 +47,78 @@ public:
 		meta=(MounteaGetter),
 		meta=(DefaultToSelf="Context"),
 		meta=(CompactNodeTitle="Crafting UI Subsystem"),
-		DisplayName="Get Crafting UI Subsystem")
+		meta=(DisplayName="Crafting UI - Get Crafting UI Subsystem"))
 	static UMounteaAdvancedCraftingUISubsystem* GetCraftingUISubsystem(UObject* Context);
 		
+	/**
+	 * Returns the crafting UI settings configuration.
+	 *
+	 * @return Crafting UI configuration asset, or nullptr when unavailable.
+	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|Config", 
 		meta=(MounteaGetter),
-		DisplayName="Get Crafting UI Config")
+		meta=(DisplayName="Crafting UI - Get Crafting UI Config"))
 	static UMounteaAdvancedCraftingUIConfig* GetCraftingUISettingsConfig();
+
+	/**
+	 * Returns the configured recipe details panel widget class after validating its marker interface.
+	 *
+	 * @return Widget class implementing UMounteaAdvancedInventoryCraftingRecipeDetailsPanelWidgetInterface, or nullptr.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|Config",
+		meta=(MounteaGetter),
+		meta=(DisplayName="Crafting UI - Get Recipe Details Panel Widget Class"))
+	static TSubclassOf<UUserWidget> GetCraftingRecipeDetailsPanelWidgetClass();
+
+	/**
+	 * Returns the configured recipe ingredients wrapper widget class after validating its marker interface.
+	 *
+	 * @return Widget class implementing UMounteaAdvancedInventoryCraftingRecipeIngredientsWrapperWidgetInterface, or nullptr.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|Config",
+		meta=(MounteaGetter),
+		meta=(DisplayName="Crafting UI - Get Recipe Ingredients Wrapper Widget Class"))
+	static TSubclassOf<UUserWidget> GetCraftingRecipeIngredientsWrapperWidgetClass();
+
+	/**
+	 * Returns the configured recipe ingredient widget class after validating its marker interface.
+	 *
+	 * @return Widget class implementing UMounteaAdvancedInventoryCraftingRecipeIngredientWidgetInterface, or nullptr.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|Config",
+		meta=(MounteaGetter),
+		meta=(DisplayName="Crafting UI - Get Recipe Ingredient Widget Class"))
+	static TSubclassOf<UUserWidget> GetCraftingRecipeIngredientWidgetClass();
+
+	/**
+	 * Returns the configured recipe result widget class after validating its marker interface.
+	 *
+	 * @return Widget class implementing UMounteaAdvancedInventoryCraftingRecipeResultWidgetInterface, or nullptr.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|Config",
+		meta=(MounteaGetter),
+		meta=(DisplayName="Crafting UI - Get Recipe Result Widget Class"))
+	static TSubclassOf<UUserWidget> GetCraftingRecipeResultWidgetClass();
+
+	/**
+	 * Returns the configured recipe infobox widget class after validating its marker interface.
+	 *
+	 * @return Widget class implementing UMounteaAdvancedInventoryCraftingRecipeInfoboxWidgetInterface, or nullptr.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|Config",
+		meta=(MounteaGetter),
+		meta=(DisplayName="Crafting UI - Get Recipe Infobox Widget Class"))
+	static TSubclassOf<UUserWidget> GetCraftingRecipeInfoboxWidgetClass();
+
+	/**
+	 * Returns the configured recipe slider wrapper widget class after validating its marker interface.
+	 *
+	 * @return Widget class implementing UMounteaAdvancedInventoryCraftingRecipeSliderWidgetInterface, or nullptr.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|Config",
+		meta=(MounteaGetter),
+		meta=(DisplayName="Crafting UI - Get Recipe Slider Widget Class"))
+	static TSubclassOf<UUserWidget> GetCraftingRecipeSliderWidgetClass();
 	
 	// --- Crafting Participant
 
@@ -71,7 +136,7 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager", 
 		meta=(MounteaGetter),
 		meta=(DefaultToSelf="Target"),
-		DisplayName="Get Parent Crafting Participant")
+		meta=(DisplayName="Crafting Participant UI - Get Parent Crafting Participant Interface"))
 	static TScriptInterface<IMounteaAdvancedCraftingParticipantInterface> GetParentCraftingParticipant(const UObject* Target);
 	
 	/**
@@ -88,7 +153,7 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager", 
 		meta=(MounteaGetter),
 		meta=(DefaultToSelf="Target"),
-		DisplayName="Get Parent Crafting Participant")
+		meta=(DisplayName="Crafting Participant UI - Get Parent Crafting Participant"))
 	static UObject* GetParentCraftingParticipantObject(const UObject* Target);
 
 	/**
@@ -104,7 +169,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
 		meta=(MounteaSetter),
 		meta=(DefaultToSelf="Target"),
-		DisplayName="Set Parent Crafting Participant")
+		meta=(DisplayName="Crafting Participant UI - Set Parent Crafting Participant"))
 	static bool SetParentCraftingParticipant(UObject* Target, const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Participant);
 	
 /**
@@ -119,7 +184,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaSetter),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Create Crafting Widget")
+		meta=(DisplayName="Crafting Participant UI - Create Crafting Widget"))
 	static bool CreateCraftingWidget(const TScriptInterface<IMounteaAdvancedCraftingParticipantUIInterface>& Target);
 	
 	/**
@@ -129,7 +194,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaGetter),
-		DisplayName="Get Crafting Widget")
+		meta=(DisplayName="Crafting Participant UI - Get Crafting Widget"))
 	static UUserWidget* GetCraftingWidget(const TScriptInterface<IMounteaAdvancedCraftingParticipantUIInterface>& Target);
 
 	/**
@@ -139,7 +204,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaSetter),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
-		DisplayName="Set Crafting Widget")
+		meta=(DisplayName="Crafting Participant UI - Set Crafting Widget"))
 	static bool SetCraftingWidget(const TScriptInterface<IMounteaAdvancedCraftingParticipantUIInterface>& Target, UUserWidget* NewCraftingWidget);
 
 	/**
@@ -147,7 +212,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaSetter),
-		DisplayName="Remove Crafting Widget")
+		meta=(DisplayName="Crafting Participant UI - Remove Crafting Widget"))
 	static void RemoveCraftingWidget(const TScriptInterface<IMounteaAdvancedCraftingParticipantUIInterface>& Target);
 
 	/**
@@ -158,7 +223,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaGetter),
-		DisplayName="Get Selected Crafting Category")
+		meta=(DisplayName="Crafting Participant UI - Get Selected Crafting Category"))
 	static FString GetCraftingSelectedCategoryId(UObject* Target);
 	
 	/**
@@ -169,7 +234,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaSetter),
-		DisplayName="Select Crafting Category")
+		meta=(DisplayName="Crafting Participant UI - Select Crafting Category"))
 	static bool CraftingCategorySelected(UObject* Target, const FString& SelectedCategoryId);
 
 	/**
@@ -180,8 +245,9 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaGetter),
-		DisplayName="Get Active Craftable Item Guid")
-	static FGuid GetActiveCraftableItemGuid_Implementation(UObject* Target);
+		meta=(DisplayName="Crafting Participant UI - Get Active Craftable Item Guid"),
+		meta=(Keywords="active,selected,recipe"))
+	static FGuid GetActiveCraftableItemGuid(UObject* Target);
 	
 	/**
 	 * Handles the selection of a Craftable item in the Crafting UI.
@@ -191,6 +257,10 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|Crafting|UI",
 		meta=(MounteaSetter),
-		DisplayName="Select Craftable Item")
+		meta=(DisplayName="Crafting Participant UI - Select Craftable Item"))
 	static bool CraftableItemSelected(UObject* Target, const FGuid& SelectedItem);
+
+private:
+
+	static TSubclassOf<UUserWidget> ResolveCraftingWidgetClass(const TSoftClassPtr<UUserWidget>& WidgetClassPtr, const UClass* RequiredInterface);
 };

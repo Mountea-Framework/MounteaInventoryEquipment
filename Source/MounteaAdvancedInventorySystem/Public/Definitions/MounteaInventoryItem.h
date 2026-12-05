@@ -63,7 +63,7 @@ private:
  * @see IMounteaAdvancedInventoryInterface
  */
 USTRUCT(BlueprintType,meta=(HasNativeMake="/Script/MounteaAdvancedInventorySystem.MounteaInventoryStatics.NewInventoryItem"))
-struct FMounteaInventoryItem : public FFastArraySerializerItem
+struct MOUNTEAADVANCEDINVENTORYSYSTEM_API FMounteaInventoryItem : public FFastArraySerializerItem
 {
 	GENERATED_BODY()
 

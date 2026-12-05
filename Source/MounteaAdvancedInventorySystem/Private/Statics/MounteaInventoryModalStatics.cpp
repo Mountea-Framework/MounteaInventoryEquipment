@@ -10,6 +10,7 @@
 // For more information, visit: https://mountea.tools
 
 #include "Statics/MounteaInventoryModalStatics.h"
+#include "Statics/MounteaInventoryUIStatics.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Definitions/MounteaInventoryBaseCommands.h"
@@ -23,6 +24,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
+#include "Widgets/Modals/MounteaAdvancedInventoryModalBaseWidget.h"
 
 #define MOUNTEA_BIND_MODAL_CONTENT_DELEGATE(Target, Binding, HandleGetter) \
 	if (!IsValid(Target) || !(Binding).IsBound()) \
@@ -80,10 +82,36 @@ UUserWidget* UMounteaInventoryModalStatics::CreateModalWindowWidget(UObject* Con
 	if (!IsValid(newWidget))
 		return nullptr;
 
+	if (auto* nativeModal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(newWidget))
+		nativeModal->InitializeModalRequest(OptionalPayload, Context);
+
 	if (newWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
 		IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(newWidget, InventoryUICommands::General::Create, OptionalPayload);
 
 	return newWidget;
+}
+
+UObject* UMounteaInventoryModalStatics::GetModalMessage(UObject* Target)
+{
+	const auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(Target);
+	return IsValid(modal) ? modal->GetModalMessage() : nullptr;
+}
+
+UObject* UMounteaInventoryModalStatics::GetModalInitiator(UObject* Target)
+{
+	const auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(Target);
+	return IsValid(modal) ? modal->GetModalInitiator() : nullptr;
+}
+
+bool UMounteaInventoryModalStatics::CancelModalWindow(UObject* Target)
+{
+	auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(Target);
+
+	if (!IsValid(modal))
+		return false;
+
+	modal->RequestModalCancellation();
+	return true;
 }
 
 UUserWidget* UMounteaInventoryModalStatics::CreateModalContentWidget(UObject* Context, const FString& ModalType, UMounteaJsonObject* InPayload)
@@ -126,7 +154,14 @@ void UMounteaInventoryModalStatics::AddModalContentToModalWindow(UObject* Target
 		return;
 
 	if (Target->Implements<UMounteaAdvancedInventoryModalWidgetInterface>())
+	{
+		auto* theme = UMounteaInventoryBaseUIStatics::GetWidgetTheme(Cast<UUserWidget>(Target));
+
+		if (theme)
+			UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(ModalContentWidget, theme);
+
 		IMounteaAdvancedInventoryModalWidgetInterface::Execute_AddModalContentToModalWindow(Target, ModalContentWidget, Payload);
+	}
 }
 
 bool UMounteaInventoryModalStatics::BindToOnModalContentAddedToModalWindow(UObject* Target, const FMounteaModalContentAddedToModalWindowBinding& Binding)
@@ -219,13 +254,25 @@ UUserWidget* UMounteaInventoryModalStatics::CreateWidgetFromClass(UObject* Conte
 	if (!IsValid(Context) || !WidgetClass)
 		return nullptr;
 
+	UUserWidget* widget = nullptr;
+
 	if (APlayerController* owningPlayer = ResolveOwningPlayer(Context))
-		return CreateWidget<UUserWidget>(owningPlayer, WidgetClass);
+		widget = CreateWidget<UUserWidget>(owningPlayer, WidgetClass);
+	else if (UWorld* world = Context->GetWorld())
+		widget = CreateWidget<UUserWidget>(world, WidgetClass);
 
-	if (UWorld* world = Context->GetWorld())
-		return CreateWidget<UUserWidget>(world, WidgetClass);
+	UUserWidget* ownerWidget = Cast<UUserWidget>(Context);
 
-	return nullptr;
+	if (!ownerWidget)
+		ownerWidget = Context->GetTypedOuter<UUserWidget>();
+
+	auto* theme = UMounteaInventoryBaseUIStatics::GetWidgetTheme(ownerWidget);
+
+	if (!theme)
+		theme = UMounteaInventoryUIStatics::GetThemeConfig();
+
+	UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(widget, theme);
+	return widget;
 }
 
 APlayerController* UMounteaInventoryModalStatics::ResolveOwningPlayer(UObject* Context)

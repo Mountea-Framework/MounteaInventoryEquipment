@@ -18,6 +18,7 @@
 #include "Interfaces/Widgets/MounteaInventorySystemWrapperWidgetInterface.h"
 #include "Interfaces/Widgets/Notification/MounteaInventoryNotificationContainerWidgetInterface.h"
 #include "Interfaces/Widgets/Notification/MounteaInventoryNotificationWidgetInterface.h"
+#include "Interfaces/Widgets/Toolbar/MounteaAdvancedInventoryFooterToolbarWidgetInterface.h"
 #include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
@@ -106,6 +107,8 @@ bool UMounteaAdvancedInventorySharedHUDSubsystem::CreateWrapperWidget_Implementa
 		return false;
 	}
 
+	UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(newWidget, UMounteaInventoryUIStatics::GetThemeConfig());
+
 	SharedUserInterface = newWidget;
 	ensure(SharedUserInterface != nullptr);
 	
@@ -131,6 +134,28 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::RemoveWrapperWidget_Implementa
 		SharedUserInterface->RemoveFromParent();
 		SharedUserInterface = nullptr;
 	}
+}
+
+UWidget* UMounteaAdvancedInventorySharedHUDSubsystem::GetWrapperHeaderWidget_Implementation() const
+{
+	return HeaderWidget;
+}
+
+void UMounteaAdvancedInventorySharedHUDSubsystem::SetWrapperHeaderWidget_Implementation(UWidget* NewHeaderWidget)
+{
+	if (HeaderWidget != NewHeaderWidget)
+		HeaderWidget = NewHeaderWidget;
+}
+
+UWidget* UMounteaAdvancedInventorySharedHUDSubsystem::GetWrapperFooterWidget_Implementation() const
+{
+	return FooterWidget;
+}
+
+void UMounteaAdvancedInventorySharedHUDSubsystem::SetWrapperFooterWidget_Implementation(UWidget* NewFooterWidget)
+{
+	if (FooterWidget != NewFooterWidget)
+		FooterWidget = NewFooterWidget;
 }
 
 UWidget* UMounteaAdvancedInventorySharedHUDSubsystem::GetNotificationContainer_Implementation() const
@@ -174,6 +199,8 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 		LOG_ERROR(TEXT("[CreateInventoryNotification] Failed to Create Inventory Notification!"))
 		return;
 	}
+
+	UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(notificationWidget, UMounteaInventoryUIStatics::GetThemeConfig());
 
 	IMounteaInventoryNotificationWidgetInterface::Execute_CreateNotification(notificationWidget, NotificationData, InventoryNotificationContainerWidget);
 

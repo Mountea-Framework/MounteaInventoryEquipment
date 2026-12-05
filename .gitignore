@@ -211,3 +211,18 @@ crashinfo--*
 *.zip
 *.kra~
 *.webp~
+
+# ============================
+# Local only folders
+# ============================
+/Scripts
+/docs/investigations
+/docs/notes
+/.playwright-cli
+/Mocaps
+/output
+
+# Local artwork source manifests
+/Content/UI/**/SourceManifest.json
+/Analysis
+/Tools/__pycache__

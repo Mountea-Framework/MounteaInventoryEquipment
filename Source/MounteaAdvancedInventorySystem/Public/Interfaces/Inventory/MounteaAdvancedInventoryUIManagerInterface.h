@@ -12,7 +12,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Definitions/MounteaInventoryBaseUIDataTypes.h"
 #include "UObject/Interface.h"
 #include "MounteaAdvancedInventoryUIManagerInterface.generated.h"
 
@@ -26,6 +25,8 @@ class UWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInventoryCategorySelected, const FString&, SelectedCategoryId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FInventoryItemSelected, const FGuid&, SelectedItemId);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FInventoryUIScreenOpened);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FInventoryUIScreenClosed);
 DECLARE_DYNAMIC_DELEGATE_OneParam(FMounteaInventoryCategorySelectedBinding, const FString&, SelectedCategoryId);
 DECLARE_DYNAMIC_DELEGATE_OneParam(FMounteaInventoryItemSelectedBinding, const FGuid&, SelectedItemId);
 
@@ -59,7 +60,8 @@ public:
 	 * Retrieves the parent inventory associated with this UI.
 	 * @return The parent inventory interface.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager",
+		DisplayName="Get Parent Inventory")
 	TScriptInterface<IMounteaAdvancedInventoryInterface> GetParentInventory() const;
 	virtual TScriptInterface<IMounteaAdvancedInventoryInterface> GetParentInventory_Implementation() const = 0;
 
@@ -67,7 +69,8 @@ public:
 	 * Sets the parent inventory for this UI.
 	 * @param NewParentInventory - The inventory interface to associate.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Manager",
+		DisplayName="Set Parent Inventory")
 	void SetParentInventory(const TScriptInterface<IMounteaAdvancedInventoryInterface>& NewParentInventory);
 	virtual void SetParentInventory_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& NewParentInventory) = 0;
 	
@@ -76,7 +79,8 @@ public:
 	 *
 	 * @return True if the inventory widget was created successfully, otherwise false.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory",
+		DisplayName="Create Inventory Widget")
 	bool CreateInventoryWidget();
 	virtual bool CreateInventoryWidget_Implementation() = 0;
 
@@ -85,22 +89,27 @@ public:
 	 *
 	 * @return Inventory widget if available, otherwise nullptr.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory",
+		DisplayName="Get Inventory Widget")
 	UUserWidget* GetInventoryWidget() const;
 	virtual UUserWidget* GetInventoryWidget_Implementation() const = 0;
 	
 	/**
 	 * Sets the inventory UI from outside.
-	 * @return True if UI was successfully set, otherwise false.
+	 *
+	 * @param NewInventoryWidget Inventory widget to assign; nullptr clears the reference.
+	 * @return True if the assigned widget changed; otherwise false.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory",
+		DisplayName="Set Inventory Widget")
 	bool SetInventoryWidget(UUserWidget* NewInventoryWidget);
 	virtual bool SetInventoryWidget_Implementation(UUserWidget* NewInventoryWidget) = 0;
 
 	/**
 	 * Removes and cleans up the inventory widget.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Inventory",
+		DisplayName="Remove Inventory Widget")
 	void RemoveInventoryWidget();
 	virtual void RemoveInventoryWidget_Implementation() = 0;
 	
@@ -110,7 +119,8 @@ public:
 	 * Handles the selection of a category in the inventory UI.
 	 * @param SelectedCategoryId The ID of the selected category.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Category")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Category",
+		DisplayName="Category Selected")
 	void CategorySelected(const FString& SelectedCategoryId);
 	virtual void CategorySelected_Implementation(const FString& SelectedCategoryId) = 0;
 
@@ -118,7 +128,8 @@ public:
 	 * Retrieves the currently selected category ID.
 	 * @return The ID of the currently selected category.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Category")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Category",
+		DisplayName="Get Selected Category ID")
 	FString GetSelectedCategoryId() const;
 	virtual FString GetSelectedCategoryId_Implementation() const = 0;
 	
@@ -131,7 +142,8 @@ public:
 	 *
 	 * @return A pointer to the UWidget representing the active item widget, or nullptr if no widget is active.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item",
+		DisplayName="Get Active Item Widget")
 	UWidget* GetActiveItemWidget() const;
 	virtual UWidget* GetActiveItemWidget_Implementation() const = 0;
 
@@ -140,7 +152,8 @@ public:
 	 *
 	 * @param NewActiveItemWidget The new widget to be set as the active item widget.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item",
+		DisplayName="Set Active Item Widget")
 	void SetActiveItemWidget(UWidget* NewActiveItemWidget);
 	virtual void SetActiveItemWidget_Implementation(UWidget* NewActiveItemWidget) = 0;
 
@@ -148,7 +161,8 @@ public:
 	 * Processes an item that has been added to the inventory.
 	 * @param AddedItem The item that has been added to the inventory.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item",
+		DisplayName="Process Item Added")
 	void ProcessItemAdded(const FMounteaInventoryItem& AddedItem);
 	virtual void ProcessItemAdded_Implementation(const FMounteaInventoryItem& AddedItem) = 0;
 
@@ -156,7 +170,8 @@ public:
 	 * Processes an item that has been removed from the inventory.
 	 * @param RemovedItem The item that has been removed from the inventory.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item",
+		DisplayName="Process Item Removed")
 	void ProcessItemRemoved(const FMounteaInventoryItem& RemovedItem);
 	virtual void ProcessItemRemoved_Implementation(const FMounteaInventoryItem& RemovedItem) = 0;
 
@@ -164,7 +179,8 @@ public:
 	 * Processes an item that has been modified in the inventory.
 	 * @param ModifiedItem The item that has been modified in the inventory.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item",
+		DisplayName="Process Item Modified")
 	void ProcessItemModified(const FMounteaInventoryItem& ModifiedItem);
 	virtual void ProcessItemModified_Implementation(const FMounteaInventoryItem& ModifiedItem) = 0;
 	
@@ -172,7 +188,8 @@ public:
 	 * Handles the selection of an item in the inventory UI.
 	 * @param SelectedItem The GUID of the selected item.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item",
+		DisplayName="Item Selected")
 	void ItemSelected(const FGuid& SelectedItem);
 	virtual void ItemSelected_Implementation(const FGuid& SelectedItem) = 0;
 
@@ -180,72 +197,10 @@ public:
 	 * Retrieves the currently active item GUID.
 	 * @return The GUID of the currently active item.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Item",
+		DisplayName="Get Active Item GUID")
 	FGuid GetActiveItemGuid() const;
 	virtual FGuid GetActiveItemGuid_Implementation() const = 0;
-	
-	// --- Items
-
-	/**
-	 * Retrieves local custom items map.
-	 * 
-	 * @return Custom items map if any entries are present.
-	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Items")
-	TMap<FGameplayTag,FInventoryUICustomData> GetCustomItemsMap() const;
-	virtual TMap<FGameplayTag,FInventoryUICustomData> GetCustomItemsMap_Implementation() const = 0;
-	
-	/**
-	 * Adds (or replaces) a single entry in the custom items map.
-	 *
-	 * @param ItemTag   Gameplay tag representing the custom item key.
-	 * @param ItemId    Guid value associated with the item.
-	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Items")
-	void AddCustomItemToMap(const FGameplayTag& ItemTag, const FGuid& ItemId);
-	virtual void AddCustomItemToMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) = 0;
-
-	/**
-	 * Appends entries from another map into the custom items map.
-	 * Existing keys will be overwritten with new values.
-	 *
-	 * @param OtherItems   Map of custom items to merge in.
-	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Items")
-	void AppendCustomItemsMap(const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems);
-	virtual void AppendCustomItemsMap_Implementation(const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems) = 0;
-
-	/**
-	 * Clears all entries from the custom items map.
-	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Items")
-	void ClearCustomItemsMap();
-	virtual void ClearCustomItemsMap_Implementation() = 0;
-
-	/**
-	 * Removes a single entry from the custom items map.
-	 *
-	 * @param ItemTag Key to remove the item from.
-	 * @param ItemId Guid representing the custom item key to remove.
-	 *
-	 * @return True if an entry was removed, false otherwise.
-	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Items")
-	bool RemoveCustomItemFromMap(const FGameplayTag& ItemTag, const FGuid& ItemId);
-	virtual bool RemoveCustomItemFromMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) = 0;
-
-	/**
-	 * Validates whether the provided Item guid is stored in a map for specified tag.
-	 * Example:
-	 * - Is Item in Favorites
-	 * 
-	 * @param ItemTag Tag which defines the key, like "Favorite"
-	 * @param ItemId Item guid to search for
-	 * @return True if item is stored in such container, false otherwise
-	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|Items")
-	bool IsItemStoredInCustomMap(const FGameplayTag& ItemTag, const FGuid& ItemId);
-	virtual bool IsItemStoredInCustomMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId) = 0;
 	
 	// --- Item Actions
 
@@ -258,7 +213,8 @@ public:
 	 *
 	 * @return Array of queued Selectable Item Actions.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions",
+		DisplayName="Get Item Actions Queue")
 	TArray<UMounteaSelectableInventoryItemAction*> GetItemActionsQueue() const;
 	virtual TArray<UMounteaSelectableInventoryItemAction*> GetItemActionsQueue_Implementation() const = 0;
 
@@ -274,7 +230,8 @@ public:
 	 *
 	 * @return True if the action was successfully enqueued, false otherwise (invalid action).
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions",
+		DisplayName="Enqueue Item Action")
 	bool EnqueueItemAction(UMounteaSelectableInventoryItemAction* ItemAction, UObject* Payload);
 	virtual bool EnqueueItemAction_Implementation(UMounteaSelectableInventoryItemAction* ItemAction, UObject* Payload) = 0;
 
@@ -284,7 +241,8 @@ public:
 	 * This function clears the queue registry only. It does not attempt to complete or cancel individual actions,
 	 * nor does it notify them. Any UI or async work owned by the actions remains their responsibility.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions",
+		DisplayName="Empty Item Actions Queue")
 	void EmptyItemActionsQueue();
 	virtual void EmptyItemActionsQueue_Implementation() = 0;
 
@@ -298,7 +256,8 @@ public:
 	 * @param ItemAction Selectable Item Action to remove from the queue.
 	 * @param Payload Optional payload received for completion of the Action. Usually contains "returned" values (eg. how much quantity was requested to consume).
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions",
+		DisplayName="Complete Queued Action")
 	void CompleteQueuedAction(UMounteaSelectableInventoryItemAction* ItemAction, UObject* Payload);
 	virtual void CompleteQueuedAction_Implementation(UMounteaSelectableInventoryItemAction* ItemAction, UObject* Payload) = 0;
 
@@ -311,7 +270,8 @@ public:
 	 *
 	 * @param ItemAction Selectable Item Action to remove from the queue.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Manager|ItemActions",
+		DisplayName="Cancel Queued Action")
 	void CancelQueuedAction(UMounteaSelectableInventoryItemAction* ItemAction);
 	virtual void CancelQueuedAction_Implementation(UMounteaSelectableInventoryItemAction* ItemAction) = 0;	
 	
@@ -319,4 +279,6 @@ public:
 	
 	virtual FInventoryCategorySelected& GetOnCategorySelectedHandle() = 0;
 	virtual FInventoryItemSelected& GetOnItemSelectedHandle() = 0;
+	virtual FInventoryUIScreenOpened& GetOnUIScreenOpenedHandle() = 0;
+	virtual FInventoryUIScreenClosed& GetOnUIScreenClosedHandle() = 0;
 };

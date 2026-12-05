@@ -38,7 +38,8 @@ public:
 	 *
 	 * @return True if processing was started/completed, otherwise false.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts",
+		DisplayName="Load Loadout")
 	bool LoadLoadout();
 	virtual bool LoadLoadout_Implementation() = 0;
 	
@@ -47,7 +48,8 @@ public:
 	 *
 	 * @return Resolved loadout configuration, or nullptr if not set.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts",
+		DisplayName="Get Loadout")
 	UMounteaAdvancedInventoryLoadoutConfig* GetLoadout() const;
 	virtual UMounteaAdvancedInventoryLoadoutConfig* GetLoadout_Implementation() const = 0;
 	
@@ -56,7 +58,8 @@ public:
 	 *
 	 * @return Array of loadout items, or empty array when configuration is invalid.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts",
+		DisplayName="Get Loadout Items")
 	TArray<UMounteaAdvancedInventoryLoadoutItem*> GetLoadoutItems() const;
 	virtual TArray<UMounteaAdvancedInventoryLoadoutItem*> GetLoadoutItems_Implementation() const = 0;
 	
@@ -65,7 +68,8 @@ public:
 	 *
 	 * @return True if automatic loading is enabled.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts",
+		DisplayName="Should Load Automatically")
 	bool ShouldLoadAutomatically() const;
 	virtual bool ShouldLoadAutomatically_Implementation() const = 0;
 	
@@ -74,7 +78,8 @@ public:
 	 *
 	 * @param bNewValue New automatic load flag value.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Loadouts",
+		DisplayName="Set Automatic Load")
 	void SetAutomaticLoad(const bool bNewValue);
 	virtual void SetAutomaticLoad_Implementation(const bool bNewValue) = 0;
 };

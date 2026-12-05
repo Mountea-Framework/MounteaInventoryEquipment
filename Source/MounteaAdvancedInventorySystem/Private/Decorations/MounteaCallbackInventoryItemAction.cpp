@@ -11,3 +11,8 @@
 
 
 #include "Decorations/MounteaCallbackInventoryItemAction.h"
+
+bool UMounteaCallbackInventoryItemAction::ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload)
+{
+	return this->IsAllowed(Payload);
+}

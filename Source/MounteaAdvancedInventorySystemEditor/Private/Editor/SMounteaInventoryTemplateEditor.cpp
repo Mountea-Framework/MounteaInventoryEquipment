@@ -3,7 +3,7 @@
 // Developed for the Mountea Framework as a free tool. This solution is provided
 // for use and sharing without charge. Redistribution is allowed under the following conditions:
 //
-// - You may use this solution in commercial products, provided the product is not 
+// - You may use this solution in commercial products, provided the product is not
 //   this solution itself (or unless significant modifications have been made to the solution).
 // - You may not resell or redistribute the original, unmodified solution.
 //
@@ -12,6 +12,8 @@
 // SMounteaInventoryTemplateEditor.cpp
 
 #include "Editor/SMounteaInventoryTemplateEditor.h"
+#include "Helpers/MounteaInventoryReimportHelpers.h"
+#include "Editor/MounteaInventoryEditorLayout.h"
 
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -50,6 +52,7 @@
 #include "ObjectTools.h"
 #include "Algo/ForEach.h"
 #include "Editor/STemplateTreeItemRow.h"
+#include "Helpers/MounteaEditorNotificationHelpers.h"
 #include "Search/MounteaInventoryTemplateSearchFilter.h"
 #include "Settings/EditorStyleSettings.h"
 #include "Settings/MounteaAdvancedInventorySettingsEditor.h"
@@ -62,9 +65,12 @@
 
 SMounteaInventoryTemplateEditor::~SMounteaInventoryTemplateEditor()
 {
+	if (GEditor)
+		GEditor->GetTimerManager()->ClearTimer(ProcessChangesTimer);
+
 	UnbindAssetRegistry();
 	CleanupTransientTemplate();
-	
+
 	if (UMounteaInventoryTemplateEditorSubsystem* editorTemplateSubsystem = GEditor->GetEditorSubsystem<UMounteaInventoryTemplateEditorSubsystem>())
 		editorTemplateSubsystem->OnTemplatesChanged().RemoveAll(this);
 }
@@ -72,35 +78,22 @@ SMounteaInventoryTemplateEditor::~SMounteaInventoryTemplateEditor()
 void SMounteaInventoryTemplateEditor::Construct(const FArguments& InArgs)
 {
 	OnTemplateChanged = InArgs._OnTemplateChanged;
-	
+
 	ChildSlot
 	[
 		SAssignNew(RootOverlay, SOverlay)
-		
+
 		+ SOverlay::Slot()
 		[
-			SNew(SVerticalBox)
-			
-			+ SVerticalBox::Slot()
-			.AutoHeight()
-			.MinHeight(36.f)
-			[
-				CreateToolbar()
-			]
-			
-			+ SVerticalBox::Slot()
-			.FillHeight(1.0f)
-			[
-				CreatePropertyMatrix()
-			]
-		]		
+			MounteaInventoryEditorLayout::MakeLayout(CreateToolbar(), CreatePropertyMatrix())
+		]
 	];
-	
+
 	CreateTransientTemplate();
 	RefreshTemplateList();
 	OnTreeSelectionChanged(nullptr, ESelectInfo::Direct);
 	BindAssetRegistry();
-	
+
 	if (UMounteaInventoryTemplateEditorSubsystem* editorTemplateSubsystem = GEditor->GetEditorSubsystem<UMounteaInventoryTemplateEditorSubsystem>())
 		editorTemplateSubsystem->OnTemplatesChanged().AddRaw(this, &SMounteaInventoryTemplateEditor::RefreshTemplateList);
 }
@@ -116,10 +109,12 @@ void SMounteaInventoryTemplateEditor::NotifyPostChange(const FPropertyChangedEve
 	for (int32 i = 0; i < editedObjectsNumber; ++i)
 	{
 		const UObject* editedObjConst = PropertyChangedEvent.GetObjectBeingEdited(i);
+
 		if (!editedObjConst)
 			continue;
 
 		UMounteaInventoryItemTemplate* itemTemplate = const_cast<UMounteaInventoryItemTemplate*>(Cast<UMounteaInventoryItemTemplate>(editedObjConst));
+
 		if (!itemTemplate)
 			continue;
 
@@ -140,13 +135,14 @@ TArray<UObject*> SMounteaInventoryTemplateEditor::LoadAllTemplatesForMatrix()
 	TArray<UObject*> allTemplates;
 
 	UMounteaInventoryTemplateEditorSubsystem* subsystem = GEditor->GetEditorSubsystem<UMounteaInventoryTemplateEditorSubsystem>();
+
 	if (subsystem && subsystem->HasTempTemplate())
 		allTemplates.Add(subsystem->GetOrCreateTempTemplate());
-	
+
 	FAssetRegistryModule& assetRegistryModule = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry");
 	TArray<FAssetData> assetDataList;
 	assetRegistryModule.Get().GetAssetsByClass(UMounteaInventoryItemTemplate::StaticClass()->GetClassPathName(), assetDataList, true);
-	
+
 	TArray<UMounteaInventoryItemTemplate*> filteredTemplates;
 	Algo::TransformIf(
 		assetDataList,
@@ -163,38 +159,39 @@ TArray<UObject*> SMounteaInventoryTemplateEditor::LoadAllTemplatesForMatrix()
 	);
 
 	allTemplates.Append(filteredTemplates);
-	
+
 	allTemplates.Sort([](const UObject& A, const UObject& B)
 	{
 		const UMounteaInventoryItemTemplate* templateA = Cast<UMounteaInventoryItemTemplate>(&A);
 		const UMounteaInventoryItemTemplate* templateB = Cast<UMounteaInventoryItemTemplate>(&B);
-		
+
 		if (!templateA || !templateB)
 			return templateA != nullptr;
-		
+
 		if (templateA->HasAnyFlags(RF_Transient))
 			return true;
+
 		if (templateB->HasAnyFlags(RF_Transient))
 			return false;
-		
+
 		FString nameA = templateA->DisplayName.IsEmpty() ? templateA->GetName() : templateA->DisplayName.ToString();
 		FString nameB = templateB->DisplayName.IsEmpty() ? templateB->GetName() : templateB->DisplayName.ToString();
-		
+
 		return nameA < nameB;
 	});
-	
+
 	return allTemplates;
 }
 
 void SMounteaInventoryTemplateEditor::RefreshTemplateList()
 {
 	SaveExpansionState();
-	
+
 	TArray<UObject*> allTemplates = LoadAllTemplatesForMatrix();
-	
+
 	AvailableTemplates.Empty();
 	UnbindItemChanged();
-	
+
 	Algo::TransformIf(
 		allTemplates,
 		AvailableTemplates,
@@ -209,10 +206,10 @@ void SMounteaInventoryTemplateEditor::RefreshTemplateList()
 		}
 	);
 	BindItemChanged();
-	
+
 	RebuildTreeStructure();
 	ApplySearchFilter();
-	
+
 	if (TemplateTreeView.IsValid())
 	{
 		TemplateTreeView->RequestTreeRefresh();
@@ -223,34 +220,34 @@ void SMounteaInventoryTemplateEditor::RefreshTemplateList()
 void SMounteaInventoryTemplateEditor::RebuildTreeStructure()
 {
 	SaveExpansionState();
-	
+
 	const bool bFirstLoad = ExpandedCategories.IsEmpty();
-	
+
 	TreeRootItems.Empty();
-	
+
 	TMap<FString, TSharedPtr<FTemplateTreeItem>> categoryMap;
-	
+
 	for (const TWeakObjectPtr<UMounteaInventoryItemTemplate>& templatePtr : AvailableTemplates)
 	{
 		if (!templatePtr.IsValid())
 			continue;
-		
+
 		const FString category = templatePtr->ItemCategory;
-		
+
 		if (!categoryMap.Contains(category))
 		{
 			TSharedPtr<FTemplateTreeItem> categoryItem = FTemplateTreeItem::MakeCategory(category);
 			categoryMap.Add(category, categoryItem);
 			TreeRootItems.Add(categoryItem);
-			
+
 			if (bFirstLoad)
 				ExpandedCategories.Add(category);
 		}
-		
+
 		TSharedPtr<FTemplateTreeItem> templateItem = FTemplateTreeItem::MakeTemplate(templatePtr);
 		categoryMap[category]->Children.Add(templateItem);
 	}
-	
+
 	TreeRootItems.Sort([](const TSharedPtr<FTemplateTreeItem>& A, const TSharedPtr<FTemplateTreeItem>& B)
 	{
 		return A->CategoryName < B->CategoryName;
@@ -269,26 +266,26 @@ TSharedPtr<FTemplateTreeItem> SMounteaInventoryTemplateEditor::FindTreeItemForTe
 {
 	if (!Template.IsValid())
 		return nullptr;
-	
+
 	for (const TSharedPtr<FTemplateTreeItem>& rootItem : FilteredTreeRootItems)
 	{
 		if (!rootItem.IsValid() || rootItem->Type != ETemplateTreeItemType::Category)
 			continue;
-		
+
 		for (const TSharedPtr<FTemplateTreeItem>& childItem : rootItem->Children)
 		{
 			if (childItem.IsValid() && childItem->Template == Template)
 				return childItem;
 		}
 	}
-	
+
 	return nullptr;
 }
 
 TSharedRef<SWidget> SMounteaInventoryTemplateEditor::CreatePropertyMatrix()
 {
 	TArray<UObject*> allTemplates = LoadAllTemplatesForMatrix();
-	
+
 	AvailableTemplates.Empty();
 	Algo::TransformIf(
 		allTemplates,
@@ -302,11 +299,11 @@ TSharedRef<SWidget> SMounteaInventoryTemplateEditor::CreatePropertyMatrix()
 			return TWeakObjectPtr<UMounteaInventoryItemTemplate>(Cast<UMounteaInventoryItemTemplate>(obj));
 		}
 	);
-	
+
 	RebuildTreeStructure();
-	
+
 	FPropertyEditorModule& propertyEditorModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>("PropertyEditor");
-	
+
 	FDetailsViewArgs detailsViewArgs;
 	detailsViewArgs.bUpdatesFromSelection = false;
 	detailsViewArgs.bLockable = false;
@@ -315,61 +312,40 @@ TSharedRef<SWidget> SMounteaInventoryTemplateEditor::CreatePropertyMatrix()
 	detailsViewArgs.NotifyHook = this;
 	detailsViewArgs.bShowPropertyMatrixButton = false;
 	detailsViewArgs.bHideSelectionTip = true;
-	
+
 	PropertyDetailsView = propertyEditorModule.CreateDetailView(detailsViewArgs);
-	
-	auto propertyMatrix = SNew(SSplitter)
-		.Orientation(Orient_Horizontal)
-		.PhysicalSplitterHandleSize(1.f)
-		
-		+ SSplitter::Slot()
-		.Value(0.3f)
-		.MinSize_Lambda([this]()
-		{
-			const float ParentWidth = this->GetCachedGeometry().GetLocalSize().X;
-			return ParentWidth * 0.20f;
-		})
-		[
-			SNew(SBorder)
-			.Padding(4.0f)
-			.BorderImage(FAppStyle::GetBrush("Brushes.Background"))
-			[
-				SAssignNew(TemplateTreeView, STreeView<TSharedPtr<FTemplateTreeItem>>)
-				.TreeItemsSource(&FilteredTreeRootItems)
-				.OnGenerateRow(this, &SMounteaInventoryTemplateEditor::GenerateTemplateTreeRow)
-				.OnGetChildren(this, &SMounteaInventoryTemplateEditor::GetChildrenForTree)
-				.OnSelectionChanged(this, &SMounteaInventoryTemplateEditor::OnTreeSelectionChanged)
-				.SelectionMode(ESelectionMode::Multi)
-				.OnExpansionChanged_Lambda([this](TSharedPtr<FTemplateTreeItem> item, bool bExpanded)
-				{
-					if (item.IsValid() && item->Type == ETemplateTreeItemType::Category)
-					{
-						if (bExpanded)
-							ExpandedCategories.Add(item->CategoryName);
-						else
-							ExpandedCategories.Remove(item->CategoryName);
-					}
-				})
-			]
-		]
-		
-		+ SSplitter::Slot()
-		.Value(0.7f)
-		.MinSize_Lambda([this]()
-		{
-			const float ParentWidth = this->GetCachedGeometry().GetLocalSize().X;
-			return ParentWidth * 0.50f;
-		})
-		[
-			PropertyDetailsView.ToSharedRef()
-		];
-	
-	return propertyMatrix;
+
+	return MounteaInventoryEditorLayout::MakeBrowserDetails(
+	    SAssignNew(TemplateTreeView, STreeView<TSharedPtr<FTemplateTreeItem>>)
+	        .TreeItemsSource(&FilteredTreeRootItems)
+	        .OnGenerateRow(this, &SMounteaInventoryTemplateEditor::GenerateTemplateTreeRow)
+	        .OnGetChildren(this, &SMounteaInventoryTemplateEditor::GetChildrenForTree)
+	        .OnSelectionChanged(this, &SMounteaInventoryTemplateEditor::OnTreeSelectionChanged)
+	        .SelectionMode(ESelectionMode::Multi)
+	        .OnExpansionChanged_Lambda([this](TSharedPtr<FTemplateTreeItem> item, bool bExpanded)
+	        {
+	            if (item.IsValid() && item->Type == ETemplateTreeItemType::Category)
+	            {
+	                if (bExpanded)
+	                	ExpandedCategories.Add(item->CategoryName);
+	                else
+	                	ExpandedCategories.Remove(item->CategoryName);
+	            }
+	        }),
+	    PropertyDetailsView.ToSharedRef(),
+	    TAttribute<float>::CreateLambda([this]()
+	    {
+	    	return GetCachedGeometry().GetLocalSize().X * 0.20f;
+	    }),
+	    TAttribute<float>::CreateLambda([this]()
+	    {
+	    	return GetCachedGeometry().GetLocalSize().X * 0.50f;
+	    }));
 }
 
 void SMounteaInventoryTemplateEditor::OnTreeSelectionChanged(TSharedPtr<FTemplateTreeItem> SelectedItem, ESelectInfo::Type SelectInfo)
 {
-	if (!PropertyDetailsView.IsValid())
+	if (this->bReimporting || !PropertyDetailsView.IsValid())
 		return;
 
 	const bool bHasTransient = bIsShowingTransient && CurrentTemplate.IsValid() && CurrentTemplate->HasAnyFlags(RF_Transient);
@@ -379,12 +355,14 @@ void SMounteaInventoryTemplateEditor::OnTreeSelectionChanged(TSharedPtr<FTemplat
 	{
 		if (SelectedItem.IsValid())
 			TemplateTreeView->SetSelection(SelectedItem, ESelectInfo::Direct);
+
 		return;
 	}
 
 	TArray<TSharedPtr<FTemplateTreeItem>> allSelectedItems = TemplateTreeView->GetSelectedItems();
-	
+
 	TArray<TWeakObjectPtr<UMounteaInventoryItemTemplate>> selectedTemplates;
+
 	for (const TSharedPtr<FTemplateTreeItem>& item : allSelectedItems)
 	{
 		if (item.IsValid() && item->Type == ETemplateTreeItemType::Template && item->Template.IsValid())
@@ -393,15 +371,17 @@ void SMounteaInventoryTemplateEditor::OnTreeSelectionChanged(TSharedPtr<FTemplat
 
 	TArray<UObject*> selectedObjects;
 	bIsShowingTransient = false;
-	
+
 	Algo::TransformIf(
 		selectedTemplates,
 		selectedObjects,
 		[this](const TWeakObjectPtr<UMounteaInventoryItemTemplate>& weakTemplate)
 		{
 			auto* templatePtr = weakTemplate.Get();
+
 			if (templatePtr && templatePtr->HasAnyFlags(RF_Transient))
 				bIsShowingTransient = true;
+
 			return templatePtr != nullptr;
 		},
 		[](const TWeakObjectPtr<UMounteaInventoryItemTemplate>& weakTemplate)
@@ -418,6 +398,7 @@ void SMounteaInventoryTemplateEditor::OnTreeSelectionChanged(TSharedPtr<FTemplat
 	if (selectedObjects.IsEmpty())
 	{
 		UMounteaInventoryTemplateEditorSubsystem* subsystem = GEditor->GetEditorSubsystem<UMounteaInventoryTemplateEditorSubsystem>();
+
 		if (subsystem && subsystem->HasTempTemplate())
 		{
 			UObject* tempObject = subsystem->GetOrCreateTempTemplate();
@@ -426,7 +407,7 @@ void SMounteaInventoryTemplateEditor::OnTreeSelectionChanged(TSharedPtr<FTemplat
 			bIsShowingTransient = true;
 		}
 	}
-	
+
 	PropertyDetailsView->SetObjects(selectedObjects);
 }
 
@@ -434,8 +415,9 @@ void SMounteaInventoryTemplateEditor::SaveExpansionState()
 {
 	if (!TemplateTreeView.IsValid())
 		return;
-	
+
 	ExpandedCategories.Empty();
+
 	for (const TSharedPtr<FTemplateTreeItem>& rootItem : FilteredTreeRootItems)
 	{
 		if (rootItem.IsValid() && TemplateTreeView->IsItemExpanded(rootItem))
@@ -447,7 +429,7 @@ void SMounteaInventoryTemplateEditor::RestoreExpansionState()
 {
 	if (!TemplateTreeView.IsValid())
 		return;
-	
+
 	for (const TSharedPtr<FTemplateTreeItem>& rootItem : FilteredTreeRootItems)
 	{
 		if (rootItem.IsValid() && ExpandedCategories.Contains(rootItem->CategoryName))
@@ -462,7 +444,7 @@ FReply SMounteaInventoryTemplateEditor::OnCreateNewTemplate()
 		if (!CheckForUnsavedChanges())
 			return FReply::Handled();
 	}
-	
+
 	CreateTransientTemplate();
 	RefreshTemplateList();
 
@@ -474,14 +456,15 @@ FReply SMounteaInventoryTemplateEditor::SaveTemplate()
 {
 	if (!CurrentTemplate.IsValid())
 	{
-		ShowTemplateEditorNotification(TEXT("Cannot save: No template is being edited."), false);
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Cannot save: No template is being edited."), EMounteaEditorNotificationType::Error);
 		return FReply::Unhandled();
 	}
 
 	FString validationError;
+
 	if (!ValidateTemplateData(validationError))
 	{
-		ShowTemplateEditorNotification(FString::Printf(TEXT("Cannot save: %s."), *validationError), false);
+		FMounteaEditorNotificationHelpers::ShowNotification(FString::Printf(TEXT("Cannot save: %s."), *validationError), EMounteaEditorNotificationType::Error);
 		return FReply::Unhandled();
 	}
 
@@ -503,11 +486,13 @@ FReply SMounteaInventoryTemplateEditor::SaveAllDirtyTemplates()
 	Algo::ForEach(DirtyTemplates, [&](const TWeakObjectPtr<UMounteaInventoryItemTemplate>& weakTemplate)
 	{
 		UMounteaInventoryItemTemplate* itemTemplate = weakTemplate.Get();
+
 		if (!itemTemplate || itemTemplate->HasAnyFlags(RF_Transient))
 			return;
 
 		itemTemplate->CalculateJson();
 		UPackage* package = itemTemplate->GetPackage();
+
 		if (!package)
 			return;
 
@@ -536,12 +521,12 @@ FReply SMounteaInventoryTemplateEditor::SaveAllDirtyTemplates()
 	{
 		const FString errorMsg = FString::Printf(TEXT("Failed to save %d assets: %s"),
 			failedAssets.Num(), *FString::Join(failedAssets, TEXT(", ")));
-		ShowTemplateEditorNotification(errorMsg, false);
+		FMounteaEditorNotificationHelpers::ShowNotification(errorMsg, EMounteaEditorNotificationType::Error);
 	}
 	else if (savedCount > 0)
-		ShowTemplateEditorNotification(FString::Printf(TEXT("Successfully saved %d templates."), savedCount), true);
+		FMounteaEditorNotificationHelpers::ShowNotification(FString::Printf(TEXT("Successfully saved %d templates."), savedCount), EMounteaEditorNotificationType::Success);
 	else
-		ShowTemplateEditorNotification(TEXT("No templates to save."), true);
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("No templates to save."), EMounteaEditorNotificationType::Success);
 
 	return FReply::Handled();
 }
@@ -562,25 +547,27 @@ FReply SMounteaInventoryTemplateEditor::SaveExistingTemplate()
 {
 	if (!CurrentTemplate.IsValid())
 		return FReply::Unhandled();
-	
+
 	UMounteaInventoryItemTemplate* itemTemplate = CurrentTemplate.Get();
+
 	if (UPackage* package = itemTemplate->GetPackage())
 	{
 		FString packageName = package->GetName();
 		FString fileName = FPackageName::LongPackageNameToFilename(packageName, FPackageName::GetAssetPackageExtension());
-		
+
 		FSavePackageArgs saveArgs;
 		saveArgs.TopLevelFlags = RF_Public | RF_Standalone;
 		saveArgs.SaveFlags = SAVE_None;
+
 		if (UPackage::SavePackage(package, itemTemplate, *fileName, saveArgs))
 		{
 			UntrackDirtyAsset(itemTemplate);
-			ShowTemplateEditorNotification(TEXT("Template saved successfully!"), true);
+			FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Template saved successfully!"), EMounteaEditorNotificationType::Success);
 			return FReply::Handled();
 		}
 	}
-	
-	ShowTemplateEditorNotification(TEXT("Failed to save template."), false);
+
+	FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Failed to save template."), EMounteaEditorNotificationType::Error);
 	return FReply::Unhandled();
 }
 
@@ -588,7 +575,7 @@ FReply SMounteaInventoryTemplateEditor::ShowHelpModal()
 {
 	if (HelpWidget.IsValid())
 		return FReply::Handled();
-	
+
 	RootOverlay->AddSlot()
 	.HAlign(HAlign_Fill)
 	.VAlign(VAlign_Fill)
@@ -596,7 +583,6 @@ FReply SMounteaInventoryTemplateEditor::ShowHelpModal()
 		SAssignNew(HelpModalContent, SBox)
 		[
 			SNew(SOverlay)
-			
 			+ SOverlay::Slot()
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Fill)
@@ -605,7 +591,6 @@ FReply SMounteaInventoryTemplateEditor::ShowHelpModal()
 				.BorderImage(FAppStyle::GetBrush("WhiteBrush"))
 				.BorderBackgroundColor(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f))
 			]
-			
 			+ SOverlay::Slot()
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
@@ -628,12 +613,10 @@ FReply SMounteaInventoryTemplateEditor::ShowHelpModal()
 					.Padding(0)
 					[
 						SNew(SOverlay)
-						
 						+ SOverlay::Slot()
 						[
 							SAssignNew(HelpWidget, SMounteaItemTemplatesEditorHelp)
 						]
-						
 						+ SOverlay::Slot()
 						.HAlign(HAlign_Right)
 						.VAlign(VAlign_Top)
@@ -647,7 +630,7 @@ FReply SMounteaInventoryTemplateEditor::ShowHelpModal()
 							.OnClicked(this, &SMounteaInventoryTemplateEditor::OnCloseHelp)
 							[
 								SNew(SImage)
-								.Image(FAppStyle::GetBrush("MAISStyleSet.Close"))
+								.Image(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Close"))
 								.ColorAndOpacity(FSlateColor::UseForeground())
 								.DesiredSizeOverride(FVector2D(16, 16))
 							]
@@ -657,7 +640,7 @@ FReply SMounteaInventoryTemplateEditor::ShowHelpModal()
 			]
 		]
 	];
-	
+
 	HelpWidget->Start();
 	return FReply::Handled();
 }
@@ -669,13 +652,15 @@ FReply SMounteaInventoryTemplateEditor::OnCloseHelp()
 		HelpWidget->Reset();
 		HelpWidget.Reset();
 		RootOverlay->RemoveSlot(HelpModalContent.ToSharedRef());
-	}	
+	}
+
 	return FReply::Handled();
 }
 
 FReply SMounteaInventoryTemplateEditor::SaveNewTemplate()
 {
 	FString selectedPath = ShowSaveAssetDialog();
+
 	if (selectedPath.IsEmpty())
 		return FReply::Unhandled();
 
@@ -700,7 +685,7 @@ FReply SMounteaInventoryTemplateEditor::SaveNewTemplate()
 		UMounteaInventoryItemTemplate::StaticClass(),
 		nullptr
 	);
-	
+
 	if (UMounteaInventoryItemTemplate* newTemplate = Cast<UMounteaInventoryItemTemplate>(newAsset))
 	{
 		newTemplate->Guid = transientTemplate->Guid;
@@ -723,24 +708,27 @@ FReply SMounteaInventoryTemplateEditor::SaveNewTemplate()
 		newTemplate->SellPriceCoefficient = transientTemplate->SellPriceCoefficient;
 		newTemplate->bHasWeight = transientTemplate->bHasWeight;
 		newTemplate->Weight = transientTemplate->Weight;
-		
+
 		if (UPackage* package = newTemplate->GetPackage())
 		{
 			FString fileName = FPackageName::LongPackageNameToFilename(package->GetName(), FPackageName::GetAssetPackageExtension());
 			FSavePackageArgs saveArgs;
 			saveArgs.TopLevelFlags = RF_Public | RF_Standalone;
 			saveArgs.SaveFlags = SAVE_None;
+
 			if (UPackage::SavePackage(package, newTemplate, *fileName, saveArgs))
 			{
 				UntrackDirtyAsset(transientTemplate);
 				CleanupTransientTemplate();
-				
+
 				RefreshTemplateList();
-				
+
 				TSharedPtr<FTemplateTreeItem> foundItem = FindTreeItemForTemplate(newTemplate);
+
 				if (foundItem.IsValid())
 				{
 					TSharedPtr<FTemplateTreeItem> parentCategory;
+
 					for (const TSharedPtr<FTemplateTreeItem>& rootItem : FilteredTreeRootItems)
 					{
 						if (rootItem.IsValid() && rootItem->Children.Contains(foundItem))
@@ -749,27 +737,27 @@ FReply SMounteaInventoryTemplateEditor::SaveNewTemplate()
 							break;
 						}
 					}
-					
+
 					if (parentCategory.IsValid())
 						TemplateTreeView->SetItemExpansion(parentCategory, true);
-					
+
 					TemplateTreeView->SetSelection(foundItem, ESelectInfo::Direct);
 				}
-				
-				ShowTemplateEditorNotification(TEXT("New template created successfully!"), true);
+
+				FMounteaEditorNotificationHelpers::ShowNotification(TEXT("New template created successfully!"), EMounteaEditorNotificationType::Success);
 				return FReply::Handled();
 			}
 		}
 	}
-	
-	ShowTemplateEditorNotification(TEXT("Failed to create new template."), false);
+
+	FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Failed to create new template."), EMounteaEditorNotificationType::Error);
 	return FReply::Unhandled();
 }
 
 FString SMounteaInventoryTemplateEditor::ShowSaveAssetDialog()
 {
 	FContentBrowserModule& contentBrowserModule = FModuleManager::LoadModuleChecked<FContentBrowserModule>("ContentBrowser");
-    
+
 	FSaveAssetDialogConfig config;
 	{
 		config.DialogTitleOverride = LOCTEXT("SaveInventoryTemplateDialogTitle", "Save Inventory Template");
@@ -778,7 +766,7 @@ FString SMounteaInventoryTemplateEditor::ShowSaveAssetDialog()
 		config.AssetClassNames.Add(UMounteaInventoryItemTemplate::StaticClass()->GetClassPathName());
 		config.ExistingAssetPolicy = ESaveAssetDialogExistingAssetPolicy::AllowButWarn;
 	}
-    
+
 	return contentBrowserModule.Get().CreateModalSaveAssetDialog(config);
 }
 
@@ -802,19 +790,9 @@ FTemplateDisplayInfo SMounteaInventoryTemplateEditor::GenerateTemplateDisplayInf
 
 		returnInfo.FullText = baseName;
 
-		FText displayName = baseName;
-		if (returnInfo.bIsTransient)
-			displayName = FText::Format(LOCTEXT("TransientTemplate", "{0} *"), baseName);
-		else if (returnInfo.bIsDirty)
-			displayName = FText::Format(LOCTEXT("DirtyTemplate", "{0} *"), baseName);
+		returnInfo.DisplayText = MounteaInventoryTreeRows::DisplayName(baseName, returnInfo.bIsTransient || returnInfo.bIsDirty);
 
-		const FString truncatedName = displayName.ToString();
-		returnInfo.DisplayText = FText::FromString(
-			truncatedName.Len() > 32 ? truncatedName.Left(32) + TEXT("...") : truncatedName
-		);
-
-		if (UPackage* assetPackage = templatePtr->GetPackage())
-			returnInfo.AssetPath = returnInfo.bIsTransient ? TEXT("Unsaved") : assetPackage->GetName();
+		returnInfo.AssetPath = MounteaInventoryTreeRows::AssetPath(templatePtr);
 
 		returnInfo.TooltipText = FText::Format(
 			LOCTEXT("TemplateTooltip", "Name: {0}\nPath: {1}\nCategory: {2}\nRarity: {3}\nStatus: {4}"),
@@ -847,7 +825,7 @@ bool SMounteaInventoryTemplateEditor::PassesFilters(const TWeakObjectPtr<UMounte
 {
 	if (!Template.IsValid() || !SearchFilterWidget.IsValid())
 		return false;
-	
+
 	return SearchFilterWidget->GetActiveFilters().PassesFilter(
 		DirtyTemplates.Contains(Template), Template->ItemCategory, Template->ItemRarity
 	);
@@ -908,14 +886,16 @@ EActiveTimerReturnType SMounteaInventoryTemplateEditor::HandleDeferredRefresh(do
 
 	if (!GEditor)
 		return EActiveTimerReturnType::Stop;
-	
+
 	UEditorAssetSubsystem* editorAssetSubsystem = GEditor->GetEditorSubsystem<UEditorAssetSubsystem>();
+
 	if (!editorAssetSubsystem)
 		return EActiveTimerReturnType::Stop;
-	
+
 	for (const FName& objPathName : PendingRemovedObjectPaths)
 	{
 		const FString objPath = objPathName.ToString();
+
 		if (editorAssetSubsystem->DoesAssetExist(objPath))
 		{
 			bAnyStillExists = true;
@@ -954,13 +934,16 @@ void SMounteaInventoryTemplateEditor::UnbindAssetRegistry()
 	FAssetRegistryModule& assetRegistryModule = FModuleManager::GetModuleChecked<FAssetRegistryModule>("AssetRegistry");
 	IAssetRegistry& assetRegistry = assetRegistryModule.Get();
 
-	if (AssetRemovedHandle.IsValid()) 
+	if (AssetRemovedHandle.IsValid())
 		assetRegistry.OnAssetRemoved().Remove(AssetRemovedHandle);
-	if (AssetRenamedHandle.IsValid()) 
+
+	if (AssetRenamedHandle.IsValid())
 		assetRegistry.OnAssetRenamed().Remove(AssetRenamedHandle);
-	if (AssetAddedHandle.IsValid()) 
+
+	if (AssetAddedHandle.IsValid())
 		assetRegistry.OnAssetAdded().Remove(AssetAddedHandle);
-	if (AssetUpdatedHandle.IsValid()) 
+
+	if (AssetUpdatedHandle.IsValid())
 		assetRegistry.OnAssetUpdated().Remove(AssetUpdatedHandle);
 
 	AssetRemovedHandle.Reset();
@@ -993,13 +976,14 @@ void SMounteaInventoryTemplateEditor::OnItemChanged(UMounteaInventoryItemTemplat
 		return;
 
 	UPackage* itemPackage = Template->GetOutermost();
+
 	if (itemPackage && itemPackage->IsDirty() && !PendingChanges.Contains(Template))
 	{
 		PendingChanges.Add(Template);
-        
+
 		if (ProcessChangesTimer.IsValid())
 			GEditor->GetTimerManager()->ClearTimer(ProcessChangesTimer);
-        
+
 		GEditor->GetTimerManager()->SetTimer(
 			ProcessChangesTimer,
 			FTimerDelegate::CreateSP(this, &SMounteaInventoryTemplateEditor::ProcessPendingChanges),
@@ -1014,12 +998,12 @@ void SMounteaInventoryTemplateEditor::ProcessPendingChanges()
 	if (PendingChanges.Num() == 0)
 		return;
 
-	for (UMounteaInventoryItemTemplate* itemTemplate : PendingChanges)
+	for (const TWeakObjectPtr<UMounteaInventoryItemTemplate>& itemTemplate : PendingChanges)
 	{
-		if (itemTemplate)
-			TrackDirtyAsset(itemTemplate);
+		if (itemTemplate.IsValid())
+			TrackDirtyAsset(itemTemplate.Get());
 	}
-    
+
 	PendingChanges.Empty();
 	RefreshTemplateList();
 }
@@ -1027,43 +1011,45 @@ void SMounteaInventoryTemplateEditor::ProcessPendingChanges()
 void SMounteaInventoryTemplateEditor::ApplySearchFilter()
 {
 	FilteredTreeRootItems.Empty();
-	
+
 	if (!SearchFilterWidget.IsValid())
 	{
 		FilteredTreeRootItems = TreeRootItems;
+
 		if (TemplateTreeView.IsValid())
 		{
 			TemplateTreeView->RequestTreeRefresh();
 			RestoreExpansionState();
 		}
+
 		return;
 	}
-	
+
 	for (const TSharedPtr<FTemplateTreeItem>& categoryItem : TreeRootItems)
 	{
 		if (!categoryItem.IsValid() || categoryItem->Type != ETemplateTreeItemType::Category)
 			continue;
-		
+
 		TSharedPtr<FTemplateTreeItem> filteredCategory = FTemplateTreeItem::MakeCategory(categoryItem->CategoryName);
-		
+
 		for (const TSharedPtr<FTemplateTreeItem>& templateItem : categoryItem->Children)
 		{
 			if (!templateItem.IsValid() || !templateItem->Template.IsValid())
 				continue;
-			
+
 			if (!PassesFilters(templateItem->Template))
 				continue;
-			
+
 			if (!SearchFilterWidget->DoesTemplateMatchSearch(templateItem->Template))
 				continue;
-			
+
 			filteredCategory->Children.Add(templateItem);
 		}
-		
+
 		if (filteredCategory->Children.Num() > 0)
 			FilteredTreeRootItems.Add(filteredCategory);
 	}
-	
+
 	if (TemplateTreeView.IsValid())
 	{
 		TemplateTreeView->RequestTreeRefresh();
@@ -1080,7 +1066,7 @@ FReply SMounteaInventoryTemplateEditor::DeleteTemplate(const TWeakObjectPtr<UMou
 
 	if (itemTemplate->HasAnyFlags(RF_Transient))
 	{
-		ShowTemplateEditorNotification(TEXT("Cannot delete unsaved template."), false);
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Cannot delete unsaved template."), EMounteaEditorNotificationType::Error);
 		return FReply::Handled();
 	}
 
@@ -1105,10 +1091,10 @@ FReply SMounteaInventoryTemplateEditor::DeleteTemplate(const TWeakObjectPtr<UMou
 	if (numDeleted > 0)
 	{
 		RefreshTemplateList();
-		ShowTemplateEditorNotification(TEXT("Template deleted successfully."), true);
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Template deleted successfully."), EMounteaEditorNotificationType::Success);
 	}
 	else
-		ShowTemplateEditorNotification(TEXT("Failed to delete template."), false);
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Failed to delete template."), EMounteaEditorNotificationType::Error);
 
 	return FReply::Handled();
 }
@@ -1117,24 +1103,26 @@ FReply SMounteaInventoryTemplateEditor::DuplicateTemplate(const TWeakObjectPtr<U
 {
 	if (!Template.IsValid())
 		return FReply::Unhandled();
-	
+
 	UMounteaInventoryItemTemplate* sourceTemplate = Template.Get();
-	
+
 	FString packagePath = FPackageName::GetLongPackagePath(sourceTemplate->GetPackage()->GetName());
 	FString assetName = sourceTemplate->GetName() + TEXT("_Copy");
-	
+
 	FAssetToolsModule& assetToolsModule = FModuleManager::GetModuleChecked<FAssetToolsModule>("AssetTools");
 	UObject* duplicatedAsset = assetToolsModule.Get().DuplicateAsset(assetName, packagePath, sourceTemplate);
 	TWeakObjectPtr<UMounteaInventoryItemTemplate> duplicatedTemplate = Cast<UMounteaInventoryItemTemplate>(duplicatedAsset);
-	
+
 	if (duplicatedAsset)
 	{
 		RefreshTemplateList();
-		
+
 		TSharedPtr<FTemplateTreeItem> foundItem = FindTreeItemForTemplate(duplicatedTemplate);
+
 		if (foundItem.IsValid())
 		{
 			TSharedPtr<FTemplateTreeItem> parentCategory;
+
 			for (const TSharedPtr<FTemplateTreeItem>& rootItem : FilteredTreeRootItems)
 			{
 				if (rootItem.IsValid() && rootItem->Children.Contains(foundItem))
@@ -1143,18 +1131,18 @@ FReply SMounteaInventoryTemplateEditor::DuplicateTemplate(const TWeakObjectPtr<U
 					break;
 				}
 			}
-			
+
 			if (parentCategory.IsValid())
 				TemplateTreeView->SetItemExpansion(parentCategory, true);
-			
+
 			TemplateTreeView->SetSelection(foundItem, ESelectInfo::Direct);
 		}
-		
-		ShowTemplateEditorNotification(TEXT("Template duplicated successfully."), true);
+
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Template duplicated successfully."), EMounteaEditorNotificationType::Success);
 	}
 	else
-		ShowTemplateEditorNotification(TEXT("Failed to duplicate template."), false);
-	
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Failed to duplicate template."), EMounteaEditorNotificationType::Error);
+
 	return FReply::Handled();
 }
 
@@ -1162,23 +1150,22 @@ void SMounteaInventoryTemplateEditor::ImportTemplate()
 {
 	TArray<UMounteaInventoryItemTemplate*> importedTemplates;
 	FString errorMessage;
-    
+
 	if (UMounteaAdvancedInventoryItemTemplateEditorStatics::ImportTemplatesFromFile(importedTemplates, errorMessage))
 	{
-		ShowTemplateEditorNotification(errorMessage, true);
+		FMounteaEditorNotificationHelpers::ShowNotification(errorMessage, EMounteaEditorNotificationType::Success);
 		RefreshTemplateList();
 	}
 	else
-	{
-		ShowTemplateEditorNotification(errorMessage, false);
-	}
+		FMounteaEditorNotificationHelpers::ShowNotification(errorMessage, EMounteaEditorNotificationType::Error);
 }
 
 void SMounteaInventoryTemplateEditor::ExportTemplate()
 {
 	TArray<TSharedPtr<FTemplateTreeItem>> selectedItems = TemplateTreeView->GetSelectedItems();
-	
+
 	TArray<UMounteaInventoryItemTemplate*> templatesToExport;
+
 	for (const TSharedPtr<FTemplateTreeItem>& item : selectedItems)
 	{
 		if (item.IsValid() && item->Type == ETemplateTreeItemType::Template && item->Template.IsValid())
@@ -1186,6 +1173,7 @@ void SMounteaInventoryTemplateEditor::ExportTemplate()
 	}
 
 	FString errorMessage;
+
 	if (UMounteaAdvancedInventoryItemTemplateEditorStatics::ExportTemplatesToFile(templatesToExport, errorMessage))
 	{
 		const FString tempMessage = FString::Printf(
@@ -1193,676 +1181,168 @@ void SMounteaInventoryTemplateEditor::ExportTemplate()
 			templatesToExport.Num(),
 			templatesToExport.Num() > 1 ? TEXT("s") : TEXT("")
 		);
-		ShowTemplateEditorNotification(tempMessage, true);
+		FMounteaEditorNotificationHelpers::ShowNotification(tempMessage, EMounteaEditorNotificationType::Success);
 	}
 	else
-		ShowTemplateEditorNotification(errorMessage, false);
+		FMounteaEditorNotificationHelpers::ShowNotification(errorMessage, EMounteaEditorNotificationType::Error);
 }
 
 TSharedRef<SWidget> SMounteaInventoryTemplateEditor::CreateToolbar()
 {
-	return 
-	SNew(SBorder)
-	.VAlign(VAlign_Center)
-	.BorderImage(FAppStyle::Get().GetBrush("AssetEditorToolbar.Background"))
-	.Padding(4.f, 4.f, 0.f, 4.f)
-	[
-		SNew(SHorizontalBox)
-		
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(2.0f)
-		[
-			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-			.ForegroundColor(FSlateColor::UseForeground())
-			.ToolTipText(LOCTEXT("NewTemplateTooltip", "Create new empty template"))
-			.OnClicked(this, &SMounteaInventoryTemplateEditor::OnCreateNewTemplate)
-			.IsEnabled_Lambda([this]() 
-			{ 
-				return true;
-			})
-			[
-				SNew(SHorizontalBox)
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0)
-				[
-					SNew(SImage)
-					.Image(FAppStyle::GetBrush("Icons.Plus"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-				]
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 4, 0)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("NewTemplate", "New Template"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-					.Visibility_Lambda([this]()
-					{
-						const uint8 bMounteaAllowed = GetDefault<UMounteaAdvancedInventorySettingsEditor>()->bDisplayEditorButtonText;
-						if (!bMounteaAllowed)
-							return EVisibility::Collapsed;
-						return GetDefault<UEditorStyleSettings>()->bUseSmallToolBarIcons ? EVisibility::Collapsed : EVisibility::Visible;
-					})
-				]
-			]
-		]
-			
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(2.0f)
-		[
-			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-			.ForegroundColor(FSlateColor::UseForeground())
-			.ToolTipText(LOCTEXT("SaveTemplateTooltip", "Save the current template"))
-			.OnClicked(this, &SMounteaInventoryTemplateEditor::SaveTemplate)
-			.IsEnabled_Lambda([this]() 
-			{ 
-				if (bIsShowingTransient && CurrentTemplate.IsValid() && CurrentTemplate.Get()->HasAnyFlags(RF_Transient))
-					return true;
-				if (CurrentTemplate.IsValid() && DirtyTemplates.Contains(CurrentTemplate))
-					return true;
-				UMounteaInventoryTemplateEditorSubsystem* subsystem = GEditor->GetEditorSubsystem<UMounteaInventoryTemplateEditorSubsystem>();
-				return subsystem && subsystem->HasTempTemplate() && DirtyTemplates.Contains(subsystem->GetOrCreateTempTemplate());
-			})
-			[
-				SNew(SHorizontalBox)
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0)
-				[
-					SNew(SImage)
-					.Image(FAppStyle::GetBrush("MAISStyleSet.Save"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-				]
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 4, 0)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("SaveTemplate", "Save Template"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-					.Visibility_Lambda([this]()
-					{
-						const uint8 bMounteaAllowed = GetDefault<UMounteaAdvancedInventorySettingsEditor>()->bDisplayEditorButtonText;
-						if (!bMounteaAllowed)
-							return EVisibility::Collapsed;
-						return GetDefault<UEditorStyleSettings>()->bUseSmallToolBarIcons ? EVisibility::Collapsed : EVisibility::Visible;
-					})
-				]
-			]
-		]
-		
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(2.0f)
-		[
-			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-			.ForegroundColor(FSlateColor::UseForeground())
-			.ToolTipText(LOCTEXT("SaveTemplateTooltip", "Save all unsaved templates."))
-			.OnClicked(this, &SMounteaInventoryTemplateEditor::SaveAllDirtyTemplates)
-			.IsEnabled_Lambda([this]() { return DirtyTemplates.Num() > 0; })
-			[
-				SNew(SHorizontalBox)
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0)
-				[
-					SNew(SImage)
-					.Image(FAppStyle::GetBrush("MAISStyleSet.SaveMultiple"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-				]
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 4, 0)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("SaveTemplates", "Save All Templates"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-					.Visibility_Lambda([this]()
-					{
-						const uint8 bMounteaAllowed = GetDefault<UMounteaAdvancedInventorySettingsEditor>()->bDisplayEditorButtonText;
-						if (!bMounteaAllowed)
-							return EVisibility::Collapsed;
-						return GetDefault<UEditorStyleSettings>()->bUseSmallToolBarIcons ? EVisibility::Collapsed : EVisibility::Visible;
-					})
-				]
-			]
-		]
+	FMounteaInventoryEditorToolbarActions actions;
+	actions.Create = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::OnCreateNewTemplate);
+	actions.Save = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::SaveTemplate);
+	actions.SaveAll = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::SaveAllDirtyTemplates);
+	actions.Close = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::CloseTemplate);
+	actions.Help = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::ShowHelpModal);
+	actions.Import = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::ImportTemplateAction);
+	actions.ReimportAll = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::ReimportAll);
+	actions.Export = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::ExportTemplateAction);
+	actions.CanSave = TAttribute<bool>::CreateLambda([this]()
+	{
+		if (bIsShowingTransient && CurrentTemplate.IsValid() && CurrentTemplate->HasAnyFlags(RF_Transient))
+			return true;
 
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(8.0f, 4.0f)
-		[
-			SNew(SSeparator)
-			.SeparatorImage(FAppStyle::Get().GetBrush("Separator"))
-			.Thickness(1.0f)
-			.Orientation(Orient_Vertical)
-		]
-		
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(2.0f)
-		[
-			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-			.ForegroundColor(FSlateColor::UseForeground())
-			.ToolTipText(LOCTEXT("ImportTemplateTooltip", "Import single or multiple item templates from source files."))
-			.OnClicked_Lambda([this]() { ImportTemplate(); return FReply::Handled(); })
-			.IsEnabled_Lambda([this]() 
-			{ 
-				return true;
-			})
-			[
-				SNew(SHorizontalBox)
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0)
-				[
-					SNew(SImage)
-					.Image(FAppStyle::GetBrush("MAISStyleSet.Import"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-				]
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 4, 0)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("ImportTemplate", "Import Template"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-					.Visibility_Lambda([this]()
-					{
-						const uint8 bMounteaAllowed = GetDefault<UMounteaAdvancedInventorySettingsEditor>()->bDisplayEditorButtonText;
-						if (!bMounteaAllowed)
-							return EVisibility::Collapsed;
-						return GetDefault<UEditorStyleSettings>()->bUseSmallToolBarIcons ? EVisibility::Collapsed : EVisibility::Visible;
-					})
-				]
-			]
-		]
-		
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(2.0f)
-		[
-			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-			.ForegroundColor(FSlateColor::UseForeground())
-			.ToolTipText(LOCTEXT("ExportTemplateTooltip", "Export all selected item templates to new source files."))
-			.OnClicked_Lambda([this]() { ExportTemplate(); return FReply::Handled(); })
-			.IsEnabled_Lambda([this]() 
-			{ 
-				return true;
-			})
-			[
-				SNew(SHorizontalBox)
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0)
-				[
-					SNew(SImage)
-					.Image(FAppStyle::GetBrush("MAISStyleSet.Export"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-				]
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 4, 0)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("ExportTemplate", "Export Item"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-					.Visibility_Lambda([this]()
-					{
-						const uint8 bMounteaAllowed = GetDefault<UMounteaAdvancedInventorySettingsEditor>()->bDisplayEditorButtonText;
-						if (!bMounteaAllowed)
-							return EVisibility::Collapsed;
-						return GetDefault<UEditorStyleSettings>()->bUseSmallToolBarIcons ? EVisibility::Collapsed : EVisibility::Visible;
-					})
-				]
-			]
-		]
+		if (CurrentTemplate.IsValid() && DirtyTemplates.Contains(CurrentTemplate))
+			return true;
 
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(8.0f, 4.0f)
-		[
-			SNew(SSeparator)
-			.SeparatorImage(FAppStyle::Get().GetBrush("Separator"))
-			.Thickness(1.0f)
-			.Orientation(Orient_Vertical)
-		]
-		
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(2.0f)
-		[
-			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-			.ForegroundColor(FSlateColor::UseForeground())
-			.ToolTipText(LOCTEXT("CloseTemplateTooltip", "Close current template and return to blank canvas."))
-			.OnClicked(this, &SMounteaInventoryTemplateEditor::CloseTemplate)
-			.IsEnabled_Lambda([this]() 
-			{ 
-				return true;
-			})
-			[
-				SNew(SHorizontalBox)
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0)
-				[
-					SNew(SImage)
-					.Image(FAppStyle::GetBrush("MAISStyleSet.Close"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-				]
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 4, 0)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("CloseTemplate", "Close Template"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-					.Visibility_Lambda([this]()
-					{
-						const uint8 bMounteaAllowed = GetDefault<UMounteaAdvancedInventorySettingsEditor>()->bDisplayEditorButtonText;
-						if (!bMounteaAllowed)
-							return EVisibility::Collapsed;
-						return GetDefault<UEditorStyleSettings>()->bUseSmallToolBarIcons ? EVisibility::Collapsed : EVisibility::Visible;
-					})
-				]
-			]
-		]
+		auto* subsystem = GEditor->GetEditorSubsystem<UMounteaInventoryTemplateEditorSubsystem>();
+		return subsystem && subsystem->HasTempTemplate() &&
+		       DirtyTemplates.Contains(subsystem->GetOrCreateTempTemplate());
+	});
+	actions.CanSaveAll = TAttribute<bool>::CreateLambda([this]()
+	{
+		return DirtyTemplates.Num() > 0;
+	});
+	return MounteaInventoryEditorLayout::MakeToolbar(
+	    actions, SAssignNew(SearchFilterWidget, SMounteaInventoryTemplateSearchFilter)
+	        .OnSearchTextChanged(this, &SMounteaInventoryTemplateEditor::OnSearchTextChanged)
+	        .OnFiltersChanged(this, &SMounteaInventoryTemplateEditor::OnFiltersChanged));
+}
 
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(8.0f, 4.0f)
-		[
-			SNew(SSeparator)
-			.SeparatorImage(FAppStyle::Get().GetBrush("Separator"))
-			.Thickness(1.0f)
-			.Orientation(Orient_Vertical)
-		]
+FReply SMounteaInventoryTemplateEditor::ImportTemplateAction()
+{
+	ImportTemplate();
+	return FReply::Handled();
+}
 
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(2.0f)
-		[
-			SNew(SButton)
-			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-			.ForegroundColor(FSlateColor::UseForeground())
-			.ToolTipText(LOCTEXT("HelpTooltip", "Show a quick tutorial window explaining how to work with the Item Template Editor."))
-			.OnClicked(this, &SMounteaInventoryTemplateEditor::ShowHelpModal)
-			.IsEnabled_Lambda([this]() 
-			{ 
-				return true;
-			})
-			[
-				SNew(SHorizontalBox)
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(4, 0)
-				[
-					SNew(SImage)
-					.Image(FAppStyle::GetBrush("MAISStyleSet.Tutorial"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-				]
-			
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(0, 0, 4, 0)
-				[
-					SNew(STextBlock)
-					.Text(LOCTEXT("Help", "Show Tutorial"))
-					.ColorAndOpacity(FSlateColor::UseForeground())
-					.Visibility_Lambda([this]()
-					{
-						const uint8 bMounteaAllowed = GetDefault<UMounteaAdvancedInventorySettingsEditor>()->bDisplayEditorButtonText;
-						if (!bMounteaAllowed)
-							return EVisibility::Collapsed;
-						return GetDefault<UEditorStyleSettings>()->bUseSmallToolBarIcons ? EVisibility::Collapsed : EVisibility::Visible;
-					})
-				]
-			]
-		]
+FReply SMounteaInventoryTemplateEditor::ReimportAll()
+{
+	TArray<UObject*> assets;
 
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(8.0f, 4.0f)
-		[
-			SNew(SSeparator)
-			.SeparatorImage(FAppStyle::Get().GetBrush("Separator"))
-			.Thickness(1.0f)
-			.Orientation(Orient_Vertical)
-		]
-		
-		+ SHorizontalBox::Slot()
-		.FillWidth(1.0f)
-		[
-			SNullWidget::NullWidget
-		]
-		
-		+ SHorizontalBox::Slot()
-		.AutoWidth()
-		.Padding(5.0f)
-		[
-			SNew(SBox)
-			.WidthOverride(300.0f)
-			[
-				SAssignNew(SearchFilterWidget, SMounteaInventoryTemplateSearchFilter)
-				.OnSearchTextChanged(this, &SMounteaInventoryTemplateEditor::OnSearchTextChanged)
-				.OnFiltersChanged(this, &SMounteaInventoryTemplateEditor::OnFiltersChanged)
-			]
-		]
-	];
+	for (UMounteaInventoryItemTemplate* item : UMounteaAdvancedInventoryItemTemplateEditorStatics::LoadAllExistingTemplates())
+	{
+		assets.Add(item);
+	}
+
+	TArray<TWeakObjectPtr<UMounteaInventoryItemTemplate>> selected;
+
+	for (const auto& row : this->TemplateTreeView->GetSelectedItems())
+	{
+		if (row->Template.IsValid())
+			selected.Add(row->Template);
+	}
+
+	TGuardValue<bool> guard(this->bReimporting, true);
+	const FMounteaInventoryReimportResult result = FMounteaInventoryReimportHelpers::Reimport(assets);
+
+	if (!result.bCancelled)
+	{
+		for (UObject* asset : result.Updated)
+		{
+			auto* item = CastChecked<UMounteaInventoryItemTemplate>(asset);
+			this->DirtyTemplates.Remove(item);
+			this->PendingChanges.Remove(item);
+		}
+
+		this->RefreshTemplateList();
+		this->TemplateTreeView->ClearSelection();
+
+		for (const auto& item : selected)
+		{
+			if (const auto row = this->FindTreeItemForTemplate(item))
+				this->TemplateTreeView->SetItemSelection(row, true, ESelectInfo::Direct);
+		}
+
+		this->PropertyDetailsView->ForceRefresh();
+	}
+
+	FMounteaInventoryReimportHelpers::ShowResult(result);
+	return FReply::Handled();
+}
+
+FReply SMounteaInventoryTemplateEditor::ExportTemplateAction()
+{
+	ExportTemplate();
+	return FReply::Handled();
 }
 
 TSharedRef<ITableRow> SMounteaInventoryTemplateEditor::GenerateTemplateTreeRow(
-	TSharedPtr<FTemplateTreeItem> Item,
-	const TSharedRef<STableViewBase>& OwnerTable)
+    TSharedPtr<FTemplateTreeItem> Item, const TSharedRef<STableViewBase>& OwnerTable)
 {
 	if (!Item.IsValid())
-	{
 		return SNew(STemplateTreeItemRow, OwnerTable)
 			[
 				SNullWidget::NullWidget
 			];
-	}
-	
+
 	if (Item->Type == ETemplateTreeItemType::Category)
-	{
 		return SNew(STemplateTreeItemRow, OwnerTable)
 			.Padding(FMargin(0, 4, 0, 2))
 			[
-				SNew(SBorder)
-				.BorderImage(FAppStyle::GetBrush("DetailsView.CategoryTop"))
-				.BorderBackgroundColor(FLinearColor::Transparent)
-				.Padding(FMargin(6, 4))
-				[
-					SNew(SHorizontalBox)
-					
-					+ SHorizontalBox::Slot()
-					.FillWidth(1.0f)
-					.VAlign(VAlign_Center)
-					[
-						SNew(STextBlock)
-						.Text(FText::FromString(Item->CategoryName).ToUpper())
-						.Font(FCoreStyle::GetDefaultFontStyle("Bold", 12))
-						.ColorAndOpacity(FSlateColor::UseForeground())
-						.TextStyle(FAppStyle::Get(), "DetailsView.CategoryTextStyle")
-					]
-					
-					+ SHorizontalBox::Slot()
-					.AutoWidth()
-					.VAlign(VAlign_Center)
-					.Padding(6, 0, 0, 0)
-					[
-						SNew(STextBlock)
-						.Text_Lambda([Item]()
-						{
-							return FText::AsNumber(Item->Children.Num());
-						})
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 9))
-						.ColorAndOpacity(FSlateColor::UseSubduedForeground())
-					]
-				]
+				MounteaInventoryTreeRows::MakeCategoryContent(
+		        Item->CategoryName, TAttribute<int32>::CreateLambda([Item]()
+		        {
+		            return Item->Children.Num();
+		        }))
 			];
-	}
-	
-	const TWeakObjectPtr<UMounteaInventoryItemTemplate> templatePtr = Item->Template;
-	const FTemplateDisplayInfo templateInfo = GenerateTemplateDisplayInfo(templatePtr, DirtyTemplates);
-	const auto foregroundColor = FSlateColor::UseForeground();
-	
-	struct FButtonHolder { TWeakPtr<SButton> Button; };
-	TSharedRef<FButtonHolder> buttonHolder = MakeShared<FButtonHolder>();
-	
-	TSharedPtr<SButton> interactionButton;
-	
-	TSharedRef<ITableRow> row =  SNew(STemplateTreeItemRow, OwnerTable)
-	.Padding(FMargin(4, 2))
-	[
-		SAssignNew(interactionButton, SButton)
-		.ButtonStyle(FAppStyle::Get(), "NoBorder")
-		.OnClicked_Lambda([this, Item]() -> FReply
+
+	const TWeakObjectPtr<UMounteaInventoryItemTemplate> itemTemplate = Item->Template;
+	const FTemplateDisplayInfo info = GenerateTemplateDisplayInfo(itemTemplate, DirtyTemplates);
+	FMounteaInventoryAssetRowPresentation presentation;
+	presentation.Name = TAttribute<FText>::CreateLambda([this, itemTemplate]()
+	{
+		return GenerateTemplateDisplayInfo(itemTemplate, DirtyTemplates).DisplayText;
+	});
+	presentation.Tooltip = TAttribute<FText>::CreateLambda([this, itemTemplate]()
+	{
+		return GenerateTemplateDisplayInfo(itemTemplate, DirtyTemplates).TooltipText;
+	});
+	presentation.AssetPath = info.AssetPath;
+	presentation.NameColor = TAttribute<FSlateColor>::CreateLambda([this, itemTemplate]()
+	{
+		if (itemTemplate.IsValid())
 		{
-			if (TemplateTreeView.IsValid() && Item.IsValid() && Item->Type == ETemplateTreeItemType::Template)
-			{
-				const FModifierKeysState modifierKeys = FSlateApplication::Get().GetModifierKeys();
-				
-				if (modifierKeys.IsControlDown())
-					TemplateTreeView->SetItemSelection(Item, !TemplateTreeView->IsItemSelected(Item), ESelectInfo::OnMouseClick);
-				else if (modifierKeys.IsShiftDown())
-				{
-					TArray<TSharedPtr<FTemplateTreeItem>> selected = TemplateTreeView->GetSelectedItems();
-					if (selected.Num() > 0)
-					{
-						TSharedPtr<FTemplateTreeItem> lastSelected = selected.Last();
-						if (lastSelected.IsValid() && lastSelected->Type == ETemplateTreeItemType::Template)
-						{
-							TSharedPtr<FTemplateTreeItem> parentCategory;
-							for (const TSharedPtr<FTemplateTreeItem>& rootItem : FilteredTreeRootItems)
-							{
-								if (rootItem->Children.Contains(lastSelected) && rootItem->Children.Contains(Item))
-								{
-									parentCategory = rootItem;
-									break;
-								}
-							}
-							
-							if (parentCategory.IsValid())
-							{
-								int32 lastIndex = parentCategory->Children.Find(lastSelected);
-								int32 currentIndex = parentCategory->Children.Find(Item);
-								
-								if (lastIndex != INDEX_NONE && currentIndex != INDEX_NONE)
-								{
-									int32 startIndex = FMath::Min(lastIndex, currentIndex);
-									int32 endIndex = FMath::Max(lastIndex, currentIndex);
-									
-									TemplateTreeView->ClearSelection();
-									for (int32 i = startIndex; i <= endIndex; ++i)
-									{
-										TemplateTreeView->SetItemSelection(parentCategory->Children[i], true, ESelectInfo::OnMouseClick);
-									}
-								}
-							}
-						}
-					}
-					else
-						TemplateTreeView->SetSelection(Item, ESelectInfo::OnMouseClick);
-				}
-				else
-					TemplateTreeView->SetSelection(Item, ESelectInfo::OnMouseClick);
-			}
-			return FReply::Handled();
-		})
-		.ContentPadding(0)
-		.IsFocusable(false)
+			if (itemTemplate->HasAnyFlags(RF_Transient))
+				return FSlateColor(FLinearColor(1.f, 1.f, 0.5f));
+
+			if (DirtyTemplates.Contains(itemTemplate))
+				return FSlateColor(FLinearColor(1.f, 0.7f, 0.7f));
+		}
+
+		return FSlateColor::UseForeground();
+	});
+	presentation.IsSelected = TAttribute<bool>::CreateLambda([this, Item]()
+	{
+		return TemplateTreeView.IsValid() && TemplateTreeView->IsItemSelected(Item);
+	});
+	presentation.ActionsVisibility = info.bIsTransient ? EVisibility::Collapsed : EVisibility::Visible;
+	presentation.Select = FOnClicked::CreateLambda([this, Item]()
+	{
+		return MounteaInventoryTreeRows::SelectItem(TemplateTreeView, Item, FilteredTreeRootItems);
+	});
+	presentation.Locate = FOnClicked::CreateLambda([itemTemplate]()
+	{
+		return MounteaInventoryTreeRows::LocateAsset(itemTemplate.Get());
+	});
+	presentation.Duplicate =
+	    FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::DuplicateTemplate, itemTemplate);
+	presentation.Delete = FOnClicked::CreateSP(this, &SMounteaInventoryTemplateEditor::DeleteTemplate, itemTemplate);
+	return SNew(STemplateTreeItemRow, OwnerTable)
+		.Padding(FMargin(4, 2))
 		[
-			SNew(SBorder)
-			.BorderImage(TAttribute<const FSlateBrush*>::Create([this, Item, buttonHolder]() -> const FSlateBrush*
-			{
-				bool bSelected = TemplateTreeView.IsValid() && TemplateTreeView->GetSelectedItems().Contains(Item);
-				bool bHovered = false;
-				
-				if (TSharedPtr<SButton> button = buttonHolder->Button.Pin())
-					bHovered = button->IsHovered();
-				
-				if (bSelected && bHovered)
-					return FMounteaAdvancedInventoryEditorStyle::Get().GetBrush("MAISStyleSet.TemplateItem.SelectedHovered");
-				if (bSelected)
-					return FMounteaAdvancedInventoryEditorStyle::Get().GetBrush("MAISStyleSet.TemplateItem.Selected");
-				if (bHovered)
-					return FMounteaAdvancedInventoryEditorStyle::Get().GetBrush("MAISStyleSet.TemplateItem.Hovered");
-				
-				return FMounteaAdvancedInventoryEditorStyle::Get().GetBrush("MAISStyleSet.TemplateItem.Normal");
-			}))
-			.Padding(FMargin(8, 6))
-			[
-				SNew(SHorizontalBox)
-				
-				+ SHorizontalBox::Slot()
-				.FillWidth(1.0f)
-				[
-					SNew(SVerticalBox)
-					
-					+ SVerticalBox::Slot()
-					.AutoHeight()
-					[
-						SNew(STextBlock)
-						.Text(TAttribute<FText>::Create(
-							TAttribute<FText>::FGetter::CreateLambda([this, templatePtr]()
-							{
-								const FTemplateDisplayInfo displayInfo = GenerateTemplateDisplayInfo(templatePtr, DirtyTemplates);
-								return displayInfo.DisplayText;
-							})
-						))
-						.Font_Lambda([this, Item]() -> FSlateFontInfo
-						{
-							bool bSelected = TemplateTreeView.IsValid() && TemplateTreeView->GetSelectedItems().Contains(Item);
-							return FCoreStyle::GetDefaultFontStyle(bSelected ? "Bold" : "Regular", 10);
-						})
-						.ToolTipText(TAttribute<FText>::Create(
-							TAttribute<FText>::FGetter::CreateLambda([this, templatePtr]()
-							{
-								const FTemplateDisplayInfo displayInfo = GenerateTemplateDisplayInfo(templatePtr, DirtyTemplates);
-								return displayInfo.TooltipText;
-							})
-						))
-						.ColorAndOpacity(TAttribute<FSlateColor>::Create(TAttribute<FSlateColor>::FGetter::CreateLambda([this, templatePtr, foregroundColor]() 
-						{
-							if (templatePtr.IsValid())
-							{
-								UMounteaInventoryItemTemplate* itemTemplate = templatePtr.Get();
-								if (itemTemplate->HasAnyFlags(RF_Transient)) 
-									return FSlateColor(FLinearColor(1.f, 1.f, 0.5f));
-								if (DirtyTemplates.Contains(templatePtr)) 
-									return FSlateColor(FLinearColor(1.f, 0.7f, 0.7f));
-							}
-							return foregroundColor;
-						})))
-					]
-					
-					+ SVerticalBox::Slot()
-					.AutoHeight()
-					.Padding(0, 2, 0, 0)
-					[
-						SNew(STextBlock)
-						.Text(FText::FromString(templateInfo.AssetPath))
-						.Font(FCoreStyle::GetDefaultFontStyle("Regular", 8))
-						.ColorAndOpacity(FSlateColor::UseSubduedForeground())
-					]
-				]
-				
-				+ SHorizontalBox::Slot()
-				.AutoWidth()
-				.VAlign(VAlign_Center)
-				.Padding(8, 0, 0, 0)
-				[
-					SNew(SHorizontalBox)
-					
-					+ SHorizontalBox::Slot()
-					.AutoWidth()
-					.Padding(2, 0)
-					[
-						SNew(SButton)
-						.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-						.ContentPadding(FMargin(2))
-						.ToolTipText(LOCTEXT("NavigateToFolderTooltip", "Navigate to folder in Content Browser"))
-						.Visibility_Lambda([templateInfo]() { return templateInfo.bIsTransient ? EVisibility::Collapsed : EVisibility::Visible; })
-						.OnClicked_Lambda([templatePtr]()
-						{
-							if (templatePtr.IsValid() && !templatePtr.Get()->HasAnyFlags(RF_Transient))
-							{
-								TArray<FAssetData> assetDataList;
-								assetDataList.Add(FAssetData(templatePtr.Get()));
-								
-								FContentBrowserModule& contentBrowserModule = FModuleManager::Get().LoadModuleChecked<FContentBrowserModule>("ContentBrowser");
-								contentBrowserModule.Get().SyncBrowserToAssets(assetDataList);
-							}
-							return FReply::Handled();
-						})
-						[
-							SNew(SImage)
-							.Image(FAppStyle::GetBrush("Icons.FolderOpen"))
-							.ColorAndOpacity(FSlateColor::UseForeground())
-							.DesiredSizeOverride(FVector2D(16, 16))
-						]
-					]
-					
-					+ SHorizontalBox::Slot()
-					.AutoWidth()
-					.Padding(2, 0)
-					[
-						SNew(SButton)
-						.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-						.ContentPadding(FMargin(2))
-						.ToolTipText(LOCTEXT("DuplicateTemplateTooltip", "Duplicate this template"))
-						.Visibility_Lambda([templateInfo]() { return templateInfo.bIsTransient ? EVisibility::Collapsed : EVisibility::Visible; })
-						.OnClicked(this, &SMounteaInventoryTemplateEditor::DuplicateTemplate, templatePtr)
-						[
-							SNew(SImage)
-							.Image(FAppStyle::GetBrush("Icons.Duplicate"))
-							.ColorAndOpacity(FSlateColor::UseForeground())
-							.DesiredSizeOverride(FVector2D(16, 16))
-						]
-					]
-					
-					+ SHorizontalBox::Slot()
-					.AutoWidth()
-					.Padding(2, 0)
-					[
-						SNew(SButton)
-						.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-						.ContentPadding(FMargin(2))
-						.ToolTipText(LOCTEXT("DeleteTemplateTooltip", "Delete this template"))
-						.Visibility_Lambda([templateInfo]() { return templateInfo.bIsTransient ? EVisibility::Collapsed : EVisibility::Visible; })
-						.OnClicked(this, &SMounteaInventoryTemplateEditor::DeleteTemplate, templatePtr)
-						[
-							SNew(SImage)
-							.Image(FAppStyle::GetBrush("Icons.Delete"))
-							.ColorAndOpacity(FSlateColor::UseForeground())
-							.DesiredSizeOverride(FVector2D(16, 16))
-						]
-					]
-				]
-			]
-		]
-	];
-	
-	buttonHolder->Button = interactionButton;
-	
-	return row;
+			MounteaInventoryTreeRows::MakeAssetContent(presentation)
+		];
 }
 
 void SMounteaInventoryTemplateEditor::CreateTransientTemplate()
@@ -1880,6 +1360,7 @@ void SMounteaInventoryTemplateEditor::CleanupTransientTemplate()
 		UntrackDirtyAsset(templateEditorSubsystem->GetOrCreateTempTemplate());
 		templateEditorSubsystem->ClearTempTemplate();
 	}
+
 	CurrentTemplate = nullptr;
 	bIsShowingTransient = false;
 }
@@ -1891,37 +1372,22 @@ bool SMounteaInventoryTemplateEditor::ValidateTemplateData(FString& ErrorMessage
 		ErrorMessage = TEXT("No template selected");
 		return false;
 	}
-	
+
 	UMounteaInventoryItemTemplate* itemTemplate = CurrentTemplate.Get();
-	
+
 	if (itemTemplate->DisplayName.IsEmpty())
 	{
 		ErrorMessage = TEXT("Display name cannot be empty");
 		return false;
 	}
-	
+
 	if (itemTemplate->ItemCategory.IsEmpty())
 	{
 		ErrorMessage = TEXT("Item category cannot be empty");
 		return false;
 	}
-	
+
 	return true;
-}
-
-void SMounteaInventoryTemplateEditor::ShowTemplateEditorNotification(const FString& Message, const bool bSuccess)
-{
-	FNotificationInfo notifInfo(FText::FromString(Message));
-	notifInfo.bFireAndForget = true;
-	notifInfo.ExpireDuration = 4.0f;
-	notifInfo.bUseThrobber = false;
-	notifInfo.bUseSuccessFailIcons = true;
-	notifInfo.bUseLargeFont = false;
-	notifInfo.WidthOverride = FOptionalSize();
-
-	TSharedPtr<SNotificationItem> notificationItem = FSlateNotificationManager::Get().AddNotification(notifInfo);
-	if (notificationItem.IsValid())
-		notificationItem->SetCompletionState(bSuccess ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
 }
 
 void SMounteaInventoryTemplateEditor::TrackDirtyAsset(UMounteaInventoryItemTemplate* Template)
@@ -1945,12 +1411,12 @@ bool SMounteaInventoryTemplateEditor::CheckForUnsavedChanges()
 {
 	if (!HasUnsavedChanges())
 		return true;
-	
+
 	FText title = LOCTEXT("UnsavedChangesTitle", "Unsaved Changes");
 	FText message = LOCTEXT("UnsavedChangesMessage", "You have unsaved changes. Do you want to save them?");
-	
+
 	EAppReturnType::Type result = FMessageDialog::Open(EAppMsgType::YesNoCancel, message, title);
-	
+
 	if (result == EAppReturnType::Yes)
 	{
 		SaveAllDirtyTemplates();
@@ -1963,7 +1429,7 @@ bool SMounteaInventoryTemplateEditor::CheckForUnsavedChanges()
 		TemplateTreeView->ClearSelection();
 		return true;
 	}
-	
+
 	return false;
 }
 

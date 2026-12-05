@@ -54,6 +54,7 @@ public class MounteaAdvancedInventorySystemEditor : ModuleRules
 
 				"Slate",
 				"SlateCore",
+				"UMG",
 				"EditorStyle",
 
 				"BlueprintGraph",
@@ -80,7 +81,8 @@ public class MounteaAdvancedInventorySystemEditor : ModuleRules
 				
 				"Json",
 				"EngineSettings",
-				"WebBrowser"
+				"WebBrowser",
+				"AssetRegistry"
 			}
 		);
 

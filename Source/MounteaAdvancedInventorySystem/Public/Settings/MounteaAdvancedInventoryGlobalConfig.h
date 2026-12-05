@@ -42,6 +42,14 @@ public:
 		meta=(NoResetToDefault))
 	bool bRequired = true;
 
+	/** Default value for scalar int32 fields, including a missing optional field read by a Break node. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="JSON Definition")
+	int32 DefaultIntValue = 0;
+
+	/** Omits optional fields from initial JSON defaults. Construct also omits unconnected scalar int32 pins at their configured default. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="JSON Definition")
+	bool bOmitIfUnset = false;
+
 public:
 
 	bool IsValid() const
@@ -77,6 +85,10 @@ struct MOUNTEAADVANCEDINVENTORYSYSTEM_API FMounteaJsonObjectDefinition
 public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="JSON Definition",
+		meta=(MultiLine=true, NoResetToDefault))
+	FText Description;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="JSON Definition",
 		meta=(NoResetToDefault),
 		meta=(TitleProperty="{DefinitionKey}"))
 	TArray<FMounteaJsonObjectDefinitionInclude> IncludedDefinitions;
@@ -94,6 +106,12 @@ public:
 	}
 };
 
+#if WITH_EDITOR
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FMounteaOnRecalculateJsonDefinitionDependencies, class UMounteaAdvancedInventoryGlobalConfig*);
+
+#endif
+
 UCLASS(ClassGroup=(Mountea), BlueprintType, Blueprintable, DisplayName="Global Config",
 	meta=(ShortTooltip="Global configuration asset for Mountea Inventory & Equipment shared definitions."))
 class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryGlobalConfig : public UPrimaryDataAsset
@@ -101,11 +119,32 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryGlobalConfig :
 	GENERATED_BODY()
 
 public:
-	
+
 #if WITH_EDITOR
 	
-	UFUNCTION(CallInEditor, Category="Defaults")
+	/** Broadcast by RecalculateDependencies; the editor module listens and runs the dependency scan. */
+	static inline FMounteaOnRecalculateJsonDefinitionDependencies OnRecalculateDependencies;
+	
+	/**
+	 * Installs the built-in JSON definitions, including footer action requests and snapshots.
+	 * Replaces definitions with matching keys and preserves other project definitions.
+	 */
+	UFUNCTION(CallInEditor, Category="Defaults",
+		meta=(MounteaSetter),
+		DisplayName="Setup Defaults")
 	void SetupDefaults();
+	
+	/**
+	 * Starts a scan of where each JSON object definition key is used by Blueprints and C++.
+	 * Results are stored in the editor-only dependency cache, not in this asset.
+	 */
+	UFUNCTION(CallInEditor, Category="Defaults",
+		meta=(MounteaSetter),
+		DisplayName="Recalculate Dependencies")
+	void RecalculateDependencies()
+	{
+		OnRecalculateDependencies.Broadcast(this);
+	}
 	
 #endif
 	

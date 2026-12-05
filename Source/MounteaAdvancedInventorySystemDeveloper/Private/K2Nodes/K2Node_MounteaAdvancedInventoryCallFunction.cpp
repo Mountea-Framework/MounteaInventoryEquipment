@@ -14,6 +14,7 @@
 #include "BlueprintNodeSpawner.h"
 #include "EdGraphSchema_K2.h"
 #include "GameplayTagContainer.h"
+#include "K2Nodes/MounteaAdvancedInventoryK2NodeWidget.h"
 #include "Styling/MounteaAdvancedInventoryDeveloperStyle.h"
 
 #define LOCTEXT_NAMESPACE "MounteaAdvancedInventoryCallFunction"
@@ -155,21 +156,35 @@ bool UK2Node_MounteaAdvancedInventoryCallFunction::ShouldUseInventoryCategorySel
 	if (Pin->Direction != EGPD_Input)
 		return false;
 
-	if (Pin->PinType.PinCategory != UEdGraphSchema_K2::PC_Struct)
-		return false;
-
-	if (Pin->PinType.PinSubCategoryObject != FGameplayTag::StaticStruct())
+	const bool bIsGameplayTagPin =
+		Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_Struct &&
+		Pin->PinType.PinSubCategoryObject == FGameplayTag::StaticStruct();
+	const bool bIsStringPin = Pin->PinType.PinCategory == UEdGraphSchema_K2::PC_String;
+	if (!bIsGameplayTagPin && !bIsStringPin)
 		return false;
 
 	const UFunction* targetFunction = GetTargetFunction();
 	if (!targetFunction)
 		return false;
 
-	if (!targetFunction->HasMetaData(TEXT("MounteaInventoryCategoryPin")))
+	if (!targetFunction->HasMetaData(TEXT("MounteaInventoryCategoryPin")) && !targetFunction->HasMetaData(TEXT("MounteaInventoryParentCategoryPin")))
 		return false;
 
-	const FString categoryPinName = targetFunction->GetMetaData(TEXT("MounteaInventoryCategoryPin"));
-	return Pin->PinName == FName(*categoryPinName);
+	if (targetFunction->HasMetaData(TEXT("MounteaInventoryCategoryPin")))
+	{
+		const FString categoryPinName = targetFunction->GetMetaData(TEXT("MounteaInventoryCategoryPin"));
+		if (Pin->PinName == FName(*categoryPinName))
+			return true;
+	}
+
+	if (targetFunction->HasMetaData(TEXT("MounteaInventoryParentCategoryPin")))
+	{
+		const FString parentPinName = targetFunction->GetMetaData(TEXT("MounteaInventoryParentCategoryPin"));
+		if (Pin->PinName == FName(*parentPinName))
+			return true;
+	}
+
+	return false;
 }
 
 bool UK2Node_MounteaAdvancedInventoryCallFunction::ShouldUseJsonDefinitionSelector(UEdGraphPin* Pin) const
@@ -328,6 +343,11 @@ FLinearColor UK2Node_MounteaAdvancedInventoryCallFunction::GetNodeTitleColor() c
 		default:
 			return Super::GetNodeTitleColor();
 	}
+}
+
+TSharedPtr<SGraphNode> UK2Node_MounteaAdvancedInventoryCallFunction::CreateVisualWidget()
+{
+	return MounteaAdvancedInventoryK2NodeWidget::Create(this);
 }
 
 FName UK2Node_MounteaAdvancedInventoryCallFunction::GetCornerIcon() const

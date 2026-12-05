@@ -19,7 +19,7 @@ class UMounteaRecipeTemplate;
 class UMounteaInventoryItemTemplate;
 
 /**
- * Editor-only static helpers for importing .mntearecipe / .mntearecipes files.
+ * Editor-only static helpers for importing and exporting .mntearecipe / .mntearecipes files.
  *
  * Import is atomic: all ZIP reading and validation finishes before any UAsset is created.
  * If validation fails, nothing is written.
@@ -41,14 +41,27 @@ public:
 		FString& OutErrorMessage);
 
 public:
+	/** Export one recipe archive or a ZIP bundle; ingredient data is always flat. */
+	static bool ExportRecipesToFilePath(const TArray<UMounteaRecipeTemplate*>& Recipes, const FString& FilePath, FString& OutErrorMessage);
+	/** Validate the editable recipe before saving or exporting. */
+	static bool ValidateRecipeTemplate(const UMounteaRecipeTemplate* Recipe, FString& OutErrorMessage);
+
+public:
 	// ── ZIP parsing ──────────────────────────────────────────────────────────
 
-	/** Extract recipe.json and all items/*.json from a single .mntearecipe ZIP blob. */
+	/** Extract recipe.json, all items/*.json, and taxonomy/crafting-stations.json from a single .mntearecipe ZIP blob. */
 	static bool ParseRecipeFromZip(
 		const TArray<uint8>& ZipBytes,
 		FString& OutRecipeJson,
 		TArray<FString>& OutBundledItemJsons,
+		FString& OutStationTaxonomyJson,
 		FString& OutErrorMessage);
+
+	/** Parse a taxonomy/crafting-stations.json array ([{ id, name, icon, tag }]) into a display-name -> gameplay tag lookup. */
+	static TMap<FString, FString> ParseStationTagMap(const FString& TaxonomyJson);
+
+	/** Same as above, but from an already-parsed JSON array (e.g. the "craftingStations" field of a workspace's taxonomy.json). */
+	static TMap<FString, FString> ParseStationTagMap(const TArray<TSharedPtr<FJsonValue>>& Entries);
 
 	// ── Validation (read-only, no writes) ────────────────────────────────────
 
@@ -73,12 +86,13 @@ public:
 	/**
 	 * Populate a recipe template from its JSON object.
 	 * ItemsByGuid maps item GUIDs → already-imported UMounteaInventoryItemTemplate objects.
-	 * Sub-objects (ingredient lists and individual ingredients) are created inline.
+	 * Mandatory ingredients are instanced subclassable objects owned directly by the recipe.
 	 */
 	static bool DeserializeRecipeFromJson(
 		const TSharedPtr<FJsonObject>& JsonObject,
 		UMounteaRecipeTemplate* Recipe,
 		const TMap<FGuid, UMounteaInventoryItemTemplate*>& ItemsByGuid,
+		const TMap<FString, FString>& StationTagByName,
 		FString& OutErrorMessage);
 
 	/** Save a recipe template package to disk and register it with the asset registry. */
@@ -100,5 +114,7 @@ public:
 		UMounteaRecipeTemplate* Recipe,
 		const TSharedPtr<FJsonObject>& JsonObject,
 		const TMap<FGuid, UMounteaInventoryItemTemplate*>& ItemsByGuid,
+		const TMap<FString, FString>& StationTagByName,
+		const FString& SourceFilePath,
 		FString& OutErrorMessage);
 };

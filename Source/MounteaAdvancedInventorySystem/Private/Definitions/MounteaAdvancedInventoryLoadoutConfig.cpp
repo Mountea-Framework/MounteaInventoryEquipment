@@ -14,7 +14,26 @@
 #include "Definitions/MounteaAdvancedInventoryLoadoutItem.h"
 #include "UObject/UnrealType.h"
 
+void UMounteaAdvancedInventoryLoadoutConfig::PostDuplicate(EDuplicateMode::Type DuplicateMode)
+{
+	Super::PostDuplicate(DuplicateMode);
+
+	if (DuplicateMode == EDuplicateMode::Normal)
+		Guid = FGuid::NewGuid();
+}
+
 #if WITH_EDITOR
+
+FString UMounteaAdvancedInventoryLoadoutConfig::GetSourceFilePath() const
+{
+	return SourceFilePath;
+}
+
+void UMounteaAdvancedInventoryLoadoutConfig::SetSourceFilePath(const FString& InPath)
+{
+	SourceFilePath = InPath;
+}
+
 void UMounteaAdvancedInventoryLoadoutConfig::PostEditChangeChainProperty(FPropertyChangedChainEvent& PropertyChangedEvent)
 {
 	Super::PostEditChangeChainProperty(PropertyChangedEvent);

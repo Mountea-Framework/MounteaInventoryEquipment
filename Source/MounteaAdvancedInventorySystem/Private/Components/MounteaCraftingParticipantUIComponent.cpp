@@ -11,10 +11,18 @@
 
 
 #include "Components/MounteaCraftingParticipantUIComponent.h"
+#include "Definitions/MounteaRecipeTemplate.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Helpers/MounteaJsonObject.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Statics/MounteaInventoryBaseUIStatics.h"
 #include "Definitions/MounteaInventoryBaseCommands.h"
 #include "Engine/LocalPlayer.h"
+#include "Helpers/MounteaCategoryWidgetEventHelpers.h"
+#include "Helpers/MounteaCustomItemsMapHelpers.h"
+#include "Helpers/MounteaItemWidgetEventHelpers.h"
 #include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
 #include "Interfaces/UserInterface/MounteaAdvancedInventorySharedHUDInterface.h"
 #include "Interfaces/Widgets/Crafting/MounteaAdvancedInventoryCraftingWidgetInterface.h"
@@ -129,7 +137,7 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 		return true;
 	}
 	
-	const UMounteaAdvancedCraftingUIConfig* craftingUIConfig = UMounteaCraftingUIStatics::GetCraftingUISettingsConfig();
+	UMounteaAdvancedCraftingUIConfig* craftingUIConfig = UMounteaCraftingUIStatics::GetCraftingUISettingsConfig();
 	if (!craftingUIConfig)
 	{
 		LOG_ERROR(TEXT("[CreateCraftingWidget] Unable to load Crafting Config!"))
@@ -182,6 +190,8 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 		return false;
 	}
 
+	UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(newWidget, UMounteaInventoryUIStatics::GetThemeConfig(craftingUIConfig));
+
 	CraftingWidget = newWidget;
 
 	TScriptInterface<IMounteaAdvancedInventoryCraftingWidgetInterface> craftingWidget = CraftingWidget;
@@ -197,16 +207,30 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 	else
 		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::Crafting::Open, CraftingWidget);
 
+	OnUIScreenOpened.Broadcast();
+
 	return true;
 }
 
 void UMounteaCraftingParticipantUIComponent::RemoveCraftingWidget_Implementation()
 {
-	if (IsValid(CraftingWidget))
+	if (!IsValid(CraftingWidget))
+		return;
+
+	const auto sharedHUDSubsystem = GetSharedHUDSubsystem();
+	if (!IsValid(sharedHUDSubsystem) || !IsValid(IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperWidget(sharedHUDSubsystem)))
 	{
-		// TODO: execute event using generic widget etc.
+		LOG_WARNING(TEXT("[MounteaCraftingParticipantUIComponent] Cannot find 'Shared HUD Subsystem'. UI might not work properly"))
+		CraftingWidget->RemoveFromParent();
 		CraftingWidget = nullptr;
 	}
+	else
+	{
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::Crafting::Close, CraftingWidget);
+		CraftingWidget = nullptr;
+	}
+
+	OnUIScreenClosed.Broadcast();
 }
 
 bool UMounteaCraftingParticipantUIComponent::SetCraftingWidget_Implementation(UUserWidget* NewCraftingWidget)
@@ -227,10 +251,50 @@ bool UMounteaCraftingParticipantUIComponent::SetCraftingParticipant_Implementati
 
 bool UMounteaCraftingParticipantUIComponent::CraftingCategorySelected_Implementation(const FString& SelectedCategoryId)
 {
-	const bool bSuccess = SelectedCategoryId.Equals(SelectedCategory, ESearchCase::IgnoreCase);
-	if (bSuccess)
-		SelectedCategory = SelectedCategoryId;
-	return bSuccess;
+	if (SelectedCategory.Equals(SelectedCategoryId, ESearchCase::IgnoreCase))
+		return false;
+	SelectedCategory = SelectedCategoryId;
+	SelectedItem = FGuid();
+
+	if (IsValid(CraftingWidget) && CraftingWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
+		IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(CraftingWidget, InventoryUICommands::Categories::Selected, nullptr);
+
+	OnCraftingCategorySelected.Broadcast(SelectedCategoryId);
+	return true;
+}
+
+bool UMounteaCraftingParticipantUIComponent::BindCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding)
+{
+	return FMounteaCategoryWidgetEventHelpers::BindCategoryWidgetSelected(CategoryWidgetSelectedRegistry, CategoryWidget, Binding);
+}
+
+bool UMounteaCraftingParticipantUIComponent::UnbindCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding)
+{
+	return FMounteaCategoryWidgetEventHelpers::UnbindCategoryWidgetSelected(CategoryWidgetSelectedRegistry, CategoryWidget, Binding);
+}
+
+bool UMounteaCraftingParticipantUIComponent::TriggerCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FString& CategoryId)
+{
+	const bool bDelivered = FMounteaCategoryWidgetEventHelpers::TriggerCategoryWidgetSelected(CategoryWidgetSelectedRegistry, CategoryWidget, CategoryId);
+	Execute_CraftingCategorySelected(this, CategoryId);
+	return bDelivered;
+}
+
+bool UMounteaCraftingParticipantUIComponent::BindItemWidgetSelected_Implementation(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding)
+{
+	return FMounteaItemWidgetEventHelpers::BindItemWidgetSelected(ItemWidgetSelectedRegistry, ItemWidget, Binding);
+}
+
+bool UMounteaCraftingParticipantUIComponent::UnbindItemWidgetSelected_Implementation(UObject* ItemWidget, const FMounteaItemWidgetSelectedBinding& Binding)
+{
+	return FMounteaItemWidgetEventHelpers::UnbindItemWidgetSelected(ItemWidgetSelectedRegistry, ItemWidget, Binding);
+}
+
+bool UMounteaCraftingParticipantUIComponent::TriggerItemWidgetSelected_Implementation(UObject* ItemWidget, const FGuid& ItemId)
+{
+	const bool bDelivered = FMounteaItemWidgetEventHelpers::TriggerItemWidgetSelected(ItemWidgetSelectedRegistry, ItemWidget, ItemId);
+	Execute_CraftableItemSelected(this, ItemId);
+	return bDelivered;
 }
 
 bool UMounteaCraftingParticipantUIComponent::CraftableItemSelected_Implementation(const FGuid& NewSelectedItem)
@@ -239,7 +303,37 @@ bool UMounteaCraftingParticipantUIComponent::CraftableItemSelected_Implementatio
 		return false;
 
 	SelectedItem = NewSelectedItem;
+
+	if (IsValid(CraftingWidget) && CraftingWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
+		IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(CraftingWidget, InventoryUICommands::Items::Selected, nullptr);
+
+	OnCraftableItemSelected.Broadcast(NewSelectedItem);
 	return true;
+}
+
+void UMounteaCraftingParticipantUIComponent::AddCustomItemToMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId)
+{
+	FMounteaCustomItemsMapHelpers::AddCustomItem(CustomItemsMap, ItemTag, ItemId);
+}
+
+void UMounteaCraftingParticipantUIComponent::AppendCustomItemsMap_Implementation(const TMap<FGameplayTag, FInventoryUICustomData>& OtherItems)
+{
+	FMounteaCustomItemsMapHelpers::AppendCustomItems(CustomItemsMap, OtherItems);
+}
+
+void UMounteaCraftingParticipantUIComponent::ClearCustomItemsMap_Implementation()
+{
+	FMounteaCustomItemsMapHelpers::ClearCustomItems(CustomItemsMap);
+}
+
+bool UMounteaCraftingParticipantUIComponent::RemoveCustomItemFromMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId)
+{
+	return FMounteaCustomItemsMapHelpers::RemoveCustomItem(CustomItemsMap, ItemTag, ItemId);
+}
+
+bool UMounteaCraftingParticipantUIComponent::IsItemStoredInCustomMap_Implementation(const FGameplayTag& ItemTag, const FGuid& ItemId)
+{
+	return FMounteaCustomItemsMapHelpers::IsItemStored(CustomItemsMap, ItemTag, ItemId);
 }
 
 UMounteaAdvancedInventorySharedHUDSubsystem* UMounteaCraftingParticipantUIComponent::GetSharedHUDSubsystem() const
@@ -256,3 +350,64 @@ UMounteaAdvancedInventorySharedHUDSubsystem* UMounteaCraftingParticipantUICompon
 	return IsValid(localPlayer) ? localPlayer->GetSubsystem<UMounteaAdvancedInventorySharedHUDSubsystem>() : nullptr;
 }
 
+bool UMounteaCraftingParticipantUIComponent::ResolveItemActionSubject(const UMounteaJsonObject* Subject, UObject*& Participant, UMounteaRecipeTemplate*& Recipe) const
+{
+	FGuid recipeGuid;
+	Participant = IMounteaAdvancedCraftingParticipantUIInterface::Execute_GetParentCraftingParticipant(this).GetObject();
+	Recipe = nullptr;
+
+	if (!IsValid(Participant) || !Participant->Implements<UMounteaAdvancedCraftingParticipantInterface>() ||
+		!IsValid(Subject) || !Subject->GetGuidField(TEXT("recipeGuid"), recipeGuid) || !recipeGuid.IsValid())
+		return false;
+
+	Recipe = IMounteaAdvancedCraftingParticipantInterface::Execute_GetRecipe(Participant, recipeGuid);
+	return IsValid(Recipe);
+}
+
+UMounteaJsonObject* UMounteaCraftingParticipantUIComponent::CreateResolvedItemActionPayload(UObject* Participant, UMounteaRecipeTemplate* Recipe) const
+{
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(const_cast<UMounteaCraftingParticipantUIComponent*>(this), TEXT("CraftingActionPayload"));
+	UMounteaJsonObject* result = nullptr;
+
+	if (!IsValid(payload) || !payload->SetGuidField(TEXT("recipeGuid"), Recipe->RecipeGuid, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("craftingParticipant"), Participant, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("recipeTemplate"), Recipe, result))
+		return nullptr;
+
+	return payload;
+}
+
+UMounteaJsonObject* UMounteaCraftingParticipantUIComponent::BuildItemActionPayload_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)
+{
+	UObject* participant = nullptr;
+	UMounteaRecipeTemplate* recipe = nullptr;
+
+	if (!this->ResolveItemActionSubject(Subject, participant, recipe))
+		return nullptr;
+
+	return this->CreateResolvedItemActionPayload(participant, recipe);
+}
+
+bool UMounteaCraftingParticipantUIComponent::IsItemActionValid_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
+{
+	UObject* participant = nullptr;
+	UMounteaRecipeTemplate* recipe = nullptr;
+	return IsValid(ConfiguredAction) && ConfiguredAction->IsConfiguredAction() && this->ResolveItemActionSubject(Subject, participant, recipe);
+}
+
+bool UMounteaCraftingParticipantUIComponent::IsItemActionEnabled_Implementation(UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject) const
+{
+	UObject* participant = nullptr;
+	UMounteaRecipeTemplate* recipe = nullptr;
+
+	if (!IsValid(ConfiguredAction) || !ConfiguredAction->IsConfiguredAction() || !this->ResolveItemActionSubject(Subject, participant, recipe))
+		return false;
+
+	const auto* payload = this->CreateResolvedItemActionPayload(participant, recipe);
+	return IsValid(payload) && ConfiguredAction->IsAllowed(payload);
+}
+
+UUserWidget* UMounteaCraftingParticipantUIComponent::GetItemActionScreen_Implementation() const
+{
+	return IMounteaAdvancedCraftingParticipantUIInterface::Execute_GetCraftingWidget(this);
+}

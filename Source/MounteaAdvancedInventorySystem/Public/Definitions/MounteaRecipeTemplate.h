@@ -14,9 +14,9 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "Engine/DataAsset.h"
+#include "Definitions/MounteaRecipeIngredient.h"
 #include "MounteaRecipeTemplate.generated.h"
 
-class UMounteaRecipeIngredientsList;
 class UMounteaInventoryItemTemplate;
 class UMounteaInventoryItemTemplate_Recipe;
 
@@ -55,12 +55,14 @@ public:
 		meta=(Units="seconds"))
 	float CraftingTime = 0.f;
 	
-	UPROPERTY(SaveGame, EditAnywhere, BlueprintReadOnly, Category = "Configuration",
-		Instanced,
-		meta=(NoResetToDefault),
-		meta=(ShowInnerProperties, ShowOnlyInnerProperties),
-		meta=(FullyExpand=true))
-	TArray<TObjectPtr<UMounteaRecipeIngredientsList>> RecipeIngredientOptions;
+	/** Class used for newly added ingredient rows; existing rows keep their chosen subclass. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Configuration", meta=(AllowAbstract="false"))
+	TSubclassOf<UMounteaRecipeIngredient> DefaultIngredientClass = UMounteaRecipeIngredient::StaticClass();
+
+	/** One flat list of ingredient instances, owned by this recipe. */
+	UPROPERTY(SaveGame, EditAnywhere, BlueprintReadOnly, Instanced, Category = "Configuration",
+		meta=(NoResetToDefault, ShowInnerProperties, FullyExpand=true))
+	TArray<TObjectPtr<UMounteaRecipeIngredient>> RecipeIngredients;
 	
 	UPROPERTY(SaveGame, VisibleAnywhere, BlueprintReadOnly, Category = "Configuration",
 		meta=(NoResetToDefault))
@@ -71,11 +73,29 @@ public:
 	 * Some Items grant only temporary knowledge, and if the related item is NOT in the inventory (grimoire, for example),
 	 * then we must not allow this recipe to be visible.
 	 */
-	UPROPERTY(SaveGame, VisibleAnywhere, BlueprintReadOnly, Category = "Configuration",
-		meta=(NoResetToDefault))
+	UPROPERTY(SaveGame, EditDefaultsOnly, BlueprintReadOnly, Category = "Configuration",
+		meta=(NoResetToDefault),
+		meta=(ForceShowEngineContent, ForceShowPluginContent))
 	TSoftObjectPtr<UMounteaInventoryItemTemplate_Recipe> RecipeSource;
+
+protected:
+
+#if WITH_EDITORONLY_DATA
+	// Absolute path to the file this recipe was imported from (set automatically by the import pipeline).
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
+		meta=(NoResetToDefault))
+	FString SourceFilePath;
+#endif
+
+public:
+
+	virtual void PostDuplicate(EDuplicateMode::Type DuplicateMode) override;
 
 #if WITH_EDITOR
 	virtual void PostEditChangeChainProperty(FPropertyChangedChainEvent& PropertyChangedEvent) override;
+
+	FString GetSourceFilePath() const;
+	void SetSourceFilePath(const FString& InPath);
+
 #endif
 };
