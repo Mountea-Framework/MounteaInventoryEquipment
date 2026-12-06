@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Modals data table</title>
+  <desc id="description">A thick clay table grid with a raised dialog and one prominent button.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <rect x="10" y="23" width="92" height="86" rx="12" fill="#9B816B"/><rect x="6" y="15" width="92" height="86" rx="12" fill="#CCB79F"/>
+    <path d="M16 39H86M16 61H86M16 82H86M34 28V90M58 28V90" fill="none" stroke="#9B816B" stroke-width="7" stroke-linecap="round"/><rect x="42" y="38" width="73" height="61" rx="12" fill="#9B816B"/><rect x="37" y="30" width="73" height="61" rx="12" fill="#EBDFCD"/><rect x="48" y="43" width="49" height="9" rx="4.5" fill="#CCB79F"/><rect x="59" y="65" width="31" height="14" rx="7" fill="#9B816B"/>
+  </g>
+</svg>

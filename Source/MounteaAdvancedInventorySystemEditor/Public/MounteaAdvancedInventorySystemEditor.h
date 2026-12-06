@@ -27,6 +27,9 @@ public:
 	/* Called when the module is unloaded */
 	virtual void ShutdownModule() override;
 
+	/** Opens the Inventory & Equipment overview in the default browser. */
+	static void OpenDocumentation();
+
 private:
 
 	void RegisterTabSpawners();

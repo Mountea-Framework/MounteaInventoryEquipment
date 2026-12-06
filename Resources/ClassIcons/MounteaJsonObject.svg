@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">JSON object</title>
+  <desc id="description">Two thick clay braces cradle a solid data bead.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <path d="M37 18H33Q22 18 22 31V44Q22 55 12 60Q8 62 12 67Q22 72 22 84V97Q22 110 34 110H38V95H35V83Q35 68 27 64Q35 60 35 45V33H37Z" fill="#9B816B"/>
+    <path d="M91 18H95Q106 18 106 31V44Q106 55 116 60Q120 62 116 67Q106 72 106 84V97Q106 110 94 110H90V95H93V83Q93 68 101 64Q93 60 93 45V33H91Z" fill="#9B816B"/>
+    <path d="M33 10H29Q18 10 18 23V36Q18 47 8 52Q4 54 8 59Q18 64 18 76V89Q18 102 30 102H34V87H31V75Q31 60 23 56Q31 52 31 37V25H33Z" fill="#EBDFCD"/>
+    <path d="M87 10H91Q102 10 102 23V36Q102 47 112 52Q116 54 112 59Q102 64 102 76V89Q102 102 90 102H86V87H89V75Q89 60 97 56Q89 52 89 37V25H87Z" fill="#EBDFCD"/><rect x="42" y="41" width="36" height="36" rx="11" fill="#9B816B"/><rect x="38" y="34" width="36" height="36" rx="11" fill="#CCB79F"/>
+  </g>
+</svg>

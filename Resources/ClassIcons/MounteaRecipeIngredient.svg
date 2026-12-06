@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Recipe ingredient</title>
+  <desc id="description">A rounded mineral chunk accompanied by two deep quantity ticks.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <path d="M18 45 40 23Q44 19 50 21L72 30Q77 32 79 38L88 69Q90 75 85 80L64 103Q60 107 53 105L25 96Q19 94 18 87L12 57Q11 50 18 45Z" fill="#9B816B"/>
+    <path d="M18 39 40 17Q44 13 50 15L72 24Q77 26 79 32L83 62 52 76 16 67 12 51Q11 44 18 39Z" fill="#EBDFCD"/>
+    <path d="M52 76 83 62 85 74 64 97Q60 101 53 99L52 76ZM40 17 52 44 79 32 72 24Z" fill="#CCB79F"/>
+    <path d="M16 67 52 44 52 76Z" fill="#CCB79F"/><rect x="95" y="38" width="10" height="39" rx="5" fill="#9B816B"/><rect x="111" y="44" width="10" height="32" rx="5" fill="#CCB79F"/>
+  </g>
+</svg>

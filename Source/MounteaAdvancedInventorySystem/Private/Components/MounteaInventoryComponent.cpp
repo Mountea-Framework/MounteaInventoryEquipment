@@ -534,6 +534,16 @@ void UMounteaInventoryComponent::RemoveItem_Server_Implementation(const FGuid& I
 	Execute_RemoveItem(this, ItemGuid);
 }
 
+void UMounteaInventoryComponent::DropItem_Server_Implementation(const FGuid& ItemGuid, int32 Quantity)
+{
+	if (UMounteaInventoryStatics::DropItem(this, ItemGuid, Quantity))
+		return;
+
+	const auto notification = UMounteaInventoryStatics::CreateNotificationData(
+		MounteaInventoryNotificationBaseTypes::ItemNotUpdated, this, ItemGuid, 0);
+	Execute_ProcessInventoryNotification(this, notification);
+}
+
 void UMounteaInventoryComponent::PostItemAdded_Client_Implementation(const FMounteaInventoryItem& Item)
 {
 	if (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))

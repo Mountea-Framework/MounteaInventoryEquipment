@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Scriptable action</title>
+  <desc id="description">A standalone thick lightning bolt made from rounded clay.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <path d="M66 12Q70 7 76 10Q80 12 78 19L68 48H98Q107 48 101 57L57 115Q53 121 47 118Q43 116 45 109L54 77H28Q18 77 24 67Z" fill="#9B816B"/>
+    <path d="M60 6Q64 1 70 4Q74 6 72 13L62 42H92Q101 42 95 51L51 109Q47 115 41 112Q37 110 39 103L48 71H22Q12 71 18 61Z" fill="#EBDFCD"/>
+    <path d="M62 42 48 71H22L18 61 43 54Z" fill="#CCB79F"/>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Crafting participant</title>
+  <desc id="description">A maker’s clay apron with a loop and a broad tool pocket.</desc>
+  <g transform="rotate(-8 65 62)">
+    <path d="M46 34V24Q46 11 63 11Q80 11 80 24V34H70V25Q70 21 63 21Q56 21 56 25V34Z" fill="#9B816B"/>
+    <path d="M48 30H77Q80 30 80 34Q80 49 95 56L100 97Q101 104 93 105H32Q25 105 26 98L31 57Q45 50 45 35Q45 30 48 30Z" fill="#9B816B" transform="translate(4 4)"/>
+    <path d="M48 30H77Q80 30 80 34Q80 49 95 56L100 97Q101 104 93 105H32Q25 105 26 98L31 57Q45 50 45 35Q45 30 48 30Z" fill="#CCB79F"/>
+    <path d="M41 66H84V78Q84 89 73 89H52Q41 89 41 78Z" fill="#EBDFCD"/>
+  </g>
+</svg>

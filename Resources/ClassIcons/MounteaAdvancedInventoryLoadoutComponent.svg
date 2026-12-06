@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Loadout component</title>
+  <desc id="description">A fitted clay kit tray with a flask and shield.</desc>
+  <g transform="translate(6 0)">
+    <g transform="rotate(-7 56 60)">
+        <path d="M13 57H87L99 72V95Q99 103 89 103H19Q9 103 9 95V72Z" fill="#9B816B"/>
+        <rect x="8" y="58" width="87" height="37" rx="11" fill="#CCB79F"/>
+        <rect x="17" y="66" width="69" height="20" rx="6" fill="#9B816B"/>
+        <path d="M25 29H42V42Q52 48 52 59Q52 71 36 71Q20 71 20 59Q20 48 25 43Z" fill="#EBDFCD"/>
+        <rect x="24" y="25" width="20" height="9" rx="4" fill="#CCB79F"/>
+        <path d="M0 0Q15 7 30 0V22Q30 37 15 46Q0 37 0 22Z" fill="#EBDFCD" transform="translate(58 26) scale(1)"/>
+        <path d="M73 33V63Q85 55 85 45V33Z" fill="#CCB79F"/>
+      </g>
+  </g>
+</svg>

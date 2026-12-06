@@ -32,6 +32,11 @@ public:
 	UMounteaAdvancedInventoryUIConfig();
 	
 public:
+
+	/** Named configuration assets used by inventory UI widgets. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Templates",
+		meta=(NoResetToDefault))
+	TMap<FString, TSoftObjectPtr<UPrimaryDataAsset>> TemplatesConfig;
 	
 	// --- Inventory
 	

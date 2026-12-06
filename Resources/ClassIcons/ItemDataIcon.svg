@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Item data</title>
+  <desc id="description">A clay item record with a round seal and two broad lines.</desc>
+  <g transform="rotate(-8 63 64)">
+    <path d="M21 25H91L106 40V94Q106 102 98 102H22Q14 102 14 94V33Q14 25 21 25Z" fill="#9B816B" transform="translate(4 5)"/>
+    <path d="M21 25H91L106 40V94Q106 102 98 102H22Q14 102 14 94V33Q14 25 21 25Z" fill="#CCB79F"/>
+    <path d="M17 25H89L103 39H16V33Q16 27 17 25Z" fill="#EBDFCD"/>
+    <rect x="24" y="49" width="32" height="8" rx="4" fill="#9B816B"/>
+    <rect x="24" y="66" width="23" height="8" rx="4" fill="#9B816B"/>
+    <path d="M71 53 89 47 101 59 98 77 79 82 66 69Z" fill="#EBDFCD"/>
+    <path d="m79 82 10-18 12-5-3 18Z" fill="#9B816B"/>
+  </g>
+</svg>
