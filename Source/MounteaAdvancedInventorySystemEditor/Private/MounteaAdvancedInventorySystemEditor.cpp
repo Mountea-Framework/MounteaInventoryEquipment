@@ -26,6 +26,7 @@
 #include "AssetActions/MounteaAdvancedInventoryComponent_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryGlobalConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction.h"
+#include "AssetActions/MounteaInventoryDropConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetEnvConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryItemTemplate_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryCraftingUIConfig_AssetAction.h"
@@ -143,6 +144,8 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 					{ TEXT("MounteaAdvancedEquipmentUIConfig"), TEXT("MounteaAdvancedEquipmentSettingsConfig") },
 					{ TEXT("MounteaAdvancedInventoryThemeConfig"), TEXT("ThemeConfigClassIcon") },
 					{ TEXT("MounteaAdvancedInventoryInteractiveWidgetConfig"), TEXT("InteractiveWidgetConfigIcon") },
+					// Drop config uses the canonical Throw02 layer from Icons_Source.psd.
+					{ TEXT("MounteaInventoryDropConfig"), TEXT("Throw02") },
 					{ TEXT("MounteaAttachmentContainerComponent"), TEXT("AttachmentContainerIcon") },
 					{ TEXT("MounteaEquipmentComponent"), TEXT("EquipmentComponentIcon") },
 					{ TEXT("MounteaInventoryComponent"), TEXT("InventoryComponentIcon") },
@@ -198,6 +201,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventorySettingsConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryThemeConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction>());
+		this->AssetActions.Add(MakeShared<FMounteaInventoryDropConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentSettingsConfig_AssetAction>());
 		this->AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentUIConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryItemTemplate_AssetAction>());
