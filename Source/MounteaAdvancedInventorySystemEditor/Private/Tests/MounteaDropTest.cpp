@@ -51,7 +51,7 @@ bool FMounteaDropTest::RunTest(const FString& Parameters)
 	auto* dropConfig = NewObject<UMounteaInventoryDropConfig>();
 	dropConfig->SpawnCollisionHandling = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	dropConfig->GridSpacing = 100.f;
-	inventoryConfig->TemplatesConfig.Add(TEXT("Drop"), dropConfig);
+	inventoryConfig->TemplatesConfig.Add(TEXT("ItemDropConfig"), dropConfig);
 	settings->AdvancedInventorySettingsConfig = inventoryConfig;
 
 	UWorld* world = testWorld.GetTestWorld();
