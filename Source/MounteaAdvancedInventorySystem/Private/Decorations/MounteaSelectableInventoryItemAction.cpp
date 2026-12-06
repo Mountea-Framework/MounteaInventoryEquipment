@@ -42,7 +42,7 @@ bool UMounteaSelectableInventoryItemAction::ClaimCallbackResponse(const UObject*
 	return true;
 }
 
-bool UMounteaSelectableInventoryItemAction::IsActionVisible(const UMounteaJsonObject* Payload) const
+bool UMounteaSelectableInventoryItemAction::IsActionVisible_Implementation(const UMounteaJsonObject* Payload) const
 {
 	return true;
 }
