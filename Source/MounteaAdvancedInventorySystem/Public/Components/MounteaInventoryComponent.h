@@ -43,6 +43,16 @@ public:
 
 	UMounteaInventoryComponent();
 
+	/**
+	 * Requests an authoritative drop from this inventory's current contents.
+	 * @param ItemGuid Identifier of the stack to drop.
+	 * @param Quantity Number of units requested.
+	 */
+	UFUNCTION(Server, Reliable, Category="Mountea|Inventory & Equipment|Inventory",
+		meta=(MounteaSetter),
+		DisplayName="Request Drop Item on Server")
+	void DropItem_Server(const FGuid& ItemGuid, int32 Quantity);
+
 protected:
 
 	virtual void BeginPlay() override;

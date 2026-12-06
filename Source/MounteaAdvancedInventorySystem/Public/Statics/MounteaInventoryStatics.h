@@ -20,6 +20,7 @@
 
 class UMounteaAdvancedInventorySettings;
 class UMounteaAdvancedInventorySettingsConfig;
+class UMounteaInventoryDropConfig;
 class UMounteaSelectableInventoryItemAction;
 class UMounteaCallbackInventoryItemAction;
 class UMounteaInventoryScriptableAction;
@@ -242,6 +243,15 @@ public:
 		meta=(MounteaGetter),
 		DisplayName="Get Template Config")
 	static UPrimaryDataAsset* GetTemplateConfig(const FString& Key);
+
+	/**
+	 * Loads the Drop entry from the active inventory gameplay settings.
+	 * @return The configured drop settings, or nullptr if the entry is missing or has the wrong type.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Config",
+		meta=(MounteaGetter),
+		DisplayName="Get Drop Config")
+	static UMounteaInventoryDropConfig* GetDropConfig();
 	
 #pragma endregion
 	
@@ -317,6 +327,19 @@ public:
 		meta=(MounteaSetter), 
 		meta=(ExpandBoolAsExecs="ReturnValue"))
 	static bool RemoveItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid);
+
+	/**
+	 * Drops units from a specific inventory stack once the server finds room for the drop.
+	 * @param Target Inventory whose owner determines the drop origin.
+	 * @param ItemGuid Identifier of the stack selected for the drop.
+	 * @param Quantity Number of units to drop from that stack.
+	 * @return On authority, true if the drop was placed and the stack reduced. On an owning client, true if the request was submitted.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		meta=(MounteaSetter),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Drop Item")
+	static bool DropItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity = 1);
 
 	/**
 	 * Checks if can add item to inventory
