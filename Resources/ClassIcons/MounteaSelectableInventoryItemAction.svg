@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Selectable item action</title>
+  <desc id="description">An ivory cursor overlaps a dark clay button. A gap around the pointer separates the two silhouettes.</desc>
+  <g transform="rotate(-6 62 64)">
+    <path d="M14 24 87 24Q101 24 103 38L104 57 103 68 56 41Q51 38 51 46V76H25Q12 76 12 63Z" fill="#9B816B"/>
+    <path d="M22 18H87Q99 18 99 30V61L53 36Q47 33 47 41V68H22Q9 68 9 56V31Q9 18 22 18Z" fill="#CCB79F"/>
+    <path d="M24 28H86Q90 28 90 33V49L54 30Q46 26 41 33Q39 36 39 43V58H24Q19 58 19 52V34Q19 28 24 28Z" fill="#9B816B"/>
+    <path d="M58 48q-3-2-3 2v52q0 5 4 2l12-10 12 19q2 3 6 1l8-5q3-2 1-5L86 85l16-3q6-1 1-5Z" fill="#9B816B" transform="translate(4 4)"/>
+    <path d="M58 48q-3-2-3 2v52q0 5 4 2l12-10 12 19q2 3 6 1l8-5q3-2 1-5L86 85l16-3q6-1 1-5Z" fill="#EBDFCD"/>
+  </g>
+</svg>

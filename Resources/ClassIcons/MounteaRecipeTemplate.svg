@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Recipe template</title>
+  <desc id="description">A closed clay book with a rounded spine, a visible edge of pages and a single hammer stamp.</desc>
+  <g transform="matrix(1 -.15 .08 1 15 27)">
+    <path d="M4 13Q4 5 14 3L74 0Q82 0 87 5L93 12Q96 14 96 19V75Q96 84 87 87L22 91Q15 92 9 87L4 81Q1 77 2 70Z" fill="#9B816B"/>
+    <path d="M11 68 87 59 92 64V74Q91 79 84 80L20 84Q13 84 10 80Q7 74 11 68Z" fill="#EBDFCD"/>
+    <path d="M6 4Q10 0 17 0L75-2Q82-2 86 3L92 9Q94 11 94 16V60Q94 67 86 68L16 73Q6 73 4 80Q0 77 0 70V15Q0 8 6 4Z" fill="#CCB79F"/>
+    <path d="M6 4Q10 0 17 0L19 0 17 65Q17 71 16 73Q6 73 4 80Q0 77 0 70V15Q0 8 6 4Z" fill="#9B816B"/>
+    <path d="M63 16Q65 15 67 17L76 26Q78 29 75 31L70 35Q68 36 66 34L63 31 45 51Q43 53 41 51L36 47Q34 45 36 43L55 24 52 21Q50 19 52 18L57 16Q60 15 63 16Z" fill="#9B816B"/>
+  </g>
+</svg>

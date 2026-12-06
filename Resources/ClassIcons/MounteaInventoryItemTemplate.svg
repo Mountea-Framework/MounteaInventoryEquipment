@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Item template</title>
+  <desc id="description">A thick folded clay card embossed with a parcel.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <path d="M26 14H76L100 38V105Q100 114 90 114H28Q18 114 18 104V25Q18 14 26 14Z" fill="#9B816B"/>
+    <path d="M22 8H73L94 31V98Q94 107 84 107H22Q12 107 12 97V19Q12 8 22 8Z" fill="#EBDFCD"/>
+    <path d="M73 8V26Q73 33 80 33H94Z" fill="#CCB79F"/>
+    <path d="M30 54 52 43Q56 41 60 43L81 54V80Q81 84 77 86L59 96Q55 98 51 96L32 86Q28 84 28 80V59Q28 56 30 54Z" fill="#9B816B"/>
+    <path d="M30 54 55 67 81 54 59 43Q55 41 52 43Z" fill="#CCB79F"/>
+    <path d="M51 67H59V97H51Z" fill="#EBDFCD"/>
+  </g>
+</svg>
