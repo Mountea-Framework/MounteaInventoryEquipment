@@ -485,6 +485,11 @@ void FMounteaAdvancedInventorySystemEditor::SetupDefaultsButtonClicked()
 	MAISSetupDefaultsPopup::Open(report);
 }
 
+void FMounteaAdvancedInventorySystemEditor::OpenDocumentation()
+{
+	FPlatformProcess::LaunchURL(TEXT("https://mountea.tools/docs/advancedinventoryequipmentsystem/overview/"), nullptr, nullptr);
+}
+
 void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 {
 	if (!UToolMenus::Get()->IsMenuRegistered(MounteaAdvancedInventoryToolbar::MounteaSharedMenuName))
@@ -838,10 +843,7 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 							LOCTEXT("MounteaSystemEditor_WikiButton_Label", "Mountea Advanced Inventory Wiki"),
 							LOCTEXT("MounteaSystemEditor_WikiButton_ToolTip", "📖 Open Mountea Advanced Inventory Documentation\n\n❔ Access comprehensive guides, tutorials, and API references. Find detailed examples, best practices, and advanced features to master the Mountea Advanced Inventory System. Your one-stop resource for all documentation needs."),
 							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Wiki"),
-							FToolMenuExecuteAction::CreateLambda([](const FToolMenuContext&)
-							{
-								FPlatformProcess::LaunchURL(TEXT("https://mountea.tools/docs/advancedinventoryequipmentsystem/overview/"), nullptr, nullptr);
-							})
+							FExecuteAction::CreateStatic(&FMounteaAdvancedInventorySystemEditor::OpenDocumentation)
 						));
 						linksSection.AddEntry(FToolMenuEntry::InitMenuEntry(
 							"MounteaInventory_Youtube",
