@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Inventory rarity</title>
+  <desc id="description">A single large faceted clay gemstone with a broad crown and pointed base.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <path d="M29 27Q32 22 39 22H89Q95 22 99 28L117 55Q121 61 116 67L71 114Q65 121 59 114L14 67Q9 61 13 55Z" fill="#9B816B"/>
+    <path d="M23 19Q26 14 33 14H83Q89 14 93 20L111 47Q115 53 110 59L65 106Q59 113 53 106L8 59Q3 53 7 47Z" fill="#EBDFCD"/>
+    <path d="M7 47 39 47 33 14 23 19ZM83 14 77 47H111L93 20ZM39 47 59 110 77 47Z" fill="#CCB79F"/>
+    <path d="M7 47H39L59 110 8 59Q3 53 7 47Z" fill="#9B816B"/>
+  </g>
+</svg>

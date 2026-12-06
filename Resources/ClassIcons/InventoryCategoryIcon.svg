@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Inventory category</title>
+  <desc id="description">A chunky clay tag with a broad hole and a simple impressed category bar.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <path d="M18 32Q18 21 29 21H62Q68 21 73 26L114 67Q121 74 114 82L78 116Q71 122 64 115L22 74Q18 70 18 63Z" fill="#9B816B"/>
+    <path d="M12 24Q12 13 23 13H56Q62 13 67 18L108 59Q115 66 108 74L72 108Q65 114 58 107L16 66Q12 62 12 55Z" fill="#EBDFCD"/><circle cx="35" cy="36" r="10" fill="#9B816B"/>
+    <path d="M51 69 70 88M64 57 83 76" fill="none" stroke="#CCB79F" stroke-width="10" stroke-linecap="round"/>
+  </g>
+</svg>
