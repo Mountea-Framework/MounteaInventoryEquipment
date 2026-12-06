@@ -63,7 +63,8 @@ public:
 	 * 
 	 * @return True if initialization was successful and action is ready to execute, false if setup failed.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions",
+		DisplayName="Initialize Inventory Action")
 	bool InitializeInventoryAction(const UMounteaJsonObject* Payload);
 	virtual bool InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload);
 	
@@ -74,7 +75,8 @@ public:
 	 * 
 	 * @return True if the action can be executed, false if it's currently blocked.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions",
+		DisplayName="Is Action Allowed")
 	bool IsAllowed(const UMounteaJsonObject* Payload) const;
 	virtual bool IsAllowed_Implementation(const UMounteaJsonObject* Payload) const;
 
@@ -85,7 +87,8 @@ public:
 	 * 
 	 * @return Localized text explaining why the action is disabled or unavailable.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions",
+		DisplayName="Get Disallowed Reason")
 	FText GetDisallowedReason(const UMounteaJsonObject* Payload) const;
 	virtual FText GetDisallowedReason_Implementation(const UMounteaJsonObject* Payload) const;
 
@@ -110,7 +113,8 @@ public:
 	/**
 	 * Cancels the action. Mostly used for delayed actions.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions",
+		DisplayName="Cancel Inventory Action")
 	void CancelInventoryAction();
 	virtual void CancelInventoryAction_Implementation();
 
@@ -119,7 +123,8 @@ public:
 	 * 
 	 * @return The gameplay tag used for filtering and identifying this action type.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions",
+		DisplayName="Get Action Tags")
 	FGameplayTagContainer GetInventoryActionTags() const;
 	virtual FGameplayTagContainer GetInventoryActionTags_Implementation() const
 	{
@@ -129,7 +134,8 @@ public:
 	/**
 	 * Called once the action has finished or been cancelled, to release its resources.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Inventory Actions",
+		DisplayName="Cleanup Action")
 	void CleanupInventoryAction();
 	virtual void CleanupInventoryAction_Implementation() {};
 	
