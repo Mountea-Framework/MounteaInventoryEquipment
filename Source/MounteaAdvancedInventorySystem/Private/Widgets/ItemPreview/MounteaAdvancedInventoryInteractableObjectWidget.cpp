@@ -12,6 +12,7 @@
 #include "Settings/TemplatesConfig/MounteaAdvancedInventoryInteractiveWidgetConfig.h"
 #include "Settings/TemplatesConfig/MounteaAdvancedInventoryPreviewEnvironmentSettings.h"
 #include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaInventoryUIStatics.h"
 
 void UMounteaAdvancedInventoryInteractableObjectWidget::NativeConstruct()
 {
@@ -46,7 +47,7 @@ void UMounteaAdvancedInventoryInteractableObjectWidget::NativeDestruct()
 
 bool UMounteaAdvancedInventoryInteractableObjectWidget::InitializeInteractableWidget()
 {
-	auto templateConfig = UMounteaInventoryStatics::GetTemplateConfig(TEXT("InteractivePreview"));
+	auto templateConfig = UMounteaInventoryUIStatics::GetUITemplateConfig(TEXT("InteractivePreview"));
 	if (!templateConfig) return false;
 
 	auto interactiveConfig = Cast<UMounteaAdvancedInventoryInteractiveWidgetConfig>(templateConfig);
