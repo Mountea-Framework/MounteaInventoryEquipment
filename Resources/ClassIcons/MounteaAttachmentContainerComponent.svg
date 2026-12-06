@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Attachment container</title>
+  <desc id="description">An open clay bin holds two attachment sockets.</desc>
+  <g transform="rotate(-6 64 66)">
+    <path d="M12 46Q12 42 17 39L73 19Q78 17 83 19L111 32Q117 35 116 40L110 79Q110 84 104 87L52 109Q47 111 42 107L20 93Q16 90 16 84Z" fill="#9B816B"/>
+    <path d="M13 44 48 59 51 108Q47 111 42 107L20 93Q16 90 16 84Z" fill="#CCB79F"/>
+    <path d="M15 39 73 18Q78 16 84 19L112 32Q119 36 111 40L56 61Q50 64 44 61L15 48Q7 44 15 39Z" fill="#EBDFCD"/>
+    <path d="m27 43 47-17q4-2 8 0l17 8-46 18q-4 2-8 0z" fill="#9B816B"/>
+    <path d="m43 43 11-4 9 4-11 5zm20-8 11-4 9 4-11 5z" fill="#CCB79F"/>
+  </g>
+</svg>

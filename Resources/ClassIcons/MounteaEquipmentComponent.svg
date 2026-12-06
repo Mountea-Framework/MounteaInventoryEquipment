@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Equipment component</title>
+  <desc id="description">An upright clay shield protects the left side of a drawn sword. The blade, guard and grip are visible on the right.</desc>
+  <g transform="rotate(26 86 65)">
+    <path d="M80 27 88 8Q89 5 91 8L99 26V77H80Z" fill="#9B816B"/>
+    <path d="m77 25 9-19q1-3 3 0l8 18v48H77Z" fill="#EBDFCD"/>
+    <path d="M88 7 97 24v48h-9Z" fill="#CCB79F"/>
+    <rect x="82" y="76" width="12" height="30" rx="5" fill="#CCB79F"/>
+    <path d="M69 70h38q4 0 4 4v5q0 4-4 4H69q-4 0-4-4v-5q0-4 4-4Z" fill="#9B816B"/>
+    <rect x="62" y="69" width="46" height="9" rx="4" fill="#EBDFCD"/>
+    <rect x="78" y="101" width="19" height="10" rx="5" fill="#9B816B"/>
+  </g>
+  <g transform="rotate(-8 44 67)">
+    <path d="M16 40q16 0 28-8 13 9 29 8v29q0 23-26 40-30-14-31-40Z" fill="#9B816B"/>
+    <path d="M11 35q17 0 31-9 15 9 31 9v29q0 22-30 41Q13 90 11 65Z" fill="#EBDFCD"/>
+    <path d="M43 40q11 6 22 6v17q0 18-22 33Z" fill="#CCB79F"/>
+  </g>
+</svg>

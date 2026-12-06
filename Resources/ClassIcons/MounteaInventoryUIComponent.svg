@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Inventory UI component</title>
+  <desc id="description">A light clay backpack with a lifting loop, flap and front pocket is centered in the dark screen.</desc>
+  <g transform="matrix(1 -.095 .028 1 10 23)">
+    <path d="M12 0H90Q98 0 103 7L106 12V77Q106 92 94 93H17Q9 93 5 86L1 78V13Z" fill="#9B816B"/>
+    <rect x="0" y="0" width="100" height="87" rx="12" fill="#CCB79F"/>
+    <path d="M12 0H88Q98 0 99 9H1Q3 0 12 0Z" fill="#EBDFCD"/>
+    <rect x="6" y="13" width="88" height="68" rx="7" fill="#9B816B"/>
+    <path d="M35 31v-4q0-12 15-12t15 12v4h-7v-4q0-5-8-5t-8 5v4Z" fill="#EBDFCD"/>
+    <rect x="25" y="27" width="50" height="48" rx="12" fill="#CCB79F"/>
+    <path d="M25 42q0-15 13-15h24q13 0 13 15l-16 5H41Z" fill="#EBDFCD"/>
+    <rect x="34" y="52" width="32" height="16" rx="5" fill="#EBDFCD"/>
+  </g>
+</svg>

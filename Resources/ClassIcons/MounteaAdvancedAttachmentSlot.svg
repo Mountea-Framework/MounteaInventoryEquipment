@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Attachment slot</title>
+  <desc id="description">A clay hexagonal socket with an open center and a visible inner wall.</desc>
+  <g transform="rotate(-9 64 64)">
+    <path d="M15 38 56 18Q62 15 68 18L106 34Q112 37 112 43V77Q112 83 107 86L68 108Q62 111 56 108L18 92Q12 89 12 83V48Q12 41 15 38ZM42 53V71L59 79 82 67V49L65 42Z" fill="#9B816B" fill-rule="evenodd"/>
+    <path d="M17 37 56 18Q62 15 68 18L105 33Q112 36 112 42V59Q112 65 106 68L67 89Q62 92 56 89L19 74Q12 71 12 65V47Q12 41 17 37ZM39 48V61Q39 65 43 67L58 74Q61 75 65 73L83 64Q87 62 87 58V48Q87 44 82 42L67 36Q64 34 60 36L43 44Q39 46 39 48Z" fill="#EBDFCD" fill-rule="evenodd"/>
+    <path d="M13 67Q14 71 20 74L57 89Q61 91 64 90V109Q60 110 56 108L18 92Q12 89 12 83Z" fill="#CCB79F"/>
+  </g>
+</svg>
