@@ -80,6 +80,26 @@ bool FMounteaInventoryItem::IsItemInInventory() const
 	return OwningInventory != nullptr;
 }
 
+bool FMounteaInventoryItem::HasSameStackState(const FMounteaInventoryItem& Other) const
+{
+	return *this == Other && this->Quantity == Other.Quantity && this->Durability == Other.Durability
+		&& this->OwningInventory.GetObject() == Other.OwningInventory.GetObject() && this->CustomData == Other.CustomData
+		&& this->AffectorSlots.OrderIndependentCompareEqual(Other.AffectorSlots);
+}
+
+bool FMounteaInventoryItem::CanStackWith(const FMounteaInventoryItem& Other) const
+{
+	if (!IsValid(this->Template) || this->Template != Other.Template)
+		return false;
+
+	const uint8 itemFlags = static_cast<uint8>(this->Template->ItemFlags);
+	const bool isStackable = (itemFlags & static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable)) != 0;
+	const bool isUnique = (itemFlags & static_cast<uint8>(EInventoryItemFlags::EIIF_Unique)) != 0;
+
+	return isStackable && !isUnique && this->Durability == Other.Durability
+		&& this->CustomData == Other.CustomData && this->AffectorSlots.IsEmpty() && Other.AffectorSlots.IsEmpty();
+}
+
 FString FMounteaInventoryItem::ToString() const
 {
 	//FString Builder;
