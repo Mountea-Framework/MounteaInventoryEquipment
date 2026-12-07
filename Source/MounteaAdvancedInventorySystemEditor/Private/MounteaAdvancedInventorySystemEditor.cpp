@@ -168,6 +168,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 				TEXT("MounteaInventoryDropConfig"),
 				TEXT("MounteaInventoryItemTemplate"),
 				TEXT("MounteaInventoryItemTemplate_Recipe"),
+				TEXT("MounteaInventoryPickupComponent"),
 				TEXT("MounteaInventoryScriptableAction"),
 				TEXT("MounteaInventoryUIComponent"),
 				TEXT("MounteaJsonObject"),
