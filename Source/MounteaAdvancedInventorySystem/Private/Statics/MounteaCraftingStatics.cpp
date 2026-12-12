@@ -612,32 +612,38 @@ TArray<UMounteaRecipeTemplate*> UMounteaCraftingStatics::GetAllRecipeTemplates()
 FMounteaCraftingResult UMounteaCraftingStatics::CraftItem(const TScriptInterface<IMounteaAdvancedCraftingParticipantInterface>& Target, UMounteaRecipeTemplate* TemplateToCraft)
 {
 	FMounteaCraftingResult result;
+	auto failure = [&result](const FText& Reason)
+	{
+		result.FailureReason = Reason;
+		return result;
+	};
+
 	if (!Target || !IsValid(TemplateToCraft) || TemplateToCraft->QuantityPerCreation <= 0)
-		return result;
+		return failure(NSLOCTEXT("MounteaCrafting", "InvalidRecipe", "The recipe or participant is unavailable."));
 	if (!IMounteaAdvancedCraftingParticipantInterface::Execute_IsRecipeKnown(Target.GetObject(), TemplateToCraft))
-		return result;
+		return failure(NSLOCTEXT("MounteaCrafting", "UnknownRecipe", "The recipe has not been learned."));
 
 	const auto craftingStation = IMounteaAdvancedCraftingParticipantInterface::Execute_GetCraftingStation(Target.GetObject());
 	if (TemplateToCraft->RequiredCraftingPlace.IsValid()
 		&& (!IsValidCraftingPlace(craftingStation.GetObject())
 			|| TemplateToCraft->RequiredCraftingPlace != GetCraftingPlaceType(craftingStation.GetObject())))
-		return result;
+		return failure(NSLOCTEXT("MounteaCrafting", "WrongStation", "This recipe requires a different crafting station."));
 
 	const TScriptInterface<IMounteaAdvancedInventoryInterface> inventory = GetParentInventory(Target.GetObject());
 	if (!inventory)
-		return result;
+		return failure(NSLOCTEXT("MounteaCrafting", "MissingInventory", "The crafting inventory is unavailable."));
 
 	UMounteaInventoryItemTemplate* resultTemplate = TemplateToCraft->ResultItem.LoadSynchronous();
 	TMap<UMounteaInventoryItemTemplate*, int32> requiredQuantities;
 	if (!IsValid(resultTemplate) || !GetRecipeRequiredQuantities(TemplateToCraft, requiredQuantities))
-		return result;
+		return failure(NSLOCTEXT("MounteaCrafting", "InvalidIngredients", "The recipe has an invalid output or ingredient."));
 
 	TMap<UMounteaInventoryItemTemplate*, int32> ingredientQuantityCache;
 	TMap<FGuid, int32> quantitiesToConsume;
 	for (const TPair<UMounteaInventoryItemTemplate*, int32>& requirement : requiredQuantities)
 	{
 		if (GetIngredientQuantityCached(inventory, requirement.Key, ingredientQuantityCache) < requirement.Value)
-			return result;
+			return failure(NSLOCTEXT("MounteaCrafting", "MissingIngredients", "There are too few ingredients."));
 
 		// Plan the complete requirement across stacks before changing the inventory.
 		int32 remainingQuantity = requirement.Value;
@@ -653,20 +659,20 @@ FMounteaCraftingResult UMounteaCraftingStatics::CraftItem(const TScriptInterface
 				break;
 		}
 		if (remainingQuantity > 0)
-			return result;
+			return failure(NSLOCTEXT("MounteaCrafting", "MissingIngredients", "There are too few ingredients."));
 	}
 
 	if (!IMounteaAdvancedInventoryInterface::Execute_CanAddItemFromTemplate(inventory.GetObject(), resultTemplate, TemplateToCraft->QuantityPerCreation))
-		return result;
+		return failure(NSLOCTEXT("MounteaCrafting", "OutputCapacity", "The inventory cannot accept the crafted item."));
 
 	for (const TPair<FGuid, int32>& consumption : quantitiesToConsume)
 	{
 		if (!IMounteaAdvancedInventoryInterface::Execute_DecreaseItemQuantity(inventory.GetObject(), consumption.Key, consumption.Value))
-			return result;
+			return failure(NSLOCTEXT("MounteaCrafting", "ConsumeFailure", "An ingredient could not be consumed."));
 	}
 
 	if (!IMounteaAdvancedInventoryInterface::Execute_AddItemFromTemplate(inventory.GetObject(), resultTemplate, TemplateToCraft->QuantityPerCreation, 1))
-		return result;
+		return failure(NSLOCTEXT("MounteaCrafting", "OutputFailure", "The crafted item could not be added."));
 
 	result.bCraftingSuccess = true;
 	return result;
