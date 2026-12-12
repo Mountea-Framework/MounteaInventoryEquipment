@@ -13,6 +13,8 @@
 
 #include "Definitions/MounteaInventoryBaseCommands.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 
 UMounteaAdvancedInventoryGlobalUIConfig::UMounteaAdvancedInventoryGlobalUIConfig()
 {
@@ -72,7 +74,85 @@ TArray<FString> UMounteaAdvancedInventoryGlobalUIConfig::GetModalTypes() const
 	return returnValues;
 }
 
+TArray<FString> UMounteaAdvancedInventoryGlobalUIConfig::GetNotificationTypes() const
+{
+	TSet<FString> notificationTypes = this->NotificationTypes;
+
+	for (const FString& notificationType : MounteaInventoryNotificationBaseTypes::GetAllNotificationTypes())
+	{
+		notificationTypes.Add(notificationType);
+	}
+
+	notificationTypes.Add(TEXT("Crafting Succeeded"));
+	notificationTypes.Add(TEXT("Crafting Failed"));
+
+	for (const TPair<FString, FInventoryNotificationConfig>& notification : this->NotificationConfigs)
+	{
+		notificationTypes.Add(notification.Key);
+	}
+
+	TArray<FString> notificationOptions = notificationTypes.Array();
+	notificationOptions.Sort();
+	return notificationOptions;
+}
+
+TArray<FPropertyTextString> UMounteaAdvancedInventoryGlobalUIConfig::GetNotificationPayloadDefinitionKeys()
+{
+	TArray<FString> definitionKeys;
+	const UMounteaAdvancedInventoryGlobalConfig* globalConfig = UMounteaAdvancedInventoryJsonStatics::GetGlobalJsonConfig();
+
+	if (IsValid(globalConfig))
+		globalConfig->JsonObjectDefinitions.GenerateKeyArray(definitionKeys);
+
+	definitionKeys.Sort();
+	TArray<FPropertyTextString> definitionOptions;
+	FPropertyTextString& noneOption = definitionOptions.AddDefaulted_GetRef();
+	noneOption.DisplayName = NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "NoNotificationPayloadDefinition", "None");
+
+	for (const FString& definitionKey : definitionKeys)
+	{
+		FPropertyTextString& definitionOption = definitionOptions.AddDefaulted_GetRef();
+		definitionOption.ValueString = definitionKey;
+		definitionOption.DisplayName = FText::FromString(definitionKey);
+	}
+
+	return definitionOptions;
+}
+
+const FInventoryNotificationConfig* UMounteaAdvancedInventoryGlobalUIConfig::FindNotificationConfig(const FString& Type) const
+{
+	return this->NotificationConfigs.Find(Type);
+}
+
 #if WITH_EDITOR
+void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultNotificationConfig()
+{
+	auto addDefault = [this](const FString& Type, const FText& SubText, float Duration = 3.0f)
+	{
+		FInventoryNotificationConfig notificationConfig;
+		notificationConfig.SubText = SubText;
+		notificationConfig.bFireAndForget = true;
+		notificationConfig.ExpireDuration = Duration;
+		notificationConfig.PayloadDefinitionKey = Type.StartsWith(TEXT("Crafting ")) ? TEXT("CraftingNotificationPayload") : TEXT("InventoryNotificationPayload");
+		this->NotificationConfigs.FindOrAdd(Type, MoveTemp(notificationConfig));
+	};
+
+	addDefault(MounteaInventoryNotificationBaseTypes::InventoryLimitReached, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "InventoryLimit", "Inventory Limit Reached"));
+	addDefault(MounteaInventoryNotificationBaseTypes::QuantityLimitReached, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "QuantityLimit", "{itemName} Max Quantity"));
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemNotFound, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemNotFound", "{itemName} Not Found"), 3.0f);
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemAdded, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemAdded", "{quantity}x {itemName}"), 2.0f);
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemRemoved, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemRemoved", "-{quantity}x {itemName}"), 2.0f);
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemPartiallyAdded, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemPartiallyAdded", "{quantity}x {itemName}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemPartiallyRemoved, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemPartiallyRemoved", "-{quantity}x {itemName}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemNotUpdated, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemNotUpdated", "Operation Failed!"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityIncreased, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityIncreased", "{itemName} durability increased by {quantity}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityDecreased, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityDecreased", "{itemName} durability decreased by {quantity}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityMax, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityMax", "{itemName} fully repaired"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityZero, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityZero", "{itemName} is broken"));
+	addDefault(TEXT("Crafting Succeeded"), NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingSucceeded", "Crafting completed."));
+	addDefault(TEXT("Crafting Failed"), NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingFailed", "Crafting failed."));
+}
+
 void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultModalTypes()
 {
 	ValidateModalTypes();
@@ -215,4 +295,5 @@ EDataValidationResult UMounteaAdvancedInventoryGlobalUIConfig::IsDataValid(FData
 
 	return Context.GetNumErrors() > 0 ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
 }
+
 #endif
