@@ -28,6 +28,9 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventorySystemStatics : public
 public:
 
 	static bool CanExecuteCosmeticEvents(const UWorld* WorldContext);
+
+	/** Checks the class itself, then an actor's native and Blueprint default component templates. */
+	static bool ClassImplementsInterfaceDeep(const UClass* Class, const UClass* RequiredInterface);
 	
 public:
 
