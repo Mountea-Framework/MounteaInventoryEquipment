@@ -13,6 +13,7 @@
 
 #include "CoreMinimal.h"
 #include "Definitions/MounteaCraftingBaseDataTypes.h"
+#include "Definitions/MounteaAdvancedInventoryNotification.h"
 #include "Definitions/MounteaInventoryBaseDataTypes.h"
 #include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
@@ -43,6 +44,17 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaCraftingStatics : public UBluep
  */
 
 public:
+
+	/**
+	 * Builds a notification for a completed crafting attempt using the owning player's UI configuration.
+	 * @param Recipe Attempted recipe, if available.
+	 * @param Result Authoritative crafting outcome.
+	 * @return Resolved card data with optional recipe and output-item context.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Crafting|Notifications",
+		meta=(MounteaGetter),
+		DisplayName="Create Crafting Notification Data")
+	static FInventoryNotificationData CreateNotificationData(UMounteaRecipeTemplate* Recipe, const FMounteaCraftingResult& Result);
 
 	static bool IsValidRecipeHandler(const UObject* Target);
 

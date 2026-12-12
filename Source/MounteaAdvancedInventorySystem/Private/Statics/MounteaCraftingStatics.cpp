@@ -29,6 +29,45 @@
 #include "Settings/MounteaAdvancedCraftingConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Statics/MounteaInventoryStatics.h"
+#include "Helpers/MounteaJsonObject.h"
+#include "Statics/MounteaInventoryNotificationsStatics.h"
+
+FInventoryNotificationData UMounteaCraftingStatics::CreateNotificationData(UMounteaRecipeTemplate* Recipe, const FMounteaCraftingResult& Result)
+{
+	const FString type = Result.bCraftingSuccess ? TEXT("Crafting Succeeded") : TEXT("Crafting Failed");
+	auto* payload = NewObject<UMounteaJsonObject>();
+	FFormatNamedArguments arguments;
+	payload->SetStringField(TEXT("type"), type, payload);
+
+	if (!Result.bCraftingSuccess)
+		payload->SetIntField(TEXT("severity"), static_cast<int32>(EInventoryNotificationCategory::EINC_Error), payload);
+
+	if (!Result.FailureReason.IsEmpty())
+	{
+		payload->SetTextField(TEXT("reason"), Result.FailureReason, payload);
+		arguments.Add(TEXT("reason"), Result.FailureReason);
+	}
+
+	if (IsValid(Recipe))
+	{
+		payload->SetGuidField(TEXT("recipeGuid"), Recipe->RecipeGuid, payload);
+		payload->SetStringField(TEXT("recipeName"), Recipe->GetName(), payload);
+		payload->SetIntField(TEXT("quantity"), Recipe->QuantityPerCreation, payload);
+		const auto* output = Recipe->ResultItem.LoadSynchronous();
+
+		if (IsValid(output))
+		{
+			payload->SetTextField(TEXT("itemName"), output->DisplayName, payload);
+			payload->SetStringField(TEXT("categoryId"), output->ItemCategory, payload);
+			payload->SetStringField(TEXT("subCategoryId"), output->ItemSubCategory, payload);
+			payload->SetStringField(TEXT("thumbnail"), output->ItemThumbnail.ToSoftObjectPath().ToString(), payload);
+			arguments.Add(TEXT("itemName"), output->DisplayName);
+		}
+	}
+
+	return UMounteaInventoryNotificationsStatics::BuildNotificationData(type, payload, arguments);
+}
+
 
 #define MOUNTEA_BIND_CRAFTING_DELEGATE(Target, Binding, HandleGetter) \
 	if (!IsValid(Target) || !(Binding).IsBound()) \
