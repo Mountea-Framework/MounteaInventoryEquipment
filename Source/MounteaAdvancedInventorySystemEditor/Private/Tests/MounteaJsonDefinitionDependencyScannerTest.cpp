@@ -27,6 +27,7 @@
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
+#include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Slate/SMounteaJsonDefinitionDependencyList.h"
 #include "Helpers/MounteaJsonDefinitionDeletionCheck.h"
 
@@ -310,6 +311,58 @@ bool FMounteaNotificationDefinitionCompositionTest::RunTest(const FString& Param
 			TestEqual(*(key + TEXT(" shared item context edits propagate")), resolvedThumbnail->DefaultIntValue, 11);
 		if (key == TEXT("CraftingNotificationPayload"))
 			TestNull(TEXT("Crafting has no durability delta"), findField(resolved, TEXT("durabilityDelta")));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaNotificationSettingsTest,
+	"Mountea.InventorySystemEditor.Notification.Settings",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaNotificationSettingsTest::RunTest(const FString& Parameters)
+{
+	auto* config = NewObject<UMounteaAdvancedInventoryGlobalUIConfig>();
+	TestNull(TEXT("Empty UI config suppresses an absent built-in notification"), config->FindNotificationConfig(MounteaInventoryNotificationBaseTypes::ItemAdded));
+	TestNull(TEXT("Unknown type stays unavailable"), config->FindNotificationConfig(TEXT("Unknown")));
+	FInventoryNotificationConfig authored;
+	authored.Text = NSLOCTEXT("NotificationSettingsTest", "CustomTitle", "Custom title");
+	authored.SubText = NSLOCTEXT("NotificationSettingsTest", "CustomBody", "Custom body");
+	authored.bIsEnabled = false;
+	authored.ExpireDuration = 17.0f;
+	authored.NotificationWidgetClassOverride = TSoftClassPtr<UUserWidget>(FSoftObjectPath(TEXT("/Game/Tests/WBP_Custom.WBP_Custom_C")));
+	config->NotificationTypes.Add(TEXT("Custom Notification"));
+	config->NotificationConfigs.Add(TEXT("Custom Notification"), authored);
+	config->NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::ItemAdded, authored);
+	TestTrue(TEXT("Lookup returns the authored custom row"), config->FindNotificationConfig(TEXT("Custom Notification")) == config->NotificationConfigs.Find(TEXT("Custom Notification")));
+	config->SetDefaultNotificationConfig();
+	const auto& retained = config->NotificationConfigs.FindChecked(MounteaInventoryNotificationBaseTypes::ItemAdded);
+	TestTrue(TEXT("Adding defaults preserves every authored row value"), FInventoryNotificationConfig::StaticStruct()->CompareScriptStruct(&authored, &retained, 0));
+	TestTrue(TEXT("Durability zero default is supplied"), config->NotificationConfigs.Contains(MounteaInventoryNotificationBaseTypes::DurabilityZero));
+	TestTrue(TEXT("Crafting failure default is supplied"), config->NotificationConfigs.Contains(TEXT("Crafting Failed")));
+	TestEqual(TEXT("Inventory defaults use the inventory schema"), config->NotificationConfigs.FindChecked(MounteaInventoryNotificationBaseTypes::DurabilityZero).PayloadDefinitionKey, FString(TEXT("InventoryNotificationPayload")));
+	TestEqual(TEXT("Crafting defaults use the crafting schema"), config->NotificationConfigs.FindChecked(TEXT("Crafting Failed")).PayloadDefinitionKey, FString(TEXT("CraftingNotificationPayload")));
+	config->NotificationConfigs.Remove(MounteaInventoryNotificationBaseTypes::ItemRemoved);
+	TestNull(TEXT("Deleting a default row suppresses that notification"), config->FindNotificationConfig(MounteaInventoryNotificationBaseTypes::ItemRemoved));
+
+	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
+	const auto previousConfig = settings->GlobalConfig;
+	ON_SCOPE_EXIT
+	{
+		settings->GlobalConfig = previousConfig;
+	};
+	auto* globalConfig = NewObject<UMounteaAdvancedInventoryGlobalConfig>();
+	globalConfig->SetupNotificationDefinitions();
+	settings->GlobalConfig = globalConfig;
+	const TArray<FPropertyTextString> payloadOptions = UMounteaAdvancedInventoryGlobalUIConfig::GetNotificationPayloadDefinitionKeys();
+	TestEqual(TEXT("Payload options include all definitions and None"), payloadOptions.Num(), 5);
+	TestTrue(TEXT("Payload None option stores an empty key"), payloadOptions.Num() > 0 && payloadOptions[0].ValueString.IsEmpty());
+	TestTrue(TEXT("Payload None option has a visible label"), payloadOptions.Num() > 0 && !payloadOptions[0].DisplayName.IsEmpty());
+	for (const auto& pair : globalConfig->JsonObjectDefinitions)
+	{
+		TestTrue(*(pair.Key + TEXT(" appears as a payload option")), payloadOptions.ContainsByPredicate([&pair](const FPropertyTextString& Option)
+		{
+			return Option.ValueString == pair.Key && !Option.DisplayName.IsEmpty();
+		}));
 	}
 	return true;
 }
