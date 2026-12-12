@@ -37,6 +37,7 @@ public class MounteaAdvancedInventorySystemEditor : ModuleRules
 				"CoreUObject", 
 				"Engine", 
 				"UnrealEd",
+				"NetCore",
 				"AssetTools", 
 				
 				"MounteaAdvancedInventorySystem",
