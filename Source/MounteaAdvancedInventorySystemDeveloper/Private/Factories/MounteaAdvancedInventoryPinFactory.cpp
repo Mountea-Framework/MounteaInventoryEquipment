@@ -19,12 +19,14 @@
 #include "Slate/SPinTypeJsonDefinitionSelector.h"
 #include "Slate/SPinTypeModalRowSelector.h"
 #include "Slate/SPinTypeModalTypeSelector.h"
+#include "Slate/SPinTypeNotificationTypeSelector.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraph/EdGraphNode.h"
 #include "K2Nodes/K2Node_BreakJsonObjectByDefinition.h"
 #include "K2Nodes/K2Node_ConstructJsonObjectFromDefinition.h"
 #include "K2Nodes/K2Node_MounteaAdvancedInventoryCallFunction.h"
 #include "K2Nodes/K2Node_SwitchModalType.h"
+#include "K2Nodes/K2Node_SwitchNotificationType.h"
 
 TSharedPtr<SGraphPin> FMounteaInventoryPinFactory::CreatePin(UEdGraphPin* Pin) const
 {
@@ -47,6 +49,9 @@ TSharedPtr<SGraphPin> FMounteaInventoryPinFactory::CreatePin(UEdGraphPin* Pin) c
 		if (callFunctionNode->ShouldUseModalTypeSelector(Pin))
 			return SNew(SPinTypeModalTypeSelector, Pin);
 
+		if (callFunctionNode->ShouldUseNotificationTypeSelector(Pin))
+			return SNew(SPinTypeNotificationTypeSelector, Pin);
+
 		if (callFunctionNode->ShouldUseModalRowSelector(Pin))
 			return SNew(SPinTypeModalRowSelector, Pin);
 	}
@@ -67,6 +72,12 @@ TSharedPtr<SGraphPin> FMounteaInventoryPinFactory::CreatePin(UEdGraphPin* Pin) c
 	{
 		if (switchModalTypeNode->ShouldUseModalTypeSelector(Pin))
 			return SNew(SPinTypeModalTypeSelector, Pin);
+	}
+
+	if (UK2Node_SwitchNotificationType* switchNotificationTypeNode = Cast<UK2Node_SwitchNotificationType>(Pin->GetOwningNode()))
+	{
+		if (switchNotificationTypeNode->ShouldUseNotificationTypeSelector(Pin))
+			return SNew(SPinTypeNotificationTypeSelector, Pin);
 	}
 
 	return nullptr;
