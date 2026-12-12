@@ -10,6 +10,7 @@
 // For more information, visit: https://mountea.tools
 
 #include "Misc/AutomationTest.h"
+#include "Misc/ScopeExit.h"
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
@@ -25,6 +26,7 @@
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
+#include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Slate/SMounteaJsonDefinitionDependencyList.h"
 #include "Helpers/MounteaJsonDefinitionDeletionCheck.h"
 
@@ -55,17 +57,27 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	previous.Fields.AddDefaulted_GetRef().FieldName = TEXT("itemGuid");
 	config->SetupDefaults();
 
-	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 28);
+	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
+	const auto previousConfig = settings->GlobalConfig;
+	ON_SCOPE_EXIT
+	{
+		settings->GlobalConfig = previousConfig;
+	};
+	settings->GlobalConfig = config;
+
+	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 32);
 	TestFalse(TEXT("Unused key removed"), config->JsonObjectDefinitions.Contains(TEXT("CraftingAction")));
 
-	auto checkField = [this, config](const FString& DefinitionKey, const FName FieldName, const FName PinCategory,
+	auto checkField = [this](const FString& DefinitionKey, const FName FieldName, const FName PinCategory,
 		UObject* SubCategoryObject, const EPinContainerType ContainerType, const bool Required)
 	{
-		const FMounteaJsonObjectDefinition* definition = config->JsonObjectDefinitions.Find(DefinitionKey);
-		if (!TestNotNull(*FString::Printf(TEXT("%s exists"), *DefinitionKey), definition))
+		FMounteaJsonObjectDefinition resolvedDefinition;
+		TArray<FString> errors;
+		if (!TestTrue(*(DefinitionKey + TEXT(" resolves")), UMounteaAdvancedInventoryJsonStatics::ResolveJsonObjectDefinitionByKey(DefinitionKey, resolvedDefinition, errors)))
 			return;
 
-		const FMounteaJsonObjectDefinitionField* field = definition->Fields.FindByPredicate([FieldName](const FMounteaJsonObjectDefinitionField& Field)
+		TestEqual(*(DefinitionKey + TEXT(" resolution errors")), errors.Num(), 0);
+		const FMounteaJsonObjectDefinitionField* field = resolvedDefinition.Fields.FindByPredicate([FieldName](const FMounteaJsonObjectDefinitionField& Field)
 		{
 			return Field.FieldName == FieldName;
 		});
@@ -80,14 +92,14 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 		TestEqual(*(label + TEXT(" required")), field->bRequired, Required);
 	};
 
-	auto checkDefinition = [this, config](const FString& DefinitionKey, const int32 FieldCount)
+	auto checkDefinition = [this, config](const FString& DefinitionKey, const int32 FieldCount, const int32 IncludeCount = 0)
 	{
 		const FMounteaJsonObjectDefinition* definition = config->JsonObjectDefinitions.Find(DefinitionKey);
 		if (!TestNotNull(*FString::Printf(TEXT("%s exists"), *DefinitionKey), definition))
 			return;
 
 		TestEqual(*(DefinitionKey + TEXT(" field count")), definition->Fields.Num(), FieldCount);
-		TestEqual(*(DefinitionKey + TEXT(" has no hidden inherited fields")), definition->IncludedDefinitions.Num(), 0);
+		TestEqual(*(DefinitionKey + TEXT(" include count")), definition->IncludedDefinitions.Num(), IncludeCount);
 	};
 
 	checkDefinition(TEXT("ItemAction"), 3);
@@ -129,6 +141,62 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	checkDefinition(TEXT("FooterActionsSnapshotGroup"), 2);
 	checkField(TEXT("FooterActionsSnapshotGroup"), TEXT("groupId"), TEXT("struct"), FGameplayTag::StaticStruct(), EPinContainerType::None, true);
 	checkField(TEXT("FooterActionsSnapshotGroup"), TEXT("entries"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::Array, true);
+	checkDefinition(TEXT("NotificationBasePayload"), 5);
+	checkDefinition(TEXT("NotificationItemContext"), 5);
+	for (const FName fieldName : { FName(TEXT("type")), FName(TEXT("severity")), FName(TEXT("backgroundColor")), FName(TEXT("showProgressBar")), FName(TEXT("canBeClosed")) })
+	{
+		const auto& fields = config->JsonObjectDefinitions.FindChecked(TEXT("NotificationBasePayload")).Fields;
+		TestTrue(*(fieldName.ToString() + TEXT(" belongs to shared presentation")), fields.ContainsByPredicate([fieldName](const FMounteaJsonObjectDefinitionField& Field)
+		{
+			return Field.FieldName == fieldName;
+		}));
+	}
+	for (const FName fieldName : { FName(TEXT("itemGuid")), FName(TEXT("itemName")), FName(TEXT("categoryId")), FName(TEXT("subCategoryId")), FName(TEXT("thumbnail")) })
+	{
+		const auto& fields = config->JsonObjectDefinitions.FindChecked(TEXT("NotificationItemContext")).Fields;
+		TestTrue(*(fieldName.ToString() + TEXT(" belongs to shared item context")), fields.ContainsByPredicate([fieldName](const FMounteaJsonObjectDefinitionField& Field)
+		{
+			return Field.FieldName == fieldName;
+		}));
+	}
+	checkDefinition(TEXT("InventoryNotificationPayload"), 2, 2);
+	checkDefinition(TEXT("CraftingNotificationPayload"), 4, 2);
+	for (const FString& definitionKey : { FString(TEXT("InventoryNotificationPayload")), FString(TEXT("CraftingNotificationPayload")) })
+	{
+		const auto& includes = config->JsonObjectDefinitions.FindChecked(definitionKey).IncludedDefinitions;
+		TestTrue(*(definitionKey + TEXT(" includes presentation")), includes.ContainsByPredicate([](const FMounteaJsonObjectDefinitionInclude& Include)
+		{
+			return Include.DefinitionKey == TEXT("NotificationBasePayload");
+		}));
+		TestTrue(*(definitionKey + TEXT(" includes item context")), includes.ContainsByPredicate([](const FMounteaJsonObjectDefinitionInclude& Include)
+		{
+			return Include.DefinitionKey == TEXT("NotificationItemContext");
+		}));
+		FMounteaJsonObjectDefinition resolved;
+		TArray<FString> errors;
+		TestTrue(*(definitionKey + TEXT(" resolves flat schema")), UMounteaAdvancedInventoryJsonStatics::ResolveJsonObjectDefinitionByKey(definitionKey, resolved, errors));
+		TestEqual(*(definitionKey + TEXT(" resolved field count")), resolved.Fields.Num(), definitionKey == TEXT("InventoryNotificationPayload") ? 12 : 14);
+		checkField(definitionKey, TEXT("type"), TEXT("string"), nullptr, EPinContainerType::None, true);
+		checkField(definitionKey, TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("itemName"), TEXT("text"), nullptr, EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("categoryId"), TEXT("string"), nullptr, EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("subCategoryId"), TEXT("string"), nullptr, EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("thumbnail"), TEXT("string"), nullptr, EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("severity"), TEXT("int"), nullptr, EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("showProgressBar"), TEXT("bool"), nullptr, EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("canBeClosed"), TEXT("bool"), nullptr, EPinContainerType::None, false);
+		checkField(definitionKey, TEXT("backgroundColor"), TEXT("string"), nullptr, EPinContainerType::None, false);
+		for (const auto& field : resolved.Fields)
+		{
+			TestEqual(*(definitionKey + TEXT(".") + field.FieldName.ToString() + TEXT(" omission")), field.bOmitIfUnset, !field.bRequired);
+		}
+	}
+	checkField(TEXT("InventoryNotificationPayload"), TEXT("durabilityDelta"), TEXT("real"), nullptr, EPinContainerType::None, false);
+	checkField(TEXT("InventoryNotificationPayload"), TEXT("quantity"), TEXT("int"), nullptr, EPinContainerType::None, true);
+	checkField(TEXT("CraftingNotificationPayload"), TEXT("recipeGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, false);
+	checkField(TEXT("CraftingNotificationPayload"), TEXT("recipeName"), TEXT("text"), nullptr, EPinContainerType::None, false);
+	checkField(TEXT("CraftingNotificationPayload"), TEXT("reason"), TEXT("text"), nullptr, EPinContainerType::None, false);
+	checkField(TEXT("CraftingNotificationPayload"), TEXT("quantity"), TEXT("int"), nullptr, EPinContainerType::None, false);
 
 	for (const FString& definitionKey : { FString(TEXT("ItemAction")), FString(TEXT("ItemSelected_ItemActions")), FString(TEXT("ItemSelected_ItemAction")) })
 	{
