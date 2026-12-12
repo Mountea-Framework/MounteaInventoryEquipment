@@ -111,8 +111,9 @@ public:
 		meta=(DisplayPriority=8))
 	FGameplayTagContainer Tags;
 
-	/** The actor spawned when the item is used, dropped, or equipped. */
+	/** Optional actor spawned when the item is used, dropped, or equipped. The actor or one of its default components must implement IMounteaInventoryPickup. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Primary Data",
+		meta=(MustImplementDeep="/Script/MounteaAdvancedInventorySystem.MounteaInventoryPickup"),
 		meta=(NoResetToDefault),
 		meta=(DisplayPriority=9))
 	TSoftClassPtr<AActor> SpawnActor;
