@@ -14,7 +14,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Blueprint/UserWidget.h"
-#include "Components/MounteaDroppedItemComponent.h"
+#include "Components/MounteaInventoryPickupComponent.h"
 #include "Components/MounteaInventoryComponent.h"
 #include "Components/MounteaInventoryUIComponent.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
@@ -22,7 +22,7 @@
 #include "Engine/DataTable.h"
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
-#include "Engine/StaticMeshActor.h"
+#include "MounteaPickupTestProbe.h"
 #include "GameFramework/PlayerController.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Widgets/MounteaInventorySystemWrapperWidgetInterface.h"
@@ -34,6 +34,7 @@
 #include "Settings/TemplatesConfig/MounteaInventoryDropConfig.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaInventoryPickupStatics.h"
 #include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
 #include "Subsystems/MounteaAdvancedInventoryUISubsystem.h"
 #include "Tests/AutomationCommon.h"
@@ -47,7 +48,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaDropModalTest, "Mountea.InventorySystem
 bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 {
 	FTestWorldWrapper testWorld;
-	if (!TestTrue(TEXT("Create isolated modal world"), testWorld.CreateTestWorld(EWorldType::GamePreview)))
+	if (!TestTrue(TEXT("Create isolated modal world"), testWorld.CreateTestWorld(EWorldType::GamePreview)) ||
+		!TestTrue(TEXT("Start isolated modal world"), testWorld.BeginPlayInTestWorld()))
 		return false;
 
 	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
@@ -111,9 +113,7 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 	};
 	auto* controller = world->SpawnActor<APlayerController>();
 	controller->SetPlayer(player);
-	// This preview world has not initialized gameplay actors, so register its controller explicitly.
-	// FLocalPlayerContext resolves ownership through the world's controller list before allowing focus.
-	world->AddController(controller);
+	// The started preview world registers this controller during initialization.
 	auto* hud = player->GetSubsystem<UMounteaAdvancedInventorySharedHUDSubsystem>();
 	if (!TestNotNull(TEXT("Create isolated shared HUD subsystem"), hud))
 		return false;
@@ -148,7 +148,7 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 	uiSubsystem->RegisterInventoryUIManager(manager);
 	auto* itemTemplate = NewObject<UMounteaInventoryItemTemplate>();
 	itemTemplate->MaxQuantity = 20;
-	itemTemplate->SpawnActor = AStaticMeshActor::StaticClass();
+	itemTemplate->SpawnActor = AMounteaPickupTestProbe::StaticClass();
 	auto* drop = NewObject<UMounteaSelectableInventoryItemAction>(itemTemplate, dropClass);
 	itemTemplate->ItemActions.Add(drop);
 	UMounteaInventoryStatics::AddItemFromTemplate(inventory, itemTemplate, 10);
@@ -157,6 +157,12 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 		return false;
 	const FGuid guid = items[0].GetGuid();
 	auto* subject = UMounteaInventoryStatics::CreateItemActionPayload(inventory, guid);
+	TestTrue(TEXT("Authored Drop action permits an actor implementing the pickup contract"), drop->IsAllowed(subject));
+	itemTemplate->SpawnActor = AActor::StaticClass();
+	TestFalse(TEXT("Authored Drop action disables a plain actor class"), drop->IsAllowed(subject));
+	itemTemplate->SpawnActor.Reset();
+	TestFalse(TEXT("Authored Drop action disables an unset actor class"), drop->IsAllowed(subject));
+	itemTemplate->SpawnActor = AMounteaPickupTestProbe::StaticClass();
 	auto create = [&]()
 	{
 		return UMounteaInventoryScriptableAction::CreateInvocation(manager, drop, subject, subject);
@@ -172,7 +178,7 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 	TArray<AActor*> spawns;
 	const auto listener = world->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([&](AActor* Actor)
 	{
-		if (Actor->IsA<AStaticMeshActor>())
+		if (Actor->IsA<AMounteaPickupTestProbe>())
 			spawns.Add(Actor);
 	}));
 	ON_SCOPE_EXIT
@@ -232,10 +238,10 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 	TestNull(TEXT("Confirm clears wrapper modal reference"), activeModal());
 	if (!TestEqual(TEXT("Confirm spawns exactly one dropped actor"), spawns.Num(), 1))
 		return false;
-	auto* stack = spawns[0]->FindComponentByClass<UMounteaDroppedItemComponent>();
+	auto* stack = spawns[0]->FindComponentByClass<UMounteaInventoryPickupComponent>();
 	if (!TestNotNull(TEXT("Confirmed actor carries dropped stack"), stack))
 		return false;
-	TestEqual(TEXT("Actor carries selected three units"), stack->DroppedItem.GetQuantity(), 3);
+	TestEqual(TEXT("Actor carries selected three units"), UMounteaInventoryPickupStatics::GetPickupItem(stack).GetQuantity(), 3);
 	IMounteaInventoryGenericWidgetInterface::Execute_ConsumeUIInput(modal, confirmTag, input, 0.f);
 	TestEqual(TEXT("Repeated confirm cannot spawn another actor"), spawns.Num(), 1);
 	TestEqual(TEXT("Repeated confirm preserves remaining units"), quantity(), 7);
