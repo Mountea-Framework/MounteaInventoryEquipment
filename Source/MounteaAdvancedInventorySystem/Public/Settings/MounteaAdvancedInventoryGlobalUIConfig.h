@@ -251,5 +251,6 @@ public:
 public:
 	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
 	void ValidateThemeRules(const UMounteaAdvancedInventoryThemeConfig* Theme, FDataValidationContext& Context) const;
+	void ValidateNotifications(FDataValidationContext& Context) const;
 #endif
 };

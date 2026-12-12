@@ -292,8 +292,67 @@ EDataValidationResult UMounteaAdvancedInventoryGlobalUIConfig::IsDataValid(FData
 		Context.AddError(FText::FromString(FString::Printf(TEXT("Cannot resolve base theme '%s'."), *this->BaseTheme.ToSoftObjectPath().ToString())));
 
 	this->ValidateThemeRules(theme, Context);
+	this->ValidateNotifications(Context);
 
 	return Context.GetNumErrors() > 0 ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
 }
 
+void UMounteaAdvancedInventoryGlobalUIConfig::ValidateNotifications(FDataValidationContext& Context) const
+{
+	for (const TPair<FString, FInventoryNotificationConfig>& notification : this->NotificationConfigs)
+	{
+		const FInventoryNotificationConfig& notificationConfig = notification.Value;
+		TSet<FString> placeholders { TEXT("quantity"), TEXT("itemName"), TEXT("type"), TEXT("recipeName"), TEXT("reason") };
+
+		if (notification.Key.IsEmpty())
+			Context.AddError(FText::FromString(TEXT("Notification configuration requires a non-empty type key.")));
+
+		if (!notificationConfig.PayloadDefinitionKey.IsEmpty())
+		{
+			FMounteaJsonObjectDefinition definition;
+			TArray<FString> errors;
+
+			if (!UMounteaAdvancedInventoryJsonStatics::ResolveJsonObjectDefinitionByKey(notificationConfig.PayloadDefinitionKey, definition, errors))
+			{
+				Context.AddError(FText::FromString(FString::Printf(TEXT("Notification '%s' has an unresolved payload definition '%s': %s"), *notification.Key, *notificationConfig.PayloadDefinitionKey, *FString::Join(errors, TEXT("; ")))));
+			}
+			else
+			{
+				for (const FMounteaJsonObjectDefinitionField& field : definition.Fields)
+				{
+					const FName category = field.FieldValueType.PinCategory;
+
+					if (field.FieldValueType.ContainerType == EPinContainerType::None
+						&& (category == TEXT("string") || category == TEXT("text") || category == TEXT("name")
+							|| category == TEXT("int") || category == TEXT("int64") || category == TEXT("real") || category == TEXT("bool") || category == TEXT("byte")))
+						placeholders.Add(field.FieldName.ToString());
+				}
+			}
+		}
+
+		for (const FText& text : { notificationConfig.Text, notificationConfig.SubText })
+		{
+			const FTextFormat format = FTextFormat::FromString(text.ToString());
+
+			if (!format.IsValid())
+			{
+				Context.AddError(FText::FromString(FString::Printf(TEXT("Notification '%s' has an invalid text template."), *notification.Key)));
+				continue;
+			}
+
+			// Untyped payloads may supply custom scalar fields at runtime.
+			if (notificationConfig.PayloadDefinitionKey.IsEmpty())
+				continue;
+
+			TArray<FString> argumentNames;
+			format.GetFormatArgumentNames(argumentNames);
+
+			for (const FString& argumentName : argumentNames)
+			{
+				if (!placeholders.Contains(argumentName))
+					Context.AddError(FText::FromString(FString::Printf(TEXT("Notification '%s' uses unsupported template placeholder '{%s}'."), *notification.Key, *argumentName)));
+			}
+		}
+	}
+}
 #endif
