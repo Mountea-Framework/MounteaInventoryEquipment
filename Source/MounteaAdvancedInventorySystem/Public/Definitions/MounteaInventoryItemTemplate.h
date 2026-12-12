@@ -265,7 +265,7 @@ protected:
 	
 	// JSON manifest of the Inventory Item.
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
-		meta=(Multiline), 
+		meta=(DisplayAsJson),
 		meta=(NoResetToDefault),
 		meta=(DisplayPriority=29))
 	FString JsonManifest;
