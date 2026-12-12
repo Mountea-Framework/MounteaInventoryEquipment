@@ -523,9 +523,27 @@ public:
 		meta=(MounteaSetter))
 	static void ProcessInventoryNotification(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FInventoryNotificationData& Notification);
 
+	/**
+	 * Builds inventory feedback from a configured type and a snapshot of the requested item.
+	 * Missing items retain the requested identity and use the configured text fallback.
+	 *
+	 * @param Type Notification type key in the Global UI Config.
+	 * @param SourceInventory Inventory used to resolve the item at construction time.
+	 * @param ItemGuid Original item instance identifier, including when the item no longer exists.
+	 * @param QuantityDelta Display amount; its absolute value is used by existing quantity templates.
+	 * @return Formatted notification, or a suppressed result for an invalid source, missing type or disabled config.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Notifications",
+		meta=(MounteaGetter),
+		meta=(MounteaNotificationType),
+		meta=(MounteaNotificationTypePin="Type"),
+		DisplayName="Create Inventory Notification Data")
 	static FInventoryNotificationData CreateNotificationData(const FString& Type, const TScriptInterface<IMounteaAdvancedInventoryInterface>& SourceInventory,
-		const FGuid& ItemGuid, const int32 QuantityDelta
-	);
+		const FGuid& ItemGuid, const int32 QuantityDelta);
+
+	/** Native snapshot path for producers that already hold the item, including pre-removal callbacks. */
+	static FInventoryNotificationData CreateNotificationDataFromItem(const FString& Type, const TScriptInterface<IMounteaAdvancedInventoryInterface>& SourceInventory,
+		const FMounteaInventoryItem& Item, const int32 QuantityDelta, const float DurabilityDelta = 0.0f);
 #pragma endregion 
 	
 	/**

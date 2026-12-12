@@ -35,6 +35,7 @@
 #include "Settings/TemplatesConfig/MounteaInventoryDropConfig.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Statics/MounteaInventorySystemStatics.h"
+#include "Statics/MounteaInventoryNotificationsStatics.h"
 
 #define MOUNTEA_BIND_INVENTORY_DELEGATE(Target, Binding, HandleGetter) \
 	if (!IsValid(Target) || !(Binding).IsBound()) \
@@ -826,33 +827,74 @@ FInventoryNotificationData UMounteaInventoryStatics::CreateNotificationData(
 	const FString& Type,
 	const TScriptInterface<IMounteaAdvancedInventoryInterface>& SourceInventory,
 	const FGuid& ItemGuid,
-	const int32 QuantityDelta
-)
+	const int32 QuantityDelta)
 {
-	const UMounteaAdvancedInventorySettingsConfig* Config = GetDefault<UMounteaAdvancedInventorySettings>()->AdvancedInventorySettingsConfig.LoadSynchronous();
-	if (!Config) return FInventoryNotificationData();
+	if (!IsValid(SourceInventory.GetObject()) || !SourceInventory.GetObject()->Implements<UMounteaAdvancedInventoryInterface>())
+	{
+		FInventoryNotificationData notification;
+		notification.bIsSuppressed = true;
+		return notification;
+	}
 
-	const FInventoryNotificationConfig* NotifConfig = Config->NotificationConfigs.Find(Type);
-	if (!NotifConfig) return FInventoryNotificationData();
+	auto item = IMounteaAdvancedInventoryInterface::Execute_FindItem(SourceInventory.GetObject(), FInventoryItemSearchParams(ItemGuid));
+	item.Guid = ItemGuid;
+	return CreateNotificationDataFromItem(Type, SourceInventory, item, QuantityDelta);
+}
 
-	auto inventoryItem = SourceInventory->Execute_FindItem(SourceInventory.GetObject(), FInventoryItemSearchParams(ItemGuid));
-	/* if (!inventoryItem.IsItemValid()) return FInventoryNotificationData();*/ // TODO: How to process failed Item?
+FInventoryNotificationData UMounteaInventoryStatics::CreateNotificationDataFromItem(
+	const FString& Type,
+	const TScriptInterface<IMounteaAdvancedInventoryInterface>& SourceInventory,
+	const FMounteaInventoryItem& Item,
+	const int32 QuantityDelta,
+	const float DurabilityDelta)
+{
+	if (!IsValid(SourceInventory.GetObject()) || !SourceInventory.GetObject()->Implements<UMounteaAdvancedInventoryInterface>())
+	{
+		FInventoryNotificationData notification;
+		notification.bIsSuppressed = true;
+		return notification;
+	}
 
-	FText notificationText = NotifConfig->MessageTemplate;
-	notificationText = UMounteaInventorySystemStatics::ReplaceRegexInText(TEXT("${quantity}"), FText::AsNumber(FMath::Abs(QuantityDelta)), notificationText);
-	notificationText = UMounteaInventorySystemStatics::ReplaceRegexInText(TEXT("${itemName}"), inventoryItem.GetItemName(), notificationText);
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObject(SourceInventory.GetObject());
+	payload->SetStringField(TEXT("type"), Type, payload);
+	payload->SetGuidField(TEXT("itemGuid"), Item.GetGuid(), payload);
+	payload->SetIntField(TEXT("quantity"), FMath::Abs(QuantityDelta), payload);
+	payload->SetFloatField(TEXT("durabilityDelta"), DurabilityDelta, payload);
 
-	
-	return FInventoryNotificationData(
-		Type,
-		NotifConfig->NotificationCategory,
-		NotifConfig->MessageTitle,
-		notificationText,
-		ItemGuid,
-		SourceInventory,
-		FMath::Abs(QuantityDelta),
-		NotifConfig->DefaultDuration,
-		*NotifConfig,
-		nullptr
-	);
+	using namespace MounteaInventoryNotificationBaseTypes;
+	static const TMap<FString, EInventoryNotificationCategory> severities = {
+		{ InventoryLimitReached, EInventoryNotificationCategory::EINC_Warning },
+		{ QuantityLimitReached, EInventoryNotificationCategory::EINC_Warning },
+		{ ItemPartiallyAdded, EInventoryNotificationCategory::EINC_Warning },
+		{ ItemPartiallyRemoved, EInventoryNotificationCategory::EINC_Warning },
+		{ DurabilityDecreased, EInventoryNotificationCategory::EINC_Warning },
+		{ ItemNotFound, EInventoryNotificationCategory::EINC_Error },
+		{ ItemNotUpdated, EInventoryNotificationCategory::EINC_Error },
+		{ DurabilityZero, EInventoryNotificationCategory::EINC_Error }
+	};
+
+	if (const auto* severity = severities.Find(Type))
+		payload->SetIntField(TEXT("severity"), static_cast<int32>(*severity), payload);
+
+	if (Type == ItemNotFound)
+		payload->SetBoolField(TEXT("showProgressBar"), true, payload);
+
+	const auto* itemTemplate = Item.GetTemplate();
+
+	if (IsValid(itemTemplate))
+	{
+		payload->SetTextField(TEXT("itemName"), Item.GetItemName(), payload);
+		payload->SetStringField(TEXT("categoryId"), itemTemplate->ItemCategory, payload);
+		payload->SetStringField(TEXT("subCategoryId"), itemTemplate->ItemSubCategory, payload);
+		payload->SetStringField(TEXT("thumbnail"), itemTemplate->ItemThumbnail.ToSoftObjectPath().ToString(), payload);
+	}
+
+	FFormatNamedArguments arguments;
+
+	if (IsValid(itemTemplate))
+		arguments.Add(TEXT("itemName"), Item.GetItemName());
+	else
+		arguments.Add(TEXT("itemName"), NSLOCTEXT("MounteaInventoryNotifications", "UnknownItem", "Unknown item"));
+
+	return UMounteaInventoryNotificationsStatics::BuildNotificationData(Type, payload, arguments);
 }
