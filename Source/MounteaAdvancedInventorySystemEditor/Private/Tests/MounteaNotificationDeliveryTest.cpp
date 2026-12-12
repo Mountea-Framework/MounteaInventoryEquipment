@@ -154,4 +154,155 @@ bool FMounteaNotificationDeliveryTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+#include "Editor.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "PlayInEditorDataTypes.h"
+#include "Settings/LevelEditorPlaySettings.h"
+
+// Each recipient has the same empty inventory. Only the RPC can supply the distinct event facts.
+class FMounteaNotificationNetworkDelivery : public IAutomationLatentCommand
+{
+public:
+	explicit FMounteaNotificationNetworkDelivery(FAutomationTestBase* InTest) : Test(InTest) {}
+
+	virtual bool Update() override
+	{
+		if (!Started)
+		{
+			if (!GEditor || GEditor->PlayWorld)
+			{
+				Test->AddError(TEXT("The test requires an idle editor."));
+				return true;
+			}
+			Settings.Reset(DuplicateObject<ULevelEditorPlaySettings>(GetDefault<ULevelEditorPlaySettings>(), GetTransientPackage()));
+			Settings->SetPlayNetMode(EPlayNetMode::PIE_Client);
+			Settings->SetRunUnderOneProcess(true);
+			Settings->SetPlayNumberOfClients(2);
+			Settings->bAutoCompileBlueprintsOnLaunch = false;
+			FRequestPlaySessionParams request;
+			request.EditorPlaySettings = Settings.Get();
+			request.GlobalMapOverride = TEXT("/Engine/Maps/Entry");
+			request.GameModeOverride = AGameModeBase::StaticClass();
+			request.bAllowOnlineSubsystem = false;
+			GEditor->RequestPlaySession(request);
+			Started = true;
+			Deadline = FPlatformTime::Seconds() + 60;
+			return false;
+		}
+
+		if (Finishing)
+			return !GEditor->PlayWorld || FPlatformTime::Seconds() > Deadline;
+
+		if (FPlatformTime::Seconds() > Deadline)
+		{
+			Test->AddError(TEXT("Timed out waiting for the two owning clients to receive their notification."));
+			return Finish();
+		}
+
+		UWorld* server = nullptr;
+		TArray<APlayerController*> clients;
+		for (const auto& context : GEngine->GetWorldContexts())
+		{
+			auto* world = context.World();
+			if (context.WorldType != EWorldType::PIE || !world)
+				continue;
+			if (world->GetNetMode() == NM_DedicatedServer)
+				server = world;
+			else if (world->GetNetMode() == NM_Client && world->GetFirstPlayerController() && world->GetFirstPlayerController()->PlayerState)
+				clients.Add(world->GetFirstPlayerController());
+		}
+		if (!server || clients.Num() != 2 || server->GetNumPlayerControllers() != 2)
+			return false;
+
+		for (auto it = server->GetPlayerControllerIterator(); it; ++it)
+		{
+			auto* owner = it->Get();
+			if (!owner->FindComponentByClass<UMounteaInventoryComponent>())
+			{
+				auto* inventory = NewObject<UMounteaInventoryComponent>(owner);
+				owner->AddInstanceComponent(inventory);
+				inventory->RegisterComponent();
+				owner->ForceNetUpdate();
+			}
+		}
+		if (!Sent)
+		{
+			for (auto* client : clients)
+			{
+				auto* inventory = client->FindComponentByClass<UMounteaInventoryComponent>();
+				if (!inventory)
+					return false;
+				const int32 id = client->PlayerState->GetPlayerId();
+				if (Listeners.Contains(id))
+					continue;
+				auto* listener = NewObject<UMounteaNotificationTestListener>();
+				Listeners.Add(id, TStrongObjectPtr<UMounteaNotificationTestListener>(listener));
+				FMounteaInventoryNotificationProcessedBinding binding;
+				binding.BindDynamic(listener, &UMounteaNotificationTestListener::Record);
+				UMounteaInventoryStatics::BindToOnNotificationProcessed(inventory, binding);
+			}
+			for (auto it = server->GetPlayerControllerIterator(); it; ++it)
+			{
+				auto* owner = it->Get();
+				const int32 id = owner->PlayerState->GetPlayerId();
+				FInventoryNotificationData data;
+				data.SubText = FText::FromString(FString::Printf(TEXT("Private result %d"), id));
+				data.bFireAndForget = true;
+				data.ExpireDuration = 7.5f;
+				auto* payload = NewObject<UMounteaJsonObject>();
+				payload->SetIntField(TEXT("recipient"), id, payload);
+				data.Payload = payload;
+				UMounteaInventoryStatics::ProcessInventoryNotification(owner->FindComponentByClass<UMounteaInventoryComponent>(), data);
+			}
+			Sent = true;
+			return false;
+		}
+		for (auto& pair : Listeners)
+		{
+			if (pair.Value->Received.IsEmpty())
+				return false;
+		}
+		for (auto& pair : Listeners)
+		{
+			Test->TestEqual(TEXT("One owning-client delivery"), pair.Value->Received.Num(), 1);
+			const auto& data = pair.Value->Received[0];
+			int32 recipient = INDEX_NONE;
+			Test->TestTrue(TEXT("Reconstructed payload"), data.Payload && data.Payload->GetIntField(TEXT("recipient"), recipient));
+			Test->TestEqual(TEXT("Correct owner"), recipient, pair.Key);
+			Test->TestEqual(TEXT("Preformatted message survived RPC"), data.SubText.ToString(), FString::Printf(TEXT("Private result %d"), pair.Key));
+			Test->TestTrue(TEXT("Timed entry survived RPC"), data.bFireAndForget);
+			Test->TestEqual(TEXT("Expiry survived RPC"), data.ExpireDuration, 7.5f);
+		}
+		return Finish();
+	}
+
+private:
+	bool Finish()
+	{
+		GEditor->RequestEndPlayMap();
+		Finishing = true;
+		Deadline = FPlatformTime::Seconds() + 15;
+		return false;
+	}
+
+	FAutomationTestBase* Test;
+	TStrongObjectPtr<ULevelEditorPlaySettings> Settings;
+	TMap<int32, TStrongObjectPtr<UMounteaNotificationTestListener>> Listeners;
+	bool Started = false;
+	bool Sent = false;
+	bool Finishing = false;
+	double Deadline = 0;
+};
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaNotificationOwningClientTest, "Mountea.InventorySystemEditor.Notification.OwningClient",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaNotificationOwningClientTest::RunTest(const FString& Parameters)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(FMounteaNotificationNetworkDelivery(this));
+	return true;
+}
+
 #endif
