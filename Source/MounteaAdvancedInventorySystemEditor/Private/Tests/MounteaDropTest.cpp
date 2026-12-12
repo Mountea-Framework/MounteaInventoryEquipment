@@ -259,4 +259,196 @@ bool FMounteaDropTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaPickupDispatchTest, "Mountea.InventorySystem.Drop.PickupDispatch",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaPickupDispatchTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper testWorld;
+	if (!TestTrue(TEXT("Create pickup dispatch world"), testWorld.CreateTestWorld(EWorldType::GamePreview)))
+		return false;
+
+	if (!TestTrue(TEXT("Start pickup dispatch world"), testWorld.BeginPlayInTestWorld()))
+		return false;
+
+	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
+	const auto previousConfig = settings->AdvancedInventorySettingsConfig;
+	ON_SCOPE_EXIT
+	{
+		settings->AdvancedInventorySettingsConfig = previousConfig;
+		testWorld.ForwardErrorMessages(this);
+		testWorld.DestroyTestWorld(true);
+	};
+
+	auto* config = NewObject<UMounteaAdvancedInventorySettingsConfig>();
+	auto* dropConfig = NewObject<UMounteaInventoryDropConfig>();
+	dropConfig->SpawnCollisionHandling = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	config->TemplatesConfig.Add(TEXT("ItemDropConfig"), dropConfig);
+	settings->AdvancedInventorySettingsConfig = config;
+	auto* world = testWorld.GetTestWorld();
+	auto* owner = world->SpawnActor<AActor>();
+	auto* inventory = NewObject<UMounteaPickupInventoryTestProbe>(owner);
+	owner->AddInstanceComponent(inventory);
+	inventory->RegisterComponent();
+
+	auto* itemTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	itemTemplate->MaxQuantity = 10;
+	itemTemplate->SpawnActor = AMounteaPickupTestProbe::StaticClass();
+	UMounteaInventoryStatics::AddItemFromTemplate(inventory, itemTemplate, 4);
+	const auto items = UMounteaInventoryStatics::GetAllItems(inventory);
+	if (!TestEqual(TEXT("One source stack"), items.Num(), 1))
+		return false;
+	const FGuid guid = items[0].GetGuid();
+
+	AMounteaPickupTestProbe* actorPickup = nullptr;
+	bool rejectPickup = false;
+	int32 spawnedCount = 0;
+	const auto listener = world->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([&](AActor* Actor)
+	{
+		if (auto* probe = Cast<AMounteaPickupTestProbe>(Actor))
+		{
+			actorPickup = probe;
+			probe->bAcceptPickup = !rejectPickup;
+			++spawnedCount;
+		}
+	}));
+	ON_SCOPE_EXIT
+	{
+		world->RemoveOnActorSpawnedHandler(listener);
+	};
+
+	TestFalse(TEXT("Null pickup target refuses initialization"), UMounteaInventoryPickupStatics::InitializePickup(nullptr, items[0]));
+	TestFalse(TEXT("Null pickup target returns an invalid item"), UMounteaInventoryPickupStatics::GetPickupItem(nullptr).IsItemValid());
+	TestFalse(TEXT("Unsupported object refuses initialization"), UMounteaInventoryPickupStatics::InitializePickup(itemTemplate, items[0]));
+	TestTrue(TEXT("Actor contract is an eligible drop class"), UMounteaInventoryPickupStatics::IsValidPickupClass(AMounteaPickupTestProbe::StaticClass()));
+	TestFalse(TEXT("Plain actors are not eligible drop classes"), UMounteaInventoryPickupStatics::IsValidPickupClass(AActor::StaticClass()));
+	TestFalse(TEXT("Unset actor class is not eligible"), UMounteaInventoryPickupStatics::IsValidPickupClass(TSoftClassPtr<AActor>()));
+
+	const FMounteaInventoryItem componentOnlyItem(itemTemplate, 4);
+	auto* plainActor = world->SpawnActor<AActor>();
+	auto* strayComponent = NewObject<UMounteaInventoryPickupComponent>(plainActor);
+	plainActor->AddInstanceComponent(strayComponent);
+	strayComponent->RegisterComponent();
+	TestTrue(TEXT("Pickup component implements the pickup contract"), strayComponent->GetClass()->ImplementsInterface(UMounteaInventoryPickup::StaticClass()));
+	TestTrue(TEXT("Owned component supplies the actor pickup contract"), UMounteaInventoryPickupStatics::InitializePickup(plainActor, componentOnlyItem));
+	TestTrue(TEXT("Actor resolves its owned pickup component"), UMounteaInventoryPickupStatics::GetPickupInventory(plainActor) == strayComponent);
+	TestTrue(TEXT("Component directly exposes itself as pickup inventory"), UMounteaInventoryPickupStatics::GetPickupInventory(strayComponent) == strayComponent);
+	TestEqual(TEXT("Component-only actor preserves stack identity"), strayComponent->GetStack().GetGuid(), componentOnlyItem.GetGuid());
+	TestTrue(TEXT("Component-only actor assigns inventory ownership"), strayComponent->GetStack().GetOwningInventory().GetObject() == strayComponent);
+	TestEqual(TEXT("Component-only actor exposes initialized quantity"), UMounteaInventoryPickupStatics::GetPickupItem(plainActor).GetQuantity(), 4);
+	TestFalse(TEXT("Runtime component does not make the plain actor class eligible"), UMounteaInventoryPickupStatics::IsValidPickupClass(AActor::StaticClass()));
+	auto* unsupportedActor = world->SpawnActor<AActor>();
+	TestFalse(TEXT("Actor without a provider refuses initialization"), UMounteaInventoryPickupStatics::InitializePickup(unsupportedActor, componentOnlyItem));
+	TestNull(TEXT("Actor without a provider exposes no pickup inventory"), UMounteaInventoryPickupStatics::GetPickupInventory(unsupportedActor));
+
+	inventory->bRefuseDrop = true;
+	const int32 dropCallsBefore = inventory->DropCalls;
+	TestFalse(TEXT("Canonical drop honors source interface override"), UMounteaInventoryStatics::DropItem(inventory, guid, 1));
+	TestEqual(TEXT("Canonical drop dispatches source override once"), inventory->DropCalls, dropCallsBefore + 1);
+	TestEqual(TEXT("Source drop override refusal creates no actor"), spawnedCount, 0);
+	TestEqual(TEXT("Source drop override refusal preserves quantity"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(guid)).GetQuantity(), 4);
+	inventory->bRefuseDrop = false;
+
+	itemTemplate->SpawnActor = AActor::StaticClass();
+	TestFalse(TEXT("Invalid actor class prevents dropping"), UMounteaInventoryStatics::DropItem(inventory, guid, 1));
+	TestEqual(TEXT("Invalid class spawns no pickup"), spawnedCount, 0);
+	TestEqual(TEXT("Invalid class preserves source quantity"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(guid)).GetQuantity(), 4);
+	itemTemplate->SpawnActor = AMounteaPickupTestProbe::StaticClass();
+	if (!TestTrue(TEXT("Actor contract accepts partial drop"), UMounteaInventoryStatics::DropItem(inventory, guid, 1)) ||
+		!TestNotNull(TEXT("Custom pickup actor spawned"), actorPickup))
+		return false;
+
+	const auto actorItem = UMounteaInventoryPickupStatics::GetPickupItem(actorPickup);
+	TestEqual(TEXT("Actor receives one initialization"), actorPickup->InitializeCalls, 1);
+	TestTrue(TEXT("Actor exposes its default pickup inventory"), UMounteaInventoryPickupStatics::GetPickupInventory(actorPickup) == actorPickup->PickupInventory);
+	TestEqual(TEXT("Component owns the dropped quantity"), actorPickup->PickupInventory->GetStack().GetQuantity(), 1);
+	TestTrue(TEXT("Actor and component expose identical stack state"), actorPickup->PickupInventory->GetStack().HasSameStackState(actorItem));
+	TestTrue(TEXT("Actor split receives a new identity"), actorItem.GetGuid() != guid);
+	TArray<UMounteaInventoryPickupComponent*> components;
+	actorPickup->GetComponents<UMounteaInventoryPickupComponent>(components);
+	TestEqual(TEXT("Drop reuses exactly one default inventory"), components.Num(), 1);
+
+	rejectPickup = true;
+	TestFalse(TEXT("Actor initialization refusal aborts drop"), UMounteaInventoryStatics::DropItem(inventory, guid, 2));
+	TestFalse(TEXT("Refused pickup actor destroyed"), IsValid(actorPickup));
+	TestEqual(TEXT("Pickup refusal preserves remaining source quantity"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(guid)).GetQuantity(), 3);
+
+	rejectPickup = false;
+	TMap<FGuid, int32> quantities;
+	quantities.Add(guid, 3);
+	const FGuid missingGuid = FGuid::NewGuid();
+	quantities.Add(missingGuid, 1);
+	const auto results = UMounteaInventoryPickupStatics::DropItems(inventory, quantities);
+	TestEqual(TEXT("Batch reports both requests"), results.Num(), 2);
+	const bool* validResult = results.Find(guid);
+	const bool* missingResult = results.Find(missingGuid);
+	TestTrue(TEXT("Batch valid request succeeds"), validResult && *validResult);
+	TestTrue(TEXT("Batch missing stack fails independently"), missingResult && !*missingResult);
+	TestFalse(TEXT("Batch whole-stack source removed"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(guid)).IsItemValid());
+	if (!TestNotNull(TEXT("Whole pickup spawned"), actorPickup))
+		return false;
+	auto* worldSource = actorPickup;
+	TestEqual(TEXT("Whole drop identity resides in pickup inventory"), worldSource->PickupInventory->GetStack().GetGuid(), guid);
+	TestEqual(TEXT("Whole drop quantity resides in pickup inventory"), worldSource->PickupInventory->GetStack().GetQuantity(), 3);
+	worldSource->GetOnPickupDepletedEventHandle().AddDynamic(worldSource, &AMounteaPickupTestProbe::RecordDepleted);
+
+	if (!TestTrue(TEXT("A world inventory can drop one unit through the same transfer"), UMounteaInventoryStatics::DropItem(worldSource->PickupInventory, guid, 1)))
+		return false;
+	TestEqual(TEXT("Partial re-drop reduces the original pickup"), worldSource->PickupInventory->GetStack().GetQuantity(), 2);
+	TestTrue(TEXT("The split pickup has independent identity"), actorPickup->PickupInventory->GetStack().GetGuid() != guid);
+	if (!TestTrue(TEXT("A world inventory can drop its entire remainder"), UMounteaInventoryStatics::DropItem(worldSource->PickupInventory, guid, 2)))
+		return false;
+	TestFalse(TEXT("Full re-drop exhausts the original pickup"), IsValid(worldSource));
+	TestEqual(TEXT("Ordinary source removal emits depletion exactly once"), worldSource->DepletedCalls, 1);
+	TestEqual(TEXT("Full re-drop keeps the original GUID"), actorPickup->PickupInventory->GetStack().GetGuid(), guid);
+	TestEqual(TEXT("Full re-drop stores two units"), actorPickup->PickupInventory->GetStack().GetQuantity(), 2);
+
+	const FMounteaInventoryItem refusedRemovalItem(itemTemplate, 1);
+	if (!TestTrue(TEXT("Seed inventory whose removal refuses the drop"), UMounteaInventoryStatics::AddItem(inventory, refusedRemovalItem)))
+		return false;
+	inventory->bRefuseRemoval = true;
+	TestFalse(TEXT("Failed source removal reports an incomplete drop"), UMounteaInventoryStatics::DropItem(inventory, refusedRemovalItem.GetGuid(), 1));
+	if (!TestTrue(TEXT("Failed source removal retains the credited pickup actor"), IsValid(actorPickup)))
+		return false;
+	TestEqual(TEXT("Failed source removal leaves accepted pickup quantity"), actorPickup->PickupInventory->GetStack().GetQuantity(), 1);
+	TestEqual(TEXT("Failed source removal retains source quantity"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(refusedRemovalItem.GetGuid())).GetQuantity(), 1);
+
+	inventory->bRefuseRemoval = false;
+	UMounteaInventoryStatics::ClearInventory(inventory);
+	itemTemplate->SpawnActor = AMounteaPickupActorInventoryTestProbe::StaticClass();
+	itemTemplate->ItemFlags |= static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	const FMounteaInventoryItem actorInventoryItem(itemTemplate, 3);
+	if (!TestTrue(TEXT("Seed actor-interface drop source"), UMounteaInventoryStatics::AddItem(inventory, actorInventoryItem)) ||
+		!TestTrue(TEXT("Drop accepts an opted-in actor implementing inventory itself"), UMounteaInventoryStatics::DropItem(inventory, actorInventoryItem.GetGuid(), 2)))
+		return false;
+
+	auto* actorInventory = Cast<AMounteaPickupActorInventoryTestProbe>(actorPickup);
+	if (!TestNotNull(TEXT("Spawned actor implements the generic inventory contract"), actorInventory))
+		return false;
+	TestTrue(TEXT("Spawned actor inventory takes precedence over its component"), UMounteaInventoryStatics::GetInventoryInterface(actorInventory).GetObject() == actorInventory);
+	TestEqual(TEXT("Drop dispatches receipt on actor inventory override"), actorInventory->ActorAddCalls, 1);
+	const auto actorInventoryItems = UMounteaInventoryStatics::GetAllItems(actorInventory);
+	if (!TestEqual(TEXT("Actor inventory stores one dropped stack"), actorInventoryItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("Actor inventory receives the selected quantity"), actorInventoryItems[0].GetQuantity(), 2);
+	TestEqual(TEXT("The actor and its storage component cannot transfer their shared stack to itself"),
+		UMounteaInventoryStatics::TransferItem(actorInventory->PickupInventory, actorInventory, actorInventoryItems[0].GetGuid(), 2), 0);
+	TestEqual(TEXT("Actor inventory drop debits the source exactly once"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(actorInventoryItem.GetGuid())).GetQuantity(), 1);
+	TestEqual(TEXT("Actor interface can transfer back into an ordinary component"), UMounteaInventoryStatics::TransferItem(actorInventory, inventory, actorInventoryItems[0].GetGuid(), 1), 1);
+	TestEqual(TEXT("Canonical transfer dispatches actor source override"), actorInventory->ActorTransferCalls, 1);
+	TestEqual(TEXT("Actor source retains its untransferred unit"), UMounteaInventoryStatics::FindItem(actorInventory, FInventoryItemSearchParams(actorInventoryItems[0].GetGuid())).GetQuantity(), 1);
+	TestTrue(TEXT("Actor interface can drop its final unit"), UMounteaInventoryStatics::DropItem(actorInventory, actorInventoryItems[0].GetGuid(), 1));
+	TestEqual(TEXT("Canonical drop dispatches actor source override once"), actorInventory->ActorDropCalls, 1);
+	TestFalse(TEXT("Actor-backed pickup is destroyed after final source debit"), IsValid(actorInventory));
+	auto* redroppedActorInventory = Cast<AMounteaPickupActorInventoryTestProbe>(actorPickup);
+	if (!TestNotNull(TEXT("Actor-backed source spawns a second actor inventory"), redroppedActorInventory))
+		return false;
+	const int32 redroppedQuantity = UMounteaInventoryPickupStatics::GetPickupItem(redroppedActorInventory).GetQuantity();
+	TestEqual(TEXT("Second actor receives the whole remaining unit"), redroppedQuantity, 1);
+	TestEqual(TEXT("Second actor receipt uses its actor override"), redroppedActorInventory->ActorAddCalls, 1);
+	TestEqual(TEXT("Actor and component transfers conserve all original units"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(actorInventoryItem.GetGuid())).GetQuantity() + redroppedQuantity, 3);
+
+	return true;
+}
+
 #endif
