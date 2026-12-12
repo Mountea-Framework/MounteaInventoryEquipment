@@ -67,7 +67,7 @@ void FMounteaMustImplementDeepCustomization::CustomizeHeader(TSharedRef<IPropert
 	]
 	.ValueContent()
 	[
-		PropertyHandle->CreatePropertyValueWidget()
+		PropertyHandle->CreatePropertyValueWidget(false)
 	];
 }
 
