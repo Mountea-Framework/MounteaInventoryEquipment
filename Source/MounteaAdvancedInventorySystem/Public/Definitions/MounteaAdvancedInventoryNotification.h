@@ -16,6 +16,8 @@
 #include "MounteaAdvancedInventoryNotification.generated.h"
 
 class IMounteaAdvancedInventoryInterface;
+class UMounteaJsonObject;
+class UUserWidget;
 
 /**
 * Types of inventory notifications.
@@ -112,6 +114,26 @@ struct FInventoryNotificationConfig
 {
 	GENERATED_BODY()
 
+	/** Localized title and body template; payload fields can be used as placeholders. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings")
+	FText Text;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings")
+	FText SubText;
+
+	/** Optional schema for the event payload. An empty key accepts an untyped payload. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings",
+		meta=(GetOptions="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedInventoryGlobalUIConfig.GetNotificationPayloadDefinitionKeys"))
+	FString PayloadDefinitionKey;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings")
+	bool bFireAndForget = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings",
+		meta=(UIMin=0.1, ClampMin=0.1),
+		meta=(EditCondition="bFireAndForget"))
+	float ExpireDuration = 3.0f;
+
 	FInventoryNotificationConfig()
 		: NotificationCategory(EInventoryNotificationCategory::EINC_Info)
 		, bIsEnabled(true)
@@ -178,6 +200,34 @@ USTRUCT(BlueprintType)
 struct FInventoryNotificationData
 {
 	GENERATED_BODY()
+
+	/** Primary localized display text. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Notification")
+	FText Text;
+
+	/** Secondary localized display text. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Notification")
+	FText SubText;
+
+	/** Whether the card expires automatically after ExpireDuration. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Notification")
+	bool bFireAndForget = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Notification",
+		meta=(UIMin=0.0, ClampMin=0.0))
+	float ExpireDuration = 3.0f;
+
+	/** Optional event context. Widgets choose their own imagery and presentation from this object. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Notification")
+	TObjectPtr<UMounteaJsonObject> Payload = nullptr;
+
+	/** Resolved by the feature builder for the native presenter; deliberately absent from Blueprint pins. */
+	UPROPERTY(Transient)
+	TSoftClassPtr<UUserWidget> WidgetClassOverride;
+
+	/** Invalid or disabled builder results never reach the presenter. Hand-authored data is accepted by default. */
+	UPROPERTY(Transient)
+	bool bIsSuppressed = false;
 
 	FInventoryNotificationData() = default;
 	
