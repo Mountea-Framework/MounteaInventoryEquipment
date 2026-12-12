@@ -54,7 +54,7 @@ void UK2Node_MounteaAdvancedInventoryCallFunction::GetMenuActions(FBlueprintActi
 			{
 				UFunction* function = *FuncIt;
 				
-				if (!HasMounteaMetadata(function))
+				if (!HasMounteaMetadata(function) || function->HasMetaData(TEXT("MounteaInternal")))
 					continue;
 				
 				if (!function->HasAnyFunctionFlags(FUNC_Private))
