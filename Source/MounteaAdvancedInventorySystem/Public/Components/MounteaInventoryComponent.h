@@ -95,7 +95,7 @@ protected:
 	void OnRep_InventoryItems();
 
 	UFUNCTION(Client, Unreliable)
-	void ProcessInventoryNotification_Client(const FGuid& TargetItem, const FString& NotifType, const int32 QuantityDelta);
+	void ProcessInventoryNotification_Client(const FText& Text, const FText& SubText, const bool bFireAndForget, const float ExpireDuration, const FString& PayloadJson, const TSoftClassPtr<UUserWidget>& WidgetClassOverride);
 	UFUNCTION(Client, Unreliable)
 	void PostItemAdded_Client(const FMounteaInventoryItem& Item);
 	UFUNCTION(Client, Unreliable)

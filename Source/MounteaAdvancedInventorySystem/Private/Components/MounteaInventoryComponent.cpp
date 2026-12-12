@@ -20,6 +20,8 @@
 #include "Statics/MounteaInventoryDropPlacement.h"
 #include "Statics/MounteaInventoryPickupStatics.h"
 #include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "TimerManager.h"
 #include "Statics/MounteaInventorySystemStatics.h"
 
 UMounteaInventoryComponent::UMounteaInventoryComponent() : InventoryTypeFlag(EInventoryFlags::EIF_Private)
@@ -478,13 +480,17 @@ bool UMounteaInventoryComponent::HasItem_Implementation(const FInventoryItemSear
 
 void UMounteaInventoryComponent::ProcessInventoryNotification_Implementation(const FInventoryNotificationData& Notification)
 {
-	if (!Notification.NotificationConfig.bIsEnabled)
+	if (Notification.bIsSuppressed)
 		return;
-	
-	if (!IsAuthority() || (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld())))
-		OnNotificationProcessed.Broadcast(Notification);
-	else if (IsAuthority() && !UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
-		ProcessInventoryNotification_Client(Notification.ItemGuid, Notification.Type, Notification.DeltaAmount);
+
+	if (!this->IsAuthority() || UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(this->GetWorld()))
+	{
+		this->OnNotificationProcessed.Broadcast(Notification);
+		return;
+	}
+
+	this->ProcessInventoryNotification_Client(Notification.Text, Notification.SubText, Notification.bFireAndForget,
+		Notification.ExpireDuration, UMounteaAdvancedInventoryJsonStatics::JsonObjectToString(Notification.Payload), Notification.WidgetClassOverride);
 }
 
 bool UMounteaInventoryComponent::IsAuthority() const
@@ -510,20 +516,28 @@ void UMounteaInventoryComponent::ChangeItemQuantity_Server_Implementation(const 
 		Execute_IncreaseItemQuantity(this, ItemGuid, FMath::Abs(DeltaAmount));
 }
 
-void UMounteaInventoryComponent::ProcessInventoryNotification_Client_Implementation(const FGuid& TargetItem, const FString& NotifType, const int32 QuantityDelta)
+void UMounteaInventoryComponent::ProcessInventoryNotification_Client_Implementation(const FText& Text, const FText& SubText,
+	const bool bFireAndForget, const float ExpireDuration, const FString& PayloadJson, const TSoftClassPtr<UUserWidget>& WidgetClassOverride)
 {
-	// Wait for the next tick before executing the broadcast to avoid timing issues with replication (item might not exist yet)
-	GetWorld()->GetTimerManager().SetTimerForNextTick([this, NotifType, TargetItem, QuantityDelta]()
-	{
-		auto targetItem = Execute_FindItem(this, FInventoryItemSearchParams(TargetItem));
-		
-		OnNotificationProcessed.Broadcast(UMounteaInventoryStatics::CreateNotificationData(
-			NotifType,
-			this,
-			targetItem.GetGuid(),
-			QuantityDelta
-		));
-	});
+	if (!this->GetWorld())
+		return;
+
+	// Preserve delivery ordering while retaining event facts even after the subject has been removed.
+	this->GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,
+		[this, Text, SubText, bFireAndForget, ExpireDuration, PayloadJson, WidgetClassOverride]()
+		{
+			FInventoryNotificationData notification;
+			notification.Text = Text;
+			notification.SubText = SubText;
+			notification.bFireAndForget = bFireAndForget;
+			notification.ExpireDuration = ExpireDuration;
+			notification.WidgetClassOverride = WidgetClassOverride;
+
+			if (!PayloadJson.IsEmpty())
+				notification.Payload = UMounteaAdvancedInventoryJsonStatics::ParseJsonObjectFromString(this, PayloadJson);
+
+			this->OnNotificationProcessed.Broadcast(notification);
+		}));
 }
 
 void UMounteaInventoryComponent::AddItem_Server_Implementation(const FMounteaInventoryItem& Item)
