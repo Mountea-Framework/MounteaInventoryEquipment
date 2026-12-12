@@ -347,18 +347,15 @@ void UMounteaInventoryUIComponent::ProcessItemRemoved_Implementation(const FMoun
 
 void UMounteaInventoryUIComponent::CategorySelected_Implementation(const FString& SelectedCategoryId)
 {
-	if (ActiveCategoryId.Equals(SelectedCategoryId, ESearchCase::IgnoreCase)) return;
-	ActiveCategoryId = SelectedCategoryId;
-	ActiveItemGuid = FGuid();	
-	ActiveItemWidget = nullptr;
-	
-	if (IsValid(InventoryWidget) && InventoryWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
-	{
-		TScriptInterface<IMounteaInventoryGenericWidgetInterface> genericWidget = InventoryWidget;
-		genericWidget->Execute_ProcessInventoryWidgetCommand(InventoryWidget, InventoryUICommands::Categories::Selected, nullptr);
-	}
+	if (this->ActiveCategoryId.Equals(SelectedCategoryId, ESearchCase::IgnoreCase))
+		return;
 
-	OnCategorySelected.Broadcast(SelectedCategoryId);
+	this->ActiveCategoryId = SelectedCategoryId;
+	this->ActiveItemGuid = FGuid();
+	this->ActiveItemWidget = nullptr;
+
+	FMounteaCategoryWidgetEventHelpers::SendCategorySelectedCommand(this->InventoryWidget, SelectedCategoryId);
+	this->OnCategorySelected.Broadcast(SelectedCategoryId);
 }
 
 bool UMounteaInventoryUIComponent::BindCategoryWidgetSelected_Implementation(UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding)

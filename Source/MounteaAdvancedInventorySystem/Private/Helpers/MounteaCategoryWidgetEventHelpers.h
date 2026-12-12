@@ -15,7 +15,7 @@
 #include "Interfaces/Widgets/Category/MounteaAdvancedInventoryCategoryWidgetInterface.h"
 
 /**
- * Shared, static logic for the per-Category-widget OnCategorySelected event registry.
+ * Shared category selection command delivery and per-widget OnCategorySelected event registry.
  * Each manager component (e.g. UMounteaInventoryUIComponent, UMounteaCraftingParticipantUIComponent)
  * owns its own TMap<TWeakObjectPtr<UObject>, FOnCategoryWidgetSelected> instance and passes it by
  * reference into these functions - storage is duplicated per manager, logic is shared.
@@ -24,6 +24,8 @@
 struct FMounteaCategoryWidgetEventHelpers
 {
 	using FCategoryWidgetEventRegistry = TMap<TWeakObjectPtr<UObject>, FOnCategoryWidgetSelected>;
+
+	static void SendCategorySelectedCommand(UObject* Widget, const FString& CategoryId);
 
 	static bool BindCategoryWidgetSelected(FCategoryWidgetEventRegistry& Registry, UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding);
 	static bool UnbindCategoryWidgetSelected(FCategoryWidgetEventRegistry& Registry, UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding);
