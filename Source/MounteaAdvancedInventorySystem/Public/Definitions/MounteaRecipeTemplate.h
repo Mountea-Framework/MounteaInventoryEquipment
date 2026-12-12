@@ -81,6 +81,12 @@ public:
 protected:
 
 #if WITH_EDITORONLY_DATA
+	// JSON source this recipe was imported from (set automatically by the import pipeline).
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
+		meta=(DisplayAsJson),
+		meta=(NoResetToDefault))
+	FString JsonManifest;
+
 	// Absolute path to the file this recipe was imported from (set automatically by the import pipeline).
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
 		meta=(NoResetToDefault))
@@ -93,6 +99,9 @@ public:
 
 #if WITH_EDITOR
 	virtual void PostEditChangeChainProperty(FPropertyChangedChainEvent& PropertyChangedEvent) override;
+
+	FString GetJson() const;
+	void SetJson(const FString& Json);
 
 	FString GetSourceFilePath() const;
 	void SetSourceFilePath(const FString& InPath);

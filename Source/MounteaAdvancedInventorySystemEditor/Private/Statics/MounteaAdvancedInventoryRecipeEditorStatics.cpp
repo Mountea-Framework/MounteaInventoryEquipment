@@ -27,6 +27,8 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "Policies/PrettyJsonPrintPolicy.h"
 #include "UObject/SavePackage.h"
 
 namespace
@@ -510,6 +512,14 @@ bool UMounteaAdvancedInventoryRecipeEditorStatics::DeserializeRecipeFromJson(
 	}
 
 	Recipe->RecipeIngredients = MoveTemp(ingredients);
+
+	FString jsonSource;
+	const TSharedRef<TJsonWriter<TCHAR, TPrettyJsonPrintPolicy<TCHAR>>> writer =
+		TJsonWriterFactory<TCHAR, TPrettyJsonPrintPolicy<TCHAR>>::Create(&jsonSource);
+
+	if (FJsonSerializer::Serialize(JsonObject.ToSharedRef(), writer))
+		Recipe->SetJson(jsonSource);
+
 	return true;
 }
 
