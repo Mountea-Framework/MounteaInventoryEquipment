@@ -155,8 +155,13 @@ protected:
 	UFUNCTION(Client, Unreliable)
 	void PostRecipeForgotten_Client(UMounteaRecipeTemplate* RecipeTemplate);
 
+	/**
+	 * Delivers the finished crafting result and its notification to the owning player.
+	 * @param Result Authoritative crafting outcome.
+	 * @param Recipe Recipe associated with the attempt, if available.
+	 */
 	UFUNCTION(Client, Unreliable)
-	void PostCraftingFinished_Client(const FMounteaCraftingResult& Result);
+	void PostCraftingFinished_Client(const FMounteaCraftingResult& Result, UMounteaRecipeTemplate* Recipe);
 	
 	UFUNCTION(Client, Unreliable)
 	void PostCraftingStarted_Client(const TScriptInterface<IMounteaAdvancedCraftingStationInterface>& OptionalCraftingStation);
