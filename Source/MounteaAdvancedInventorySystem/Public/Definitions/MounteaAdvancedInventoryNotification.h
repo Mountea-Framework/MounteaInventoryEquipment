@@ -103,8 +103,7 @@ struct FInventoryNotificationStyle
 
 /**
  * FInventoryNotificationConfig defines the behavior and presentation settings for inventory notifications.
- * Configurations control notification enablement, categorization, timing, appearance, and widget overrides
- * to provide flexible notification management across different inventory operations.
+ * The Global UI Config supplies localized text, payload schema, expiry and an optional card class for each type.
  *
  * @see [Notification System](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/Notifications)
  * @see FInventoryNotificationData
@@ -127,6 +126,9 @@ struct FInventoryNotificationConfig
 	FString PayloadDefinitionKey;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings")
+	bool bIsEnabled = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings")
 	bool bFireAndForget = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Settings",
@@ -134,63 +136,14 @@ struct FInventoryNotificationConfig
 		meta=(EditCondition="bFireAndForget"))
 	float ExpireDuration = 3.0f;
 
-	FInventoryNotificationConfig()
-		: NotificationCategory(EInventoryNotificationCategory::EINC_Info)
-		, bIsEnabled(true)
-		, bShowProgressBar(false)
-		, bCanBeClosed(true)
-		, bHasDuration(false)
-	{};
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(DisplayPriority=0))
-	FText MessageTitle;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(DisplayPriority=1))
-	FText MessageTemplate;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(DisplayPriority=2))
-	FLinearColor BackgroundColor = FLinearColor(0.1f, 0.1f, 0.1f, 0.9f);
-	
-	UPROPERTY(EditAnywhere, Category="Settings", 
-		meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaInventoryNotificationWidgetInterface"),
-		meta=(DisplayPriority=3))
+	UPROPERTY(EditAnywhere, Category="Settings",
+		meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaInventoryNotificationWidgetInterface"))
 	TSoftClassPtr<UUserWidget> NotificationWidgetClassOverride;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(UIMin=0.1,ClampMin=0.1), 
-		meta=(EditCondition="bHasDuration"),
-		meta=(DisplayPriority=4))
-	float DefaultDuration = 3.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(DisplayPriority=5))
-	EInventoryNotificationCategory NotificationCategory;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(DisplayPriority=6))
-	uint8 bIsEnabled : 1;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(EditCondition="bHasDuration"),
-		meta=(DisplayPriority=7))
-	uint8 bShowProgressBar : 1;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(DisplayPriority=8))
-	uint8 bCanBeClosed : 1;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Settings", 
-		meta=(DisplayPriority=9))
-	uint8 bHasDuration : 1;
 };
 
 /**
- * FInventoryNotificationData contains all information required to display and process inventory notifications.
- * Notification data includes type classification, display content, timing, item context, and payload
- * for comprehensive feedback about inventory system operations and state changes.
+ * Shared localized presentation data used by Inventory, Crafting and custom notification cards.
+ * Optional JSON context carries feature facts and card-specific appearance; expiry remains owned by UMG.
  *
  * @see [Notification System](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/Notifications)
  * @see IMounteaAdvancedInventoryInterface
@@ -229,77 +182,5 @@ struct FInventoryNotificationData
 	UPROPERTY(Transient)
 	bool bIsSuppressed = false;
 
-	FInventoryNotificationData() = default;
-	
-	FInventoryNotificationData(
-		const FString& InType,
-		const EInventoryNotificationCategory InCategory,
-		const FText& InTitle,
-		const FText& InText,
-		const FGuid& InItemGuid,
-		const TScriptInterface<IMounteaAdvancedInventoryInterface> InSourceInventory,
-		const int32 InDeltaAmount = 0,
-		const float InDuration = 3.0f,
-		const FInventoryNotificationConfig& SourceConfig = FInventoryNotificationConfig(),
-		UObject* InPayload = nullptr
-		) : Type(InType)
-			, NotificationTitle(InTitle)
-			, NotificationText(InText)
-			, NotificationTags()
-			, SourceInventory(InSourceInventory)
-			, NotificationPayload(InPayload)
-			, NotificationConfig(SourceConfig)
-			, ItemGuid(InItemGuid)
-			, Duration(InDuration)
-			, DeltaAmount(InDeltaAmount)
-			, Category(InCategory)
-	{
-	}
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=0))
-	FString Type = TEXT("");
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=1))
-	FText NotificationTitle;
-	 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=2))
-	FText NotificationText;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=3))
-	FGameplayTagContainer NotificationTags;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=4))
-	TScriptInterface<IMounteaAdvancedInventoryInterface> SourceInventory;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=5))
-	TObjectPtr<UObject> NotificationPayload;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=6))
-	FInventoryNotificationConfig NotificationConfig;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=7))
-	FGuid ItemGuid;
-	 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=8))
-	float Duration = 3.0f;
-	 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=9))
-	int32 DeltaAmount = 0;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Notification", 
-		meta=(DisplayPriority=10))
-	EInventoryNotificationCategory Category = EInventoryNotificationCategory::EINC_Info;
-
-public:
 	FString ToString() const;
 };
