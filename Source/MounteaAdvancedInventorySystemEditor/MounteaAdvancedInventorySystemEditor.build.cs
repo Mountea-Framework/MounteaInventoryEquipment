@@ -62,6 +62,7 @@ public class MounteaAdvancedInventorySystemEditor : ModuleRules
 				"AssetTools",
 				"GraphEditor",
 				"PropertyEditor",
+				"ClassViewer",
 				"Kismet",
 				"KismetWidgets",
 				"ApplicationCore",
