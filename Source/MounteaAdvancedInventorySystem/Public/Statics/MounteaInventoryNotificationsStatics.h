@@ -20,6 +20,7 @@
 class IMounteaAdvancedInventoryUIManagerInterface;
 struct FInventoryNotificationData;
 class UUserWidget;
+class UMounteaJsonObject;
 
 /**
  * 
@@ -33,6 +34,33 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryNotificationsStatics :
 	/********************* TEMPLATES **********************/
 	/*************************************************************/
 public:
+	/**
+	 * Finds the JSON schema selected for a notification in the active Global UI Config.
+	 * @param Type Notification type key.
+	 * @return Registered schema key, or an empty string when unavailable.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Notification",
+		meta=(MounteaGetter),
+		meta=(MounteaNotificationType),
+		meta=(MounteaNotificationTypePin="Type"),
+		DisplayName="Get Notification Payload Definition Key")
+	static FString GetNotificationPayloadDefinitionKey(const FString& Type);
+
+	/**
+	 * Formats a configured notification from a custom feature payload.
+	 * @param Type Notification type key in Global UI Config.
+	 * @param Payload Optional JSON values for text placeholders and custom card presentation.
+	 * @return Prepared card data. Disabled and unknown types are suppressed.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Notification",
+		meta=(MounteaGetter),
+		meta=(MounteaNotificationType),
+		meta=(MounteaNotificationTypePin="Type"),
+		DisplayName="Create Notification From Payload")
+	static FInventoryNotificationData CreateNotificationFromPayload(const FString& Type, UMounteaJsonObject* Payload);
+
+	static FInventoryNotificationData BuildNotificationData(const FString& Type, UMounteaJsonObject* Payload,
+		const FFormatNamedArguments& LocalizedArguments = {});
 	template<typename ReturnType, typename Func, typename... Args>
 	static ReturnType ExecuteIfImplements(UObject* Target, const TCHAR* FunctionName, Func Function, Args&&... args)
 	{
