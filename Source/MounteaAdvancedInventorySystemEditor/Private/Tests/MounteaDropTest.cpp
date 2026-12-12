@@ -740,4 +740,190 @@ bool FMounteaPickupSingleStackTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaPickupInventoryTransferTest, "Mountea.InventorySystem.Pickup.ExplicitInventoryTransfer",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaPickupInventoryTransferTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper testWorld;
+	if (!TestTrue(TEXT("Create explicit inventory transfer world"), testWorld.CreateTestWorld(EWorldType::GamePreview)) ||
+		!TestTrue(TEXT("Start explicit inventory transfer world"), testWorld.BeginPlayInTestWorld()))
+		return false;
+
+	ON_SCOPE_EXIT
+	{
+		testWorld.ForwardErrorMessages(this);
+		testWorld.DestroyTestWorld(true);
+	};
+
+	auto* world = testWorld.GetTestWorld();
+	auto createInventory = [&]()
+	{
+		auto* owner = world->SpawnActor<AActor>();
+		auto* inventory = NewObject<UMounteaPickupInventoryTestProbe>(owner);
+		owner->AddInstanceComponent(inventory);
+		inventory->RegisterComponent();
+		return inventory;
+	};
+	auto* destination = createInventory();
+	auto* refusingDestination = createInventory();
+	refusingDestination->bRefuseReceipt = true;
+	auto* itemTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	itemTemplate->MaxQuantity = 10;
+	itemTemplate->ItemFlags |= static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	const FMounteaInventoryItem original(itemTemplate, 5);
+	auto* actor = world->SpawnActor<AMounteaPickupTestProbe>();
+	actor->GetOnPickupDepletedEventHandle().AddDynamic(actor, &AMounteaPickupTestProbe::RecordDepleted);
+	if (!TestTrue(TEXT("Initialize UI-facing pickup source"), UMounteaInventoryPickupStatics::InitializePickup(actor, original)))
+		return false;
+
+	auto selectedItem = UMounteaInventoryPickupStatics::GetPickupItem(actor);
+	TestTrue(TEXT("Loot selection comes from actual pickup inventory"), selectedItem.GetOwningInventory().GetObject() == actor->PickupInventory);
+	TestTrue(TEXT("Loot selection requests two units from five"), selectedItem.SetQuantity(2));
+	TestEqual(TEXT("Explicit transfer accepts pickup-owned selection"), UMounteaInventoryStatics::TransferItem(UMounteaInventoryStatics::GetInventoryInterface(actor), destination, selectedItem.GetGuid(), selectedItem.GetQuantity()), 2);
+	TestTrue(TEXT("UI-facing partial receipt preserves world actor"), IsValid(actor));
+	TestEqual(TEXT("UI-facing partial receipt leaves three world units"), actor->PickupInventory->GetStack().GetQuantity(), 3);
+	TestEqual(TEXT("UI-facing partial receipt retains source GUID"), actor->PickupInventory->GetStack().GetGuid(), original.GetGuid());
+	const auto receivedItems = UMounteaInventoryStatics::GetAllItems(destination);
+	if (!TestEqual(TEXT("UI-facing partial receipt creates one destination stack"), receivedItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("UI-facing destination receives selected quantity"), receivedItems[0].GetQuantity(), 2);
+	TestTrue(TEXT("UI-facing partial destination gets a different GUID"), receivedItems[0].GetGuid() != original.GetGuid());
+	TestTrue(TEXT("UI-facing destination owns received stack"), receivedItems[0].GetOwningInventory().GetObject() == destination);
+
+	const auto beforeRefusal = UMounteaInventoryPickupStatics::GetPickupItem(actor);
+	selectedItem = beforeRefusal;
+	selectedItem.SetQuantity(2);
+	TestEqual(TEXT("Explicit transfer reports refused pickup receipt"), UMounteaInventoryStatics::TransferItem(actor->PickupInventory, refusingDestination, selectedItem.GetGuid(), selectedItem.GetQuantity()), 0);
+	TestTrue(TEXT("Refused UI-facing receipt preserves every world stack field"), actor->PickupInventory->GetStack().HasSameStackState(beforeRefusal));
+	TestTrue(TEXT("Refused UI-facing receipt preserves actor"), IsValid(actor));
+	TestEqual(TEXT("Refused UI-facing receipt never broadcasts depletion"), actor->DepletedCalls, 0);
+	TestTrue(TEXT("Refused UI-facing receipt adds no destination items"), UMounteaInventoryStatics::GetAllItems(refusingDestination).IsEmpty());
+
+	refusingDestination->bRefuseReceipt = false;
+	TestEqual(TEXT("Explicit transfer accepts complete remaining selection"), UMounteaInventoryStatics::TransferItem(actor->PickupInventory, refusingDestination, beforeRefusal.GetGuid(), beforeRefusal.GetQuantity()), 3);
+	const auto finalItems = UMounteaInventoryStatics::GetAllItems(refusingDestination);
+	if (!TestEqual(TEXT("Complete UI-facing receipt creates one destination stack"), finalItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("Complete UI-facing receipt retains world GUID"), finalItems[0].GetGuid(), original.GetGuid());
+	TestEqual(TEXT("Complete UI-facing receipt transfers three remaining units"), finalItems[0].GetQuantity(), 3);
+	TestFalse(TEXT("Complete UI-facing receipt destroys exhausted world actor"), IsValid(actor));
+	TestEqual(TEXT("Complete UI-facing receipt depletes once"), actor->DepletedCalls, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaInventoryTransferTest, "Mountea.InventorySystem.Transfer.ExplicitHandover",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaInventoryTransferTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper testWorld;
+	if (!TestTrue(TEXT("Create normal transfer world"), testWorld.CreateTestWorld(EWorldType::GamePreview)) ||
+		!TestTrue(TEXT("Start normal transfer world"), testWorld.BeginPlayInTestWorld()))
+		return false;
+
+	ON_SCOPE_EXIT
+	{
+		testWorld.ForwardErrorMessages(this);
+		testWorld.DestroyTestWorld(true);
+	};
+
+	auto createInventory = [&]()
+	{
+		auto* owner = testWorld.GetTestWorld()->SpawnActor<AActor>();
+		auto* inventory = NewObject<UMounteaPickupInventoryTestProbe>(owner);
+		owner->AddInstanceComponent(inventory);
+		inventory->RegisterComponent();
+		return inventory;
+	};
+	auto* itemTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	itemTemplate->MaxQuantity = 10;
+	itemTemplate->ItemFlags |= static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	itemTemplate->bHasDurability = true;
+	itemTemplate->MaxDurability = 1.f;
+	const FMounteaInventoryItem original(itemTemplate, 5, 0.375f);
+	auto* source = createInventory();
+	auto* splitDestination = createInventory();
+	auto* fullDestination = createInventory();
+	if (!TestTrue(TEXT("Seed ordinary source with AddItem"), UMounteaInventoryStatics::AddItem(source, original)))
+		return false;
+
+	const auto sourceBefore = UMounteaInventoryStatics::FindItem(source, FInventoryItemSearchParams(original.GetGuid()));
+	source->bRefuseTransfer = true;
+	const int32 refusedTransferCallsBefore = source->TransferCalls;
+	TestEqual(TEXT("Canonical transfer honors source interface override"), UMounteaInventoryStatics::TransferItem(source, splitDestination, original.GetGuid(), 2), 0);
+	TestEqual(TEXT("Canonical transfer dispatches source override once"), source->TransferCalls, refusedTransferCallsBefore + 1);
+	TestTrue(TEXT("Source override refusal preserves source stack"), UMounteaInventoryStatics::FindItem(source, FInventoryItemSearchParams(original.GetGuid())).HasSameStackState(sourceBefore));
+	TestTrue(TEXT("Source override refusal leaves recipient empty"), UMounteaInventoryStatics::GetAllItems(splitDestination).IsEmpty());
+	source->bRefuseTransfer = false;
+	TestEqual(TEXT("Legacy transfer wrapper refuses same-inventory mutation"), UMounteaInventoryTransferStatics::TransferItemBetweenInventories(source, source, original.GetGuid(), 2), 0);
+	TestEqual(TEXT("Zero transfer refuses mutation"), UMounteaInventoryStatics::TransferItem(source, splitDestination, original.GetGuid(), 0), 0);
+	TestEqual(TEXT("Negative transfer refuses mutation"), UMounteaInventoryStatics::TransferItem(source, splitDestination, original.GetGuid(), -1), 0);
+	TestEqual(TEXT("Missing source stack refuses mutation"), UMounteaInventoryStatics::TransferItem(source, splitDestination, FGuid::NewGuid(), 1), 0);
+	TestTrue(TEXT("Rejected requests preserve source state"), UMounteaInventoryStatics::FindItem(source, FInventoryItemSearchParams(original.GetGuid())).HasSameStackState(sourceBefore));
+	TestTrue(TEXT("Rejected requests preserve empty recipient"), UMounteaInventoryStatics::GetAllItems(splitDestination).IsEmpty());
+
+	splitDestination->bRefuseValidation = true;
+	TestEqual(TEXT("Explicit transfer honors recipient validation refusal"), UMounteaInventoryStatics::TransferItem(source, splitDestination, original.GetGuid(), 2), 0);
+	splitDestination->bRefuseValidation = false;
+	splitDestination->bRefuseReceipt = true;
+	TestEqual(TEXT("Explicit transfer honors recipient receipt refusal"), UMounteaInventoryStatics::TransferItem(source, splitDestination, original.GetGuid(), 5), 0);
+	TestTrue(TEXT("Recipient refusal preserves complete source state"), UMounteaInventoryStatics::FindItem(source, FInventoryItemSearchParams(original.GetGuid())).HasSameStackState(sourceBefore));
+	TestTrue(TEXT("Recipient refusal adds nothing"), UMounteaInventoryStatics::GetAllItems(splitDestination).IsEmpty());
+	splitDestination->bRefuseReceipt = false;
+
+	splitDestination->ReceiptSource = source;
+	splitDestination->ReceiptSourceGuid = original.GetGuid();
+	const int32 addCallsBefore = splitDestination->AddCalls;
+	TestEqual(TEXT("Normal inventory transfers a split quantity"), UMounteaInventoryStatics::TransferItem(source, splitDestination, original.GetGuid(), 2), 2);
+	TestEqual(TEXT("Transfer dispatches recipient AddItem override"), splitDestination->AddCalls, addCallsBefore + 1);
+	TestEqual(TEXT("Recipient AddItem runs before the source is reduced"), splitDestination->SourceQuantityDuringReceipt, 5);
+	const auto splitItems = UMounteaInventoryStatics::GetAllItems(splitDestination);
+	if (!TestEqual(TEXT("Split creates one recipient entry"), splitItems.Num(), 1))
+		return false;
+	TestTrue(TEXT("Split recipient has an independent GUID"), splitItems[0].GetGuid() != original.GetGuid());
+	TestEqual(TEXT("Split recipient receives selected quantity"), splitItems[0].GetQuantity(), 2);
+	TestEqual(TEXT("Split preserves instance durability"), splitItems[0].GetDurability(), original.GetDurability());
+	TestTrue(TEXT("Split assigns recipient ownership"), splitItems[0].GetOwningInventory().GetObject() == splitDestination);
+	TestEqual(TEXT("Split debits source exactly once"), UMounteaInventoryStatics::FindItem(source, FInventoryItemSearchParams(original.GetGuid())).GetQuantity(), 3);
+	const int32 removeCallsBefore = source->RemoveCalls;
+	TestEqual(TEXT("Normal inventory transfers its full remainder"), UMounteaInventoryStatics::TransferItem(source, fullDestination, original.GetGuid(), 3), 3);
+	TestEqual(TEXT("Whole handover dispatches source RemoveItem override"), source->RemoveCalls, removeCallsBefore + 1);
+	const auto fullItems = UMounteaInventoryStatics::GetAllItems(fullDestination);
+	if (!TestEqual(TEXT("Full remainder creates one recipient entry"), fullItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("Full remainder retains source GUID"), fullItems[0].GetGuid(), original.GetGuid());
+	TestTrue(TEXT("Full remainder assigns recipient ownership"), fullItems[0].GetOwningInventory().GetObject() == fullDestination);
+	TestTrue(TEXT("Full remainder removes source entry"), UMounteaInventoryStatics::GetAllItems(source).IsEmpty());
+
+	auto* limitedDestination = createInventory();
+	const FMounteaInventoryItem existing(itemTemplate, 8, original.GetDurability());
+	if (!TestTrue(TEXT("Seed recipient near its stack limit"), UMounteaInventoryStatics::AddItem(limitedDestination, existing)))
+		return false;
+	TestEqual(TEXT("Explicit transfer accepts only available stack capacity"), UMounteaInventoryStatics::TransferItem(fullDestination, limitedDestination, original.GetGuid(), 3), 2);
+	TestEqual(TEXT("Partial fit fills recipient to maximum"), UMounteaInventoryStatics::GetAllItems(limitedDestination)[0].GetQuantity(), 10);
+	TestEqual(TEXT("Partial fit retains recipient identity"), UMounteaInventoryStatics::GetAllItems(limitedDestination)[0].GetGuid(), existing.GetGuid());
+	TestEqual(TEXT("Partial fit leaves unaccepted source quantity"), UMounteaInventoryStatics::FindItem(fullDestination, FInventoryItemSearchParams(original.GetGuid())).GetQuantity(), 1);
+	TestEqual(TEXT("Full recipient refuses further transfer"), UMounteaInventoryStatics::TransferItem(fullDestination, limitedDestination, original.GetGuid(), 1), 0);
+	TestEqual(TEXT("Full recipient refusal preserves remainder"), UMounteaInventoryStatics::FindItem(fullDestination, FInventoryItemSearchParams(original.GetGuid())).GetQuantity(), 1);
+
+	auto* refusingSource = createInventory();
+	auto* creditedRecipient = createInventory();
+	const FMounteaInventoryItem refusedRemovalItem(itemTemplate, 1);
+	if (!TestTrue(TEXT("Seed source that refuses removal"), UMounteaInventoryStatics::AddItem(refusingSource, refusedRemovalItem)))
+		return false;
+	refusingSource->bRefuseRemoval = true;
+	TestEqual(TEXT("Failed source removal reports no completed transfer"), UMounteaInventoryStatics::TransferItem(refusingSource, creditedRecipient, refusedRemovalItem.GetGuid(), 1), 0);
+	TestEqual(TEXT("Source RemoveItem override receives the handover"), refusingSource->RemoveCalls, 1);
+	TestEqual(TEXT("Failed removal leaves the source untouched"), UMounteaInventoryStatics::FindItem(refusingSource, FInventoryItemSearchParams(refusedRemovalItem.GetGuid())).GetQuantity(), 1);
+	TestEqual(TEXT("Failed removal leaves the accepted recipient credit in place"), UMounteaInventoryStatics::FindItem(creditedRecipient, FInventoryItemSearchParams(refusedRemovalItem.GetGuid())).GetQuantity(), 1);
+
+	const auto ownedSelection = UMounteaInventoryStatics::FindItem(fullDestination, FInventoryItemSearchParams(original.GetGuid()));
+	const FMounteaInventoryItem independentItem(itemTemplate, 1);
+	TestTrue(TEXT("Ordinary AddItem accepts an independent addition"), UMounteaInventoryStatics::AddItem(source, independentItem));
+	TestTrue(TEXT("Ordinary RemoveItem removes only the addressed inventory entry"), UMounteaInventoryStatics::RemoveItem(source, independentItem.GetGuid()));
+	TestTrue(TEXT("Ordinary RemoveItem preserves the other inventory"), UMounteaInventoryStatics::FindItem(fullDestination, FInventoryItemSearchParams(original.GetGuid())).HasSameStackState(ownedSelection));
+	return true;
+}
+
 #endif
