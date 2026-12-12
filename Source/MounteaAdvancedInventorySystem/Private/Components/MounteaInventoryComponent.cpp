@@ -66,10 +66,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 {
 	if (!Execute_CanAddItem(this, Item))
 	{
-		auto notificationData =  UMounteaInventoryStatics::CreateNotificationData(
+		auto notificationData =  UMounteaInventoryStatics::CreateNotificationDataFromItem(
 			MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 			this,
-			Item.GetGuid(),
+			Item,
 			0
 		);
 		Execute_ProcessInventoryNotification(this, notificationData);
@@ -95,10 +95,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 			/*|| !UMounteaInventorySystemStatics::HasFlag(newTemplate->ItemFlags, EInventoryItemFlags::EIIF_Stackable)
 			|| !UMounteaInventorySystemStatics::HasFlag(existingTemplate->ItemFlags, EInventoryItemFlags::EIIF_Stackable)*/)
 		{
-			Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+			Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 				this,
-				Item.GetGuid(),
+				Item,
 				0
 			));
 			return false;
@@ -111,10 +111,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 		{
 			if (!Execute_DecreaseItemQuantity(Item.GetOwningInventory().GetObject(), Item.GetGuid(), AmountToAdd))
 			{
-				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 					MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 					this,
-					Item.GetGuid(),
+					Item,
 					0
 				));
 				return false;
@@ -135,10 +135,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 		{
 			if (!Execute_DecreaseItemQuantity(Item.GetOwningInventory().GetObject(), Item.GetGuid(), AmountToAdd))
 			{
-				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 					MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 					this,
-					Item.GetGuid(),
+					Item,
 					0
 				));
 				return false;
@@ -688,10 +688,10 @@ void UMounteaInventoryComponent::PostItemAdded_Client_Implementation(const FMoun
 {
 	if (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
 	{
-		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				MounteaInventoryNotificationBaseTypes::ItemAdded,
 				this,
-				Item.GetGuid(),
+				Item,
 				Item.Quantity
 			));
 	}
@@ -703,10 +703,10 @@ void UMounteaInventoryComponent::PostItemRemoved_Client_Implementation(const FMo
 {
 	if (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
 	{
-		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				MounteaInventoryNotificationBaseTypes::ItemRemoved,
 				this,
-				Item.GetGuid(),
+				Item,
 				Item.GetQuantity()
 			));
 	}
@@ -718,10 +718,10 @@ void UMounteaInventoryComponent::PostItemQuantityChanged_Implementation(const FM
 {
 	if (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
 	{
-		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				OldQuantity > NewQuantity ? MounteaInventoryNotificationBaseTypes::ItemRemoved : MounteaInventoryNotificationBaseTypes::ItemAdded,
 				this,
-				Item.GetGuid(),
+				Item,
 				OldQuantity > NewQuantity ? FMath::Abs(OldQuantity - NewQuantity) : -FMath::Abs(OldQuantity - NewQuantity)
 			));
 	}
