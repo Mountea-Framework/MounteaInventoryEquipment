@@ -150,17 +150,6 @@ void UMounteaAdvancedInventorySettingsConfig::SetupSpecializedConfig(FInventoryT
 	Config.StartingSlots = 20;
 }
 
-TArray<FString> UMounteaAdvancedInventorySettingsConfig::GetNotificationTypes() const
-{
-	TArray<FString> returnValue;
-	returnValue.Append(NotificationTypes.Array());
-
-	// Dynamically get all notification types
-	returnValue.Append(MounteaInventoryNotificationBaseTypes::GetAllNotificationTypes());
-
-	return returnValue;
-}
-
 #if WITH_EDITOR
 void UMounteaAdvancedInventorySettingsConfig::SetDefaultValues()
 {
@@ -249,78 +238,6 @@ void UMounteaAdvancedInventorySettingsConfig::SetDefaultValues()
 	LegendaryRarity.BasePriceMultiplier = 16.0f;
 	LegendaryRarity.RarityPriority = 4;
 	AllowedRarities.Add("Legendary", LegendaryRarity);
-}
-
-void UMounteaAdvancedInventorySettingsConfig::SetDefaultNotificationConfig()
-{
-	// Setup notification configs
-	{
-		FInventoryNotificationConfig InventoryLimitConfig;
-		InventoryLimitConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Warning;
-		InventoryLimitConfig.MessageTemplate = LOCTEXT("InventoryLimit", "Inventory Limit Reached");
-		InventoryLimitConfig.bShowProgressBar = false;
-		InventoryLimitConfig.bCanBeClosed = true;
-		InventoryLimitConfig.bHasDuration = true;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::InventoryLimitReached, InventoryLimitConfig);
-
-		FInventoryNotificationConfig QuantityLimitConfig;
-		QuantityLimitConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Warning;
-		QuantityLimitConfig.MessageTemplate = LOCTEXT("QuantityLimit", "${itemName} Max Quantity");
-		QuantityLimitConfig.bShowProgressBar = false;
-		QuantityLimitConfig.bCanBeClosed = true;
-		QuantityLimitConfig.bHasDuration = true;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::QuantityLimitReached, QuantityLimitConfig);
-
-		FInventoryNotificationConfig NotFoundConfig;
-		NotFoundConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Error;
-		NotFoundConfig.MessageTemplate = LOCTEXT("ItemNotFound", "${itemName} Not Found");
-		NotFoundConfig.bShowProgressBar = true;
-		NotFoundConfig.bCanBeClosed = true;
-		NotFoundConfig.bHasDuration = true;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::ItemNotFound, NotFoundConfig);
-
-		FInventoryNotificationConfig ItemAddedConfig;
-		ItemAddedConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Info;
-		ItemAddedConfig.MessageTemplate = LOCTEXT("ItemAdded", "${quantity}x ${itemName}");
-		ItemAddedConfig.bShowProgressBar = false;
-		ItemAddedConfig.bCanBeClosed = true;
-		ItemAddedConfig.bHasDuration = true;
-		ItemAddedConfig.DefaultDuration = 2.0f;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::ItemAdded, ItemAddedConfig);
-
-		FInventoryNotificationConfig ItemRemovedConfig;
-		ItemRemovedConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Info;
-		ItemRemovedConfig.MessageTemplate = LOCTEXT("ItemRemoved", "-${quantity}x ${itemName}");
-		ItemRemovedConfig.bShowProgressBar = false;
-		ItemRemovedConfig.bCanBeClosed = true;
-		ItemRemovedConfig.bHasDuration = true;
-		ItemRemovedConfig.DefaultDuration = 2.0f;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::ItemRemoved, ItemRemovedConfig);
-
-		FInventoryNotificationConfig PartiallyAddedConfig;
-		PartiallyAddedConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Warning;
-		PartiallyAddedConfig.MessageTemplate = LOCTEXT("ItemPartiallyAdded", "${quantity}x ${itemName}");
-		PartiallyAddedConfig.bShowProgressBar = false;
-		PartiallyAddedConfig.bCanBeClosed = true;
-		PartiallyAddedConfig.bHasDuration = true;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::ItemPartiallyAdded, PartiallyAddedConfig);
-
-		FInventoryNotificationConfig PartiallyRemovedConfig;
-		PartiallyRemovedConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Info;
-		PartiallyRemovedConfig.MessageTemplate = LOCTEXT("ItemPartiallyRemoved", "-${quantity}x ${itemName}");
-		PartiallyRemovedConfig.bShowProgressBar = false;
-		PartiallyRemovedConfig.bCanBeClosed = true;
-		PartiallyRemovedConfig.bHasDuration = true;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::ItemPartiallyRemoved, PartiallyRemovedConfig);
-
-		FInventoryNotificationConfig NotUpdatedConfig;
-		NotUpdatedConfig.NotificationCategory = EInventoryNotificationCategory::EINC_Error;
-		NotUpdatedConfig.MessageTemplate = LOCTEXT("ItemNotUpdated", "Operation Failed!");
-		NotUpdatedConfig.bShowProgressBar = false;
-		NotUpdatedConfig.bCanBeClosed = true;
-		NotUpdatedConfig.bHasDuration = true;
-		NotificationConfigs.Add(MounteaInventoryNotificationBaseTypes::ItemNotUpdated, NotUpdatedConfig);
-	}
 }
 
 void UMounteaAdvancedInventorySettingsConfig::PostEditChangeChainProperty(struct FPropertyChangedChainEvent& PropertyChangedEvent)

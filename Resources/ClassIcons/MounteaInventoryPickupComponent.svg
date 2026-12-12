@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Inventory pickup component</title>
+  <desc id="description">An open clay hand lifting a single small parcel.</desc>
+  <path d="M37 24 61 12Q65 10 69 12L91 23Q94 25 94 29V51Q94 55 90 57L68 69Q65 71 61 69L38 57Q35 55 35 51V29Q35 26 37 24Z" fill="#9B816B"/>
+  <path d="M35 28 64 42V70L38 57Q35 55 35 51Z" fill="#CCB79F"/>
+  <path d="M37 24 61 12Q65 10 69 12L91 23Q96 26 90 29L68 41Q65 43 61 41L37 29Q32 26 37 24Z" fill="#EBDFCD"/>
+  <path d="M12 85 31 71Q37 66 44 69L68 78Q74 80 74 85L96 71Q105 65 111 70 116 75 110 83L84 105Q78 111 70 111H46L35 119Q32 121 29 118L11 92Q8 88 12 85Z" fill="#9B816B"/>
+  <path d="M12 80 31 67Q37 62 44 65L68 74Q75 77 71 83 69 86 63 85L47 82Q44 82 44 84T47 87L63 90Q70 91 76 87L98 70Q106 64 111 69 115 73 109 79L81 102Q76 106 69 106H44L33 114Q31 116 29 113L11 87Q8 83 12 80Z" fill="#CCB79F"/>
+  <path d="m12 80 9-6 21 32-9 8q-2 2-4-1L11 87q-3-4 1-7Z" fill="#EBDFCD"/>
+</svg>

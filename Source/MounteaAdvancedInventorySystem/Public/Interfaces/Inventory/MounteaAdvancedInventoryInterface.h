@@ -189,6 +189,29 @@ public:
 	virtual bool RemoveItem_Implementation(const FGuid& ItemGuid) = 0;
 
 	/**
+	 * Drops items from this inventory into the inventory of a newly spawned actor.
+	 * @param ItemGuid Identifier of the stack in this inventory.
+	 * @param Quantity Number of units to drop together.
+	 * @return True when the full quantity was dropped on authority.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Drop Item")
+	bool DropItem(const FGuid& ItemGuid, int32 Quantity = 1);
+	virtual bool DropItem_Implementation(const FGuid& ItemGuid, int32 Quantity) = 0;
+
+	/**
+	 * Gives the target inventory a quantity of this stack, then debits this inventory after acceptance.
+	 * @param Target Inventory receiving the item.
+	 * @param ItemGuid Identifier of the stack in this inventory.
+	 * @param Quantity Maximum number of units to transfer.
+	 * @return Number of units transferred on authority.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		DisplayName="Transfer Item")
+	int32 ItemTransfer(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity = 1);
+	virtual int32 ItemTransfer_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity) = 0;
+
+	/**
 	* Checks if can add item to inventory
 	* @param Item Item to check
 	* @return True if item can be added

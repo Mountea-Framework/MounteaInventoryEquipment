@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Crafting station</title>
+  <desc id="description">A broad-horned clay anvil with a thick waist and a flared foot.</desc>
+  <g transform="rotate(-7 63 67)">
+    <path d="M11 45Q8 44 9 40Q9 37 13 37H109Q114 37 113 42L110 52Q109 58 101 60L82 64Q74 66 71 76L69 82Q67 86 73 89L88 95Q93 97 91 103H38Q32 102 35 97L48 88Q53 85 51 78L47 67Q27 64 11 45Z" fill="#9B816B" transform="translate(4 6)"/>
+    <path d="M11 45Q8 44 9 40Q9 37 13 37H109Q114 37 113 42L110 52Q109 58 101 60L82 64Q74 66 71 76L69 82Q67 86 73 89L88 95Q93 97 91 103H38Q32 102 35 97L48 88Q53 85 51 78L47 67Q27 64 11 45Z" fill="#CCB79F"/>
+    <path d="M12 36 29 28Q32 26 38 26H104Q113 26 115 31L112 37Q112 40 107 41H13Q6 41 12 36Z" fill="#EBDFCD"/>
+  </g>
+</svg>

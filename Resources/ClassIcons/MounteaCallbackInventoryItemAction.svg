@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Callback item action</title>
+  <desc id="description">A sculpted return arrow loops back into a raised clay action button.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <rect x="9" y="73" width="70" height="38" rx="13" fill="#9B816B"/><rect x="5" y="65" width="70" height="38" rx="13" fill="#CCB79F"/><rect x="17" y="75" width="35" height="15" rx="7.5" fill="#EBDFCD"/>
+    <path d="M48 15Q43 11 43 18V51Q43 58 49 54L77 36Q82 32 76 29L67 24H83Q109 24 109 52V65Q109 91 86 91H83V75H86Q93 75 93 65V52Q93 40 82 40H67L76 35Z" fill="#9B816B"/>
+    <path d="M42 8Q37 4 37 11V44Q37 51 43 47L71 29Q76 25 70 22L61 17H77Q103 17 103 45V58Q103 84 80 84H77V68H80Q87 68 87 58V45Q87 33 76 33H61L70 28Z" fill="#EBDFCD"/>
+  </g>
+</svg>

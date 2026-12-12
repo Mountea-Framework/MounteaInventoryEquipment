@@ -25,6 +25,7 @@ struct FMounteaInventoryGridSlot;
 struct FInventoryItemSearchParams;
 struct FMounteaItemActionData;
 struct FGameplayTagContainer;
+struct FMounteaWidgetInputPayload;
 
 class UMounteaAdvancedInventoryUISubsystem;
 
@@ -40,6 +41,7 @@ class UMounteaAdvancedInventoryInterface;
 class UMounteaAdvancedInventoryThemeConfig;
 class UMounteaAdvancedInventoryScreenUIConfig;
 class UMounteaAdvancedInventoryUIConfig;
+class UPrimaryDataAsset;
 class UMounteaAdvancedInventoryInteractableObjectWidget;
 class IMounteaAdvancedInventoryCategoryWidgetInterface;
 class IMounteaAdvancedBaseInventoryWidgetInterface;
@@ -387,6 +389,16 @@ public:
 		meta=(MounteaGetter),
 		DisplayName="Get Inventory UI Config")
 	static UMounteaAdvancedInventoryUIConfig* GetInventoryUISettingsConfig();
+
+	/**
+	 * Loads a named template from the active inventory UI settings.
+	 * @param Key Name of the entry in the UI template configuration map.
+	 * @return The configured data asset, or nullptr if the entry cannot be resolved.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Config",
+		meta=(MounteaGetter),
+		DisplayName="Get UI Template Config")
+	static UPrimaryDataAsset* GetUITemplateConfig(const FString& Key);
 
 	/**
 	 * Returns a signed “step direction” from the payload:

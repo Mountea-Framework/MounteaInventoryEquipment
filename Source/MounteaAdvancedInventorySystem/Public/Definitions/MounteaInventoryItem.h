@@ -88,6 +88,16 @@ public:
 	/** Check if the item instance is valid */
 	bool IsItemValid() const;
 
+	/** Compares stack identity, ownership and transferable state, excluding Fast Array bookkeeping. */
+	bool HasSameStackState(const FMounteaInventoryItem& Other) const;
+
+	/**
+	 * Checks whether two items share stackable instance data, independently of identity and quantity.
+	 * @param Other Item whose template, durability, tags and empty affector slots must match.
+	 * @return True when both items are stackable, nonunique instances with matching metadata.
+	 */
+	bool CanStackWith(const FMounteaInventoryItem& Other) const;
+
 	/** Check if the item instance is owned by Inventory */
 	bool IsItemInInventory() const;
 

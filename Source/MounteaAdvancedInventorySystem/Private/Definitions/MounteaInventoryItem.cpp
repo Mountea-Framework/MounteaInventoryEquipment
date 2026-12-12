@@ -80,6 +80,26 @@ bool FMounteaInventoryItem::IsItemInInventory() const
 	return OwningInventory != nullptr;
 }
 
+bool FMounteaInventoryItem::HasSameStackState(const FMounteaInventoryItem& Other) const
+{
+	return *this == Other && this->Quantity == Other.Quantity && this->Durability == Other.Durability
+		&& this->OwningInventory.GetObject() == Other.OwningInventory.GetObject() && this->CustomData == Other.CustomData
+		&& this->AffectorSlots.OrderIndependentCompareEqual(Other.AffectorSlots);
+}
+
+bool FMounteaInventoryItem::CanStackWith(const FMounteaInventoryItem& Other) const
+{
+	if (!IsValid(this->Template) || this->Template != Other.Template)
+		return false;
+
+	const uint8 itemFlags = static_cast<uint8>(this->Template->ItemFlags);
+	const bool isStackable = (itemFlags & static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable)) != 0;
+	const bool isUnique = (itemFlags & static_cast<uint8>(EInventoryItemFlags::EIIF_Unique)) != 0;
+
+	return isStackable && !isUnique && this->Durability == Other.Durability
+		&& this->CustomData == Other.CustomData && this->AffectorSlots.IsEmpty() && Other.AffectorSlots.IsEmpty();
+}
+
 FString FMounteaInventoryItem::ToString() const
 {
 	//FString Builder;
@@ -281,139 +301,78 @@ bool FMounteaInventoryItem::NetSerialize(FArchive& Ar, class UPackageMap* Map, b
 	return true;
 }
 
-void FMounteaInventoryItem::PostReplicatedAdd(const struct FInventoryItemArray& InArraySerializer)
+void FMounteaInventoryItem::PostReplicatedAdd(const FInventoryItemArray& InArraySerializer)
 {
-	if (IsValid(OwningInventory.GetObject()))
-	{
-		CapturePreReplicationSnapshot();
-		
-		OwningInventory->Execute_ProcessInventoryNotification
-		(
-			OwningInventory.GetObject(),
-			UMounteaInventoryStatics::CreateNotificationData(
-				MounteaInventoryNotificationBaseTypes::ItemAdded,
-				OwningInventory,
-				Guid,
-				Quantity
-			)
-		);
-	}
+	if (!IsValid(this->OwningInventory.GetObject()))
+		return;
+
+	this->CapturePreReplicationSnapshot();
+	IMounteaAdvancedInventoryInterface::Execute_ProcessInventoryNotification(this->OwningInventory.GetObject(),
+		UMounteaInventoryStatics::CreateNotificationDataFromItem(MounteaInventoryNotificationBaseTypes::ItemAdded,
+			this->OwningInventory, *this, this->Quantity));
 }
 
 void FMounteaInventoryItem::PostReplicatedChange(const FInventoryItemArray& InArraySerializer)
 {
-	if (!IsValid(OwningInventory.GetObject()))
-	{
+	if (!IsValid(this->OwningInventory.GetObject()))
 		return;
-	}
 
-	if (!IsValid(Template))
+	if (!IsValid(this->Template))
 	{
 		LOG_ERROR(TEXT("[Inventory Item Client Update] Invalid Template! Aborting!"))
 		return;
 	}
 
-	// Notify if quantity changed
-	if (PreReplicationSnapshot.HasQuantityChanged(*this))
+	if (this->PreReplicationSnapshot.HasQuantityChanged(*this))
 	{
-		const int32 QuantityDelta = PreReplicationSnapshot.GetQuantityDelta(*this);
-		const FString NotificationType = QuantityDelta > 0 
-			? MounteaInventoryNotificationBaseTypes::ItemAdded 
+		const int32 quantityDelta = this->PreReplicationSnapshot.GetQuantityDelta(*this);
+		const FString notificationType = quantityDelta > 0
+			? MounteaInventoryNotificationBaseTypes::ItemAdded
 			: MounteaInventoryNotificationBaseTypes::ItemRemoved;
 
-		OwningInventory->Execute_ProcessInventoryNotification(
-			OwningInventory.GetObject(),
-			UMounteaInventoryStatics::CreateNotificationData(
-				NotificationType,
-				OwningInventory,
-				Guid,
-				QuantityDelta > 0 ? QuantityDelta : -QuantityDelta
-			)
-		);
+		IMounteaAdvancedInventoryInterface::Execute_ProcessInventoryNotification(this->OwningInventory.GetObject(),
+			UMounteaInventoryStatics::CreateNotificationDataFromItem(notificationType, this->OwningInventory, *this, quantityDelta));
 	}
 
-	if (Template->bHasDurability)
+	if (this->Template->bHasDurability && this->PreReplicationSnapshot.HasDurabilityChanged(*this))
 	{
-		// Notify if durability changed
-		if (PreReplicationSnapshot.HasDurabilityChanged(*this))
+		const float durabilityDelta = this->PreReplicationSnapshot.GetDurabilityDelta(*this);
+		FString notificationType;
+		int32 displayAmount = static_cast<int32>(durabilityDelta);
+
+		if (durabilityDelta > 0.0f)
 		{
-			const float DurabilityDelta = PreReplicationSnapshot.GetDurabilityDelta(*this);
-			if (DurabilityDelta > 0)
-			{
-				// If the increased durability reaches the maximum, notify accordingly.
-				if (FMath::IsNearlyEqual(GetDurability(), GetTemplate()->MaxDurability))
-				{
-					OwningInventory->Execute_ProcessInventoryNotification(
-						OwningInventory.GetObject(),
-						UMounteaInventoryStatics::CreateNotificationData(
-							MounteaInventoryNotificationBaseTypes::DurabilityMax,
-							OwningInventory,
-							Guid,
-							DurabilityDelta
-						)
-					);
-				}
-				else
-				{
-					OwningInventory->Execute_ProcessInventoryNotification(
-						OwningInventory.GetObject(),
-						UMounteaInventoryStatics::CreateNotificationData(
-							MounteaInventoryNotificationBaseTypes::DurabilityIncreased,
-							OwningInventory,
-							Guid,
-							-DurabilityDelta
-						)
-					);
-				}
-			}
-			else if (DurabilityDelta < 0)
-			{
-				// If the decreased durability drops to zero, notify accordingly.
-				if (FMath::IsNearlyZero(GetDurability()))
-				{
-					OwningInventory->Execute_ProcessInventoryNotification(
-						OwningInventory.GetObject(),
-						UMounteaInventoryStatics::CreateNotificationData(
-							MounteaInventoryNotificationBaseTypes::DurabilityZero,
-							OwningInventory,
-							Guid,
-							0
-						)
-					);
-				}
-				else
-				{
-					OwningInventory->Execute_ProcessInventoryNotification(
-						OwningInventory.GetObject(),
-						UMounteaInventoryStatics::CreateNotificationData(
-							MounteaInventoryNotificationBaseTypes::DurabilityDecreased,
-							OwningInventory,
-							Guid,
-							-DurabilityDelta
-						)
-					);
-				}
-			}
+			notificationType = FMath::IsNearlyEqual(this->GetDurability(), this->Template->MaxDurability)
+				? MounteaInventoryNotificationBaseTypes::DurabilityMax
+				: MounteaInventoryNotificationBaseTypes::DurabilityIncreased;
+		}
+		else if (durabilityDelta < 0.0f)
+		{
+			const bool isDepleted = FMath::IsNearlyZero(this->GetDurability());
+			notificationType = isDepleted
+				? MounteaInventoryNotificationBaseTypes::DurabilityZero
+				: MounteaInventoryNotificationBaseTypes::DurabilityDecreased;
+
+			if (isDepleted)
+				displayAmount = 0;
+		}
+
+		if (!notificationType.IsEmpty())
+		{
+			IMounteaAdvancedInventoryInterface::Execute_ProcessInventoryNotification(this->OwningInventory.GetObject(),
+				UMounteaInventoryStatics::CreateNotificationDataFromItem(notificationType, this->OwningInventory, *this, displayAmount, durabilityDelta));
 		}
 	}
-	
-	// Update snapshot for next replication cycle
-	CapturePreReplicationSnapshot();
+
+	this->CapturePreReplicationSnapshot();
 }
 
-void FMounteaInventoryItem::PreReplicatedRemove(const struct FInventoryItemArray& InArraySerializer)
+void FMounteaInventoryItem::PreReplicatedRemove(const FInventoryItemArray& InArraySerializer)
 {
-	if (IsValid(OwningInventory.GetObject()))
-	{
-		OwningInventory->Execute_ProcessInventoryNotification
-		(
-			OwningInventory.GetObject(),
-			UMounteaInventoryStatics::CreateNotificationData(
-				MounteaInventoryNotificationBaseTypes::ItemRemoved,
-				OwningInventory,
-				Guid,
-				-Quantity
-			)
-		);
-	}
+	if (!IsValid(this->OwningInventory.GetObject()))
+		return;
+
+	IMounteaAdvancedInventoryInterface::Execute_ProcessInventoryNotification(this->OwningInventory.GetObject(),
+		UMounteaInventoryStatics::CreateNotificationDataFromItem(MounteaInventoryNotificationBaseTypes::ItemRemoved,
+			this->OwningInventory, *this, -this->Quantity));
 }

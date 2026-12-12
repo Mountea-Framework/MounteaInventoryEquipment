@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Inventory help</title>
+  <desc id="description">A pocket field guide with a stamped question mark and a ribbon tucked between its pages.</desc>
+  <path fill="#9B816B" d="M17 33 Q16 22 29 20 L91 10 Q101 8 105 18 L111 91 Q112 101 102 104 L36 115 Q27 117 21 111 Q17 107 17 100 Z"/>
+  <path fill="#EBDFCD" d="M29 90 L103 78 L105 96 L34 108 Q25 110 24 102 Q23 95 29 90 Z"/>
+  <path fill="#765C49" d="M78 93 L93 90 L96 116 Q96 119 93 118 L86 114 L81 121 Q79 123 79 120 Z"/>
+  <path fill="#CCB79F" d="M16 33 Q15 20 29 17 L91 7 Q100 6 101 16 L106 77 Q107 84 99 86 L34 97 Q23 99 20 105 Q16 103 16 96 Z"/>
+  <path fill="#9B816B" d="M16 33 Q15 20 29 17 L33 16 L36 96 L34 97 Q23 99 20 105 Q16 103 16 96 Z"/>
+  <path fill="#554034" d="M44 45 C44 32 54 23 68 22 C81 21 91 28 92 40 C93 50 86 55 79 60 C74 64 72 65 72 68 Q72 71 68 71 L60 72 Q57 72 57 69 C56 59 61 54 69 48 C75 44 78 42 77 39 C77 35 74 33 69 34 C62 34 58 38 57 44 Q57 47 54 47 L47 49 Q44 49 44 45 Z"/>
+  <path fill="#554034" d="M73 80 C74 84 71 88 66 89 C62 90 58 87 58 83 C57 78 60 75 65 74 C69 73 73 76 73 80 Z"/>
+</svg>

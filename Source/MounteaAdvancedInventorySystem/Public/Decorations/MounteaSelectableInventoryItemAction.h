@@ -57,7 +57,8 @@ public:
 	 * Event called once Action is completed.
 	 * The Event has optional Payload of Object type.
 	 */
-	UPROPERTY(Transient, DuplicateTransient, BlueprintAssignable, BlueprintReadOnly, Category="Events")
+	UPROPERTY(Transient, DuplicateTransient, BlueprintAssignable, BlueprintReadOnly, Category="Events",
+		DisplayName="On Selectable Action Queue Executed")
 	FOnSelectableActionQueueExecuted OnSelectableActionQueueExecuted;
 	
 protected:
@@ -90,7 +91,8 @@ public:
 	 *
 	 * @param OptionalPayload Optional context/data container associated with this queued action instance.
 	 */
-	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions")
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		DisplayName="Execute Queued Action")
 	void ExecuteQueuedAction(UObject* OptionalPayload);
 	virtual void ExecuteQueuedAction_Implementation(UObject* OptionalPayload);
 
@@ -107,7 +109,10 @@ public:
 	 *
 	 * @return True if the action should be shown in the user interface, false otherwise.
 	 */
-	virtual bool IsActionVisible(const UMounteaJsonObject* Payload) const;
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		DisplayName="Is Action Visible")
+	bool IsActionVisible(const UMounteaJsonObject* Payload) const;
+	virtual bool IsActionVisible_Implementation(const UMounteaJsonObject* Payload) const;
 	
 	UMounteaCallbackInventoryItemAction* GetCallbackItemAction() const
 	{
@@ -120,6 +125,8 @@ public:
 	virtual bool ExecuteInventoryAction_Implementation(const UMounteaJsonObject* Payload) override;
 
 private:
+
+	UPROPERTY()
 	const UObject* PendingCallbackResponse = nullptr;
 };
 

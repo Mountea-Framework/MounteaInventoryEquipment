@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Loadout item</title>
+  <desc id="description">A single strapped pouch on a tilted inventory tile.</desc>
+  <g transform="rotate(-8 63 66)">
+    <path d="M12 78 85 64Q91 62 96 65L113 77Q118 81 115 87L110 95 40 109Q34 110 29 106L13 95Q8 92 9 87Z" fill="#9B816B"/>
+    <path d="M13 77 84 62Q91 61 96 65L113 76Q118 81 110 84L40 99Q34 100 29 97L13 86Q6 81 13 77Z" fill="#EBDFCD"/>
+    <path d="M30 43Q29 34 39 31L70 26Q79 25 84 32L90 41 93 73Q93 80 85 82L47 89Q38 89 34 83Z" fill="#9B816B"/>
+    <path d="M26 42Q25 35 34 32L68 26Q75 25 80 33L85 70Q86 78 79 80L44 86Q34 87 32 78Z" fill="#CCB79F"/>
+    <path d="M26 43Q24 35 34 32L68 26Q77 25 80 33L82 44 61 56Q57 59 53 57L27 52Z" fill="#EBDFCD"/>
+    <rect x="51" y="48" width="10" height="16" rx="4" fill="#9B816B"/>
+  </g>
+</svg>

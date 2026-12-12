@@ -17,7 +17,11 @@
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Net/UnrealNetwork.h"
+#include "Statics/MounteaInventoryDropPlacement.h"
+#include "Statics/MounteaInventoryPickupStatics.h"
 #include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "TimerManager.h"
 #include "Statics/MounteaInventorySystemStatics.h"
 
 UMounteaInventoryComponent::UMounteaInventoryComponent() : InventoryTypeFlag(EInventoryFlags::EIF_Private)
@@ -62,10 +66,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 {
 	if (!Execute_CanAddItem(this, Item))
 	{
-		auto notificationData =  UMounteaInventoryStatics::CreateNotificationData(
+		auto notificationData =  UMounteaInventoryStatics::CreateNotificationDataFromItem(
 			MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 			this,
-			Item.GetGuid(),
+			Item,
 			0
 		);
 		Execute_ProcessInventoryNotification(this, notificationData);
@@ -91,10 +95,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 			/*|| !UMounteaInventorySystemStatics::HasFlag(newTemplate->ItemFlags, EInventoryItemFlags::EIIF_Stackable)
 			|| !UMounteaInventorySystemStatics::HasFlag(existingTemplate->ItemFlags, EInventoryItemFlags::EIIF_Stackable)*/)
 		{
-			Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+			Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 				this,
-				Item.GetGuid(),
+				Item,
 				0
 			));
 			return false;
@@ -107,10 +111,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 		{
 			if (!Execute_DecreaseItemQuantity(Item.GetOwningInventory().GetObject(), Item.GetGuid(), AmountToAdd))
 			{
-				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 					MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 					this,
-					Item.GetGuid(),
+					Item,
 					0
 				));
 				return false;
@@ -131,10 +135,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 		{
 			if (!Execute_DecreaseItemQuantity(Item.GetOwningInventory().GetObject(), Item.GetGuid(), AmountToAdd))
 			{
-				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+				Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 					MounteaInventoryNotificationBaseTypes::ItemNotUpdated,
 					this,
-					Item.GetGuid(),
+					Item,
 					0
 				));
 				return false;
@@ -476,13 +480,17 @@ bool UMounteaInventoryComponent::HasItem_Implementation(const FInventoryItemSear
 
 void UMounteaInventoryComponent::ProcessInventoryNotification_Implementation(const FInventoryNotificationData& Notification)
 {
-	if (!Notification.NotificationConfig.bIsEnabled)
+	if (Notification.bIsSuppressed)
 		return;
-	
-	if (!IsAuthority() || (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld())))
-		OnNotificationProcessed.Broadcast(Notification);
-	else if (IsAuthority() && !UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
-		ProcessInventoryNotification_Client(Notification.ItemGuid, Notification.Type, Notification.DeltaAmount);
+
+	if (!this->IsAuthority() || UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(this->GetWorld()))
+	{
+		this->OnNotificationProcessed.Broadcast(Notification);
+		return;
+	}
+
+	this->ProcessInventoryNotification_Client(Notification.Text, Notification.SubText, Notification.bFireAndForget,
+		Notification.ExpireDuration, UMounteaAdvancedInventoryJsonStatics::JsonObjectToString(Notification.Payload), Notification.WidgetClassOverride);
 }
 
 bool UMounteaInventoryComponent::IsAuthority() const
@@ -508,20 +516,28 @@ void UMounteaInventoryComponent::ChangeItemQuantity_Server_Implementation(const 
 		Execute_IncreaseItemQuantity(this, ItemGuid, FMath::Abs(DeltaAmount));
 }
 
-void UMounteaInventoryComponent::ProcessInventoryNotification_Client_Implementation(const FGuid& TargetItem, const FString& NotifType, const int32 QuantityDelta)
+void UMounteaInventoryComponent::ProcessInventoryNotification_Client_Implementation(const FText& Text, const FText& SubText,
+	const bool bFireAndForget, const float ExpireDuration, const FString& PayloadJson, const TSoftClassPtr<UUserWidget>& WidgetClassOverride)
 {
-	// Wait for the next tick before executing the broadcast to avoid timing issues with replication (item might not exist yet)
-	GetWorld()->GetTimerManager().SetTimerForNextTick([this, NotifType, TargetItem, QuantityDelta]()
-	{
-		auto targetItem = Execute_FindItem(this, FInventoryItemSearchParams(TargetItem));
-		
-		OnNotificationProcessed.Broadcast(UMounteaInventoryStatics::CreateNotificationData(
-			NotifType,
-			this,
-			targetItem.GetGuid(),
-			QuantityDelta
-		));
-	});
+	if (!this->GetWorld())
+		return;
+
+	// Preserve delivery ordering while retaining event facts even after the subject has been removed.
+	this->GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this,
+		[this, Text, SubText, bFireAndForget, ExpireDuration, PayloadJson, WidgetClassOverride]()
+		{
+			FInventoryNotificationData notification;
+			notification.Text = Text;
+			notification.SubText = SubText;
+			notification.bFireAndForget = bFireAndForget;
+			notification.ExpireDuration = ExpireDuration;
+			notification.WidgetClassOverride = WidgetClassOverride;
+
+			if (!PayloadJson.IsEmpty())
+				notification.Payload = UMounteaAdvancedInventoryJsonStatics::ParseJsonObjectFromString(this, PayloadJson);
+
+			this->OnNotificationProcessed.Broadcast(notification);
+		}));
 }
 
 void UMounteaInventoryComponent::AddItem_Server_Implementation(const FMounteaInventoryItem& Item)
@@ -534,14 +550,148 @@ void UMounteaInventoryComponent::RemoveItem_Server_Implementation(const FGuid& I
 	Execute_RemoveItem(this, ItemGuid);
 }
 
+bool UMounteaInventoryComponent::DropItem_Implementation(const FGuid& ItemGuid, const int32 Quantity)
+{
+	AActor* owner = this->GetOwner();
+
+	if (!IsValid(owner) || !owner->GetWorld() || owner->IsTemplate() || this->IsTemplate() || !ItemGuid.IsValid() || Quantity <= 0)
+		return false;
+
+	if (owner->GetNetMode() == NM_Client)
+	{
+		if (!UMounteaInventorySystemStatics::FindClientRequestComponent<UMounteaInventoryComponent>(this, owner))
+			return false;
+
+		this->DropItem_Server(ItemGuid, Quantity);
+		return true;
+	}
+
+	if (!owner->HasAuthority())
+		return false;
+
+	const FMounteaInventoryItem item = Execute_FindItem(this, FInventoryItemSearchParams(ItemGuid));
+
+	if (!item.IsItemValid() || item.GetQuantity() < Quantity || Quantity > item.GetTemplate()->MaxQuantity
+		|| !UMounteaInventoryPickupStatics::IsValidPickupClass(item.GetTemplate()->SpawnActor))
+		return false;
+
+	UClass* actorClass = item.GetTemplate()->SpawnActor.LoadSynchronous();
+	AActor* droppedActor = FMounteaInventoryDropPlacement::SpawnActor(owner, actorClass, UMounteaInventoryStatics::GetDropConfig());
+
+	if (!IsValid(droppedActor))
+		return false;
+
+	droppedActor->SetReplicates(true);
+	const auto destination = UMounteaInventoryStatics::GetInventoryInterface(droppedActor);
+	UObject* destinationObject = destination.GetObject();
+	const auto* destinationComponent = Cast<UActorComponent>(destinationObject);
+
+	if (!IsValid(destinationObject) || (destinationObject != droppedActor
+		&& (!destinationComponent || destinationComponent->GetOwner() != droppedActor))
+		|| !IMounteaAdvancedInventoryInterface::Execute_GetAllItems(destinationObject).IsEmpty())
+	{
+		droppedActor->Destroy();
+		return false;
+	}
+
+	const int32 transferred = Execute_ItemTransfer(this, destination, ItemGuid, Quantity);
+
+	if (transferred == Quantity)
+		return true;
+
+	if (IsValid(droppedActor) && IsValid(destinationObject)
+		&& IMounteaAdvancedInventoryInterface::Execute_GetAllItems(destinationObject).IsEmpty())
+		droppedActor->Destroy();
+
+	return false;
+}
+
+int32 UMounteaInventoryComponent::ItemTransfer_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target,
+	const FGuid& ItemGuid, const int32 Quantity)
+{
+	const AActor* owner = this->GetOwner();
+
+	if (!IsValid(owner) || !ItemGuid.IsValid() || Quantity <= 0 || Target.GetObject() == this)
+		return 0;
+
+	if (owner->GetNetMode() == NM_Client)
+	{
+		const AActor* targetOwner = UMounteaInventoryStatics::GetOwningActor(Target);
+
+		if (!IsValid(targetOwner) || owner->GetWorld() != targetOwner->GetWorld())
+			return 0;
+
+		auto* sender = UMounteaInventorySystemStatics::FindClientRequestComponent<UMounteaInventoryComponent>(this, owner);
+
+		if (!sender)
+			sender = UMounteaInventorySystemStatics::FindClientRequestComponent<UMounteaInventoryComponent>(Target.GetObject(), targetOwner);
+
+		if (sender)
+			sender->TransferItem_Server(this, Target, ItemGuid, Quantity);
+
+		return 0;
+	}
+
+	const auto item = UMounteaInventoryStatics::PrepareItemForTransfer(this, Target, ItemGuid, Quantity);
+
+	if (!item.IsItemValid() || !Execute_AddItem(Target.GetObject(), item))
+		return 0;
+
+	const bool removed = item.GetGuid() == ItemGuid
+		? Execute_RemoveItem(this, ItemGuid)
+		: Execute_DecreaseItemQuantity(this, ItemGuid, item.GetQuantity());
+
+	return removed ? item.GetQuantity() : 0;
+}
+
+void UMounteaInventoryComponent::DropItem_Server_Implementation(const FGuid& ItemGuid, int32 Quantity)
+{
+	if (ItemGuid.IsValid() && Quantity > 0)
+		Execute_DropItem(this, ItemGuid, Quantity);
+}
+
+void UMounteaInventoryComponent::TransferItem_Server_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Source,
+	const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity)
+{
+	const auto* sourceOwner = UMounteaInventoryStatics::GetOwningActor(Source);
+	const auto* targetOwner = UMounteaInventoryStatics::GetOwningActor(Target);
+	const auto* requester = this->GetOwner();
+
+	if (Source.GetObject() == Target.GetObject() || !ItemGuid.IsValid() || Quantity <= 0)
+		return;
+
+	if (!IsValid(sourceOwner) || !IsValid(targetOwner) || (sourceOwner != requester && targetOwner != requester))
+		return;
+
+	if (sourceOwner->GetWorld() != targetOwner->GetWorld())
+		return;
+
+	const auto* otherOwner = sourceOwner == requester ? targetOwner : sourceOwner;
+	const bool owned = otherOwner == requester || (requester->GetNetConnection() && requester->GetNetConnection() == otherOwner->GetNetConnection());
+
+	if (!owned)
+	{
+		UObject* other = sourceOwner == requester ? Target.GetObject() : Source.GetObject();
+		const auto* inventory = Cast<UMounteaInventoryComponent>(other);
+
+		if (!inventory && other == otherOwner)
+			inventory = otherOwner->FindComponentByClass<UMounteaInventoryComponent>();
+
+		if (!inventory || (inventory->InventoryTypeFlag != EInventoryFlags::EIF_Public && inventory->InventoryTypeFlag != EInventoryFlags::EIF_Lootable))
+			return;
+	}
+
+	Execute_ItemTransfer(Source.GetObject(), Target, ItemGuid, Quantity);
+}
+
 void UMounteaInventoryComponent::PostItemAdded_Client_Implementation(const FMounteaInventoryItem& Item)
 {
 	if (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
 	{
-		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				MounteaInventoryNotificationBaseTypes::ItemAdded,
 				this,
-				Item.GetGuid(),
+				Item,
 				Item.Quantity
 			));
 	}
@@ -553,10 +703,10 @@ void UMounteaInventoryComponent::PostItemRemoved_Client_Implementation(const FMo
 {
 	if (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
 	{
-		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				MounteaInventoryNotificationBaseTypes::ItemRemoved,
 				this,
-				Item.GetGuid(),
+				Item,
 				Item.GetQuantity()
 			));
 	}
@@ -568,10 +718,10 @@ void UMounteaInventoryComponent::PostItemQuantityChanged_Implementation(const FM
 {
 	if (IsAuthority() && UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(GetWorld()))
 	{
-		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationData(
+		Execute_ProcessInventoryNotification(this, UMounteaInventoryStatics::CreateNotificationDataFromItem(
 				OldQuantity > NewQuantity ? MounteaInventoryNotificationBaseTypes::ItemRemoved : MounteaInventoryNotificationBaseTypes::ItemAdded,
 				this,
-				Item.GetGuid(),
+				Item,
 				OldQuantity > NewQuantity ? FMath::Abs(OldQuantity - NewQuantity) : -FMath::Abs(OldQuantity - NewQuantity)
 			));
 	}

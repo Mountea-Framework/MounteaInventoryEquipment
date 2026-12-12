@@ -27,6 +27,9 @@ public:
 	/* Called when the module is unloaded */
 	virtual void ShutdownModule() override;
 
+	/** Opens the Inventory & Equipment overview in the default browser. */
+	static void OpenDocumentation();
+
 private:
 
 	void RegisterTabSpawners();
@@ -50,6 +53,7 @@ private:
 	TArray<FName> RegisteredCustomClassLayouts;
 	TArray<FName> RegisteredCustomPropertyTypeLayouts;
 	TSharedPtr<IPropertyTypeIdentifier> ThemePickerIdentifier;
+	TSharedPtr<IPropertyTypeIdentifier> MustImplementDeepIdentifier;
 	TSharedPtr<class FUICommandList> PluginCommands;
 	TWeakPtr<SMounteaInventoryTemplateEditor> CurrentTemplateEditor;
 	TWeakPtr<SMounteaCraftingRecipesEditor> CurrentRecipesEditor;

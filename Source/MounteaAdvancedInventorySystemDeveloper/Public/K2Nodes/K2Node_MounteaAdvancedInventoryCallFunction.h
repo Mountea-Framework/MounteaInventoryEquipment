@@ -34,6 +34,7 @@ public:
 	bool ShouldUseInventoryCategorySelector(UEdGraphPin* Pin) const;
 	bool ShouldUseJsonDefinitionSelector(UEdGraphPin* Pin) const;
 	bool ShouldUseModalTypeSelector(UEdGraphPin* Pin) const;
+	bool ShouldUseNotificationTypeSelector(UEdGraphPin* Pin) const;
 	bool ShouldUseModalRowSelector(UEdGraphPin* Pin) const;
 	
 	// UK2Node

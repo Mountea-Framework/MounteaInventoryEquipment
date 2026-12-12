@@ -12,6 +12,7 @@
 #include "MounteaAdvancedInventorySystemEditor.h"
 
 #include "AssetToolsModule.h"
+#include "Brushes/SlateImageBrush.h"
 #include "ContentBrowserModule.h"
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "FileHelpers.h"
@@ -26,6 +27,7 @@
 #include "AssetActions/MounteaAdvancedInventoryComponent_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryGlobalConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction.h"
+#include "AssetActions/MounteaInventoryDropConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetEnvConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryItemTemplate_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryCraftingUIConfig_AssetAction.h"
@@ -40,6 +42,7 @@
 
 #include "Customizations/MounteaJsonObjectDefinitionCustomization.h"
 #include "DetailsCustomizations/MounteaSourceFilePathDetailsCustomization.h"
+#include "DetailsCustomizations/MounteaMustImplementDeepCustomization.h"
 #include "Helpers/MounteaEditorNotificationHelpers.h"
 #include "Definitions/MounteaAdvancedInventoryLoadoutConfig.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
@@ -118,78 +121,76 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		FAssetToolsModule::GetModule().Get().RegisterAdvancedAssetCategory(FName("MounteaAdvancedInventorySystem"), FText::FromString(TEXT("📦 Mountea Inventory & Equipment")));
 	}
 
-	// Thumbnails and Icons
+	// Class icons and Content Browser thumbnails
 	{
-		AdvancedInventorySet = MakeShareable(new FSlateStyleSet("MounteaAdvancedInventorySet"));
-		const TSharedPtr<IPlugin> pluginPtr = IPluginManager::Get().FindPlugin("MounteaAdvancedInventorySystem");
+		const TSharedPtr<IPlugin> plugin = IPluginManager::Get().FindPlugin(TEXT("MounteaAdvancedInventorySystem"));
 
-		if (pluginPtr.IsValid())
+		if (plugin.IsValid())
 		{
+			this->AdvancedInventorySet = MakeShared<FSlateStyleSet>(TEXT("MounteaAdvancedInventorySet"));
+			this->AdvancedInventorySet->SetContentRoot(plugin->GetBaseDir() / TEXT("Resources/ClassIcons"));
+
+			const auto registerTypeIcon = [this](const TCHAR* TypeName, const TCHAR* ArtworkName)
 			{
-				const FString contentDir = pluginPtr->GetBaseDir();
-				AdvancedInventorySet->SetContentRoot(contentDir);
+				const FString brushPath = this->AdvancedInventorySet->RootToContentDir(ArtworkName, TEXT(".svg"));
+				const FString iconKey = FString::Printf(TEXT("ClassIcon.%s"), TypeName);
+				const FString thumbnailKey = FString::Printf(TEXT("ClassThumbnail.%s"), TypeName);
 
-				struct FClassIconMapping
-				{
-					const TCHAR* ClassName;
-					const TCHAR* ResourceName;
-				};
+				this->AdvancedInventorySet->Set(*iconKey, new FSlateVectorImageBrush(brushPath, FVector2D(16.f, 16.f)));
+				this->AdvancedInventorySet->Set(*thumbnailKey, new FSlateVectorImageBrush(brushPath, FVector2D(128.f, 128.f)));
+			};
 
-				const FClassIconMapping classIconMappings[] =
-				{
-					{ TEXT("MounteaInventoryItemTemplate"), TEXT("MounteaInventoryItemTemplate") },
-					{ TEXT("MounteaAdvancedInventorySettingsConfig"), TEXT("MounteaAdvancedInventorySettingsConfig") },
-					{ TEXT("MounteaAdvancedEquipmentSettingsConfig"), TEXT("MounteaAdvancedEquipmentSettingsConfig") },
-					{ TEXT("MounteaAdvancedEquipmentUIConfig"), TEXT("MounteaAdvancedEquipmentSettingsConfig") },
-					{ TEXT("MounteaAdvancedInventoryThemeConfig"), TEXT("ThemeConfigClassIcon") },
-					{ TEXT("MounteaAdvancedInventoryInteractiveWidgetConfig"), TEXT("InteractiveWidgetConfigIcon") },
-					{ TEXT("MounteaAttachmentContainerComponent"), TEXT("AttachmentContainerIcon") },
-					{ TEXT("MounteaEquipmentComponent"), TEXT("EquipmentComponentIcon") },
-					{ TEXT("MounteaInventoryComponent"), TEXT("InventoryComponentIcon") },
-					{ TEXT("MounteaInventoryUIComponent"), TEXT("InventoryUIComponentIcon") },
-					{ TEXT("MounteaAttachableComponent"), TEXT("AttachableComponentIcon") },
-					{ TEXT("MounteaAdvancedAttachmentSlot"), TEXT("AttachmentSlotIcon") },
-					{ TEXT("MounteaAdvancedInventoryUIConfig"), TEXT("MounteaAdvancedInventoryUISettingsConfig") },
-					{ TEXT("MounteaAdvancedInventoryPreviewEnvironmentSettings"), TEXT("PreviewEnvironmentSettingsIcon") },
-					{ TEXT("MounteaSelectableInventoryItemAction"), TEXT("ItemActionIcon") },
-					{ TEXT("MounteaCallbackInventoryItemAction"), TEXT("ItemActionCallbackIcon") },
-					{ TEXT("MounteaAdvancedInventoryLoadoutConfig"), TEXT("LoadoutConfiguration") },
-					{ TEXT("MounteaAdvancedInventoryLoadoutComponent"), TEXT("LoadoutComponent") },
-					{ TEXT("MounteaAdvancedInventoryLoadoutItem"), TEXT("LoadoutItem") },
-					{ TEXT("MounteaRecipeTemplate"), TEXT("RecipeBook") },
-					{ TEXT("MounteaRecipeIngredient"), TEXT("MounteaRecipeIngredients") },
-					{ TEXT("MounteaCraftingParticipantComponent"), TEXT("CraftingParticipantIcon") },
-					{ TEXT("MounteaCraftingParticipantUIComponent"), TEXT("CraftingParticipantUIIcon") },
-					{ TEXT("MounteaCraftingStationComponent"), TEXT("CraftingStationIcon") },
-					{ TEXT("MounteaAdvancedCraftingConfig"), TEXT("CraftingConfigIcon") },
-					{ TEXT("MounteaAdvancedCraftingUIConfig"), TEXT("CraftingUIConfigIcon") },
-					{ TEXT("MounteaAdvancedInventoryGlobalConfig"), TEXT("GlobalUIConfig") },
-					{ TEXT("MounteaAdvancedInventoryGlobalUIConfig"), TEXT("GlobalUIConfig") },
-					{ TEXT("MounteaAdvancedInventoryModalsDataTable"), TEXT("ModalsDataTableIcon") }
-				};
+			const TCHAR* const classNames[] =
+			{
+				TEXT("MounteaAdvancedAttachmentSlot"),
+				TEXT("MounteaAdvancedCraftingConfig"),
+				TEXT("MounteaAdvancedCraftingUIConfig"),
+				TEXT("MounteaAdvancedEquipmentSettingsConfig"),
+				TEXT("MounteaAdvancedEquipmentUIConfig"),
+				TEXT("MounteaAdvancedInventoryGlobalConfig"),
+				TEXT("MounteaAdvancedInventoryGlobalUIConfig"),
+				TEXT("MounteaAdvancedInventoryInteractiveWidgetConfig"),
+				TEXT("MounteaAdvancedInventoryLoadoutComponent"),
+				TEXT("MounteaAdvancedInventoryLoadoutConfig"),
+				TEXT("MounteaAdvancedInventoryLoadoutItem"),
+				TEXT("MounteaAdvancedInventoryModalsDataTable"),
+				TEXT("MounteaAdvancedInventoryPreviewEnvironmentSettings"),
+				TEXT("MounteaAdvancedInventorySettingsConfig"),
+				TEXT("MounteaAdvancedInventoryThemeConfig"),
+				TEXT("MounteaAdvancedInventoryUIConfig"),
+				TEXT("MounteaAttachableComponent"),
+				TEXT("MounteaAttachmentContainerComponent"),
+				TEXT("MounteaCallbackInventoryItemAction"),
+				TEXT("MounteaCraftingParticipantComponent"),
+				TEXT("MounteaCraftingParticipantUIComponent"),
+				TEXT("MounteaCraftingStationComponent"),
+				TEXT("MounteaEquipmentComponent"),
+				TEXT("MounteaInventoryComponent"),
+				TEXT("MounteaInventoryDropConfig"),
+				TEXT("MounteaInventoryItemTemplate"),
+				TEXT("MounteaInventoryItemTemplate_Recipe"),
+				TEXT("MounteaInventoryPickupComponent"),
+				TEXT("MounteaInventoryScriptableAction"),
+				TEXT("MounteaInventoryUIComponent"),
+				TEXT("MounteaJsonObject"),
+				TEXT("MounteaRecipeIngredient"),
+				TEXT("MounteaRecipeTemplate"),
+				TEXT("MounteaSelectableInventoryItemAction")
+			};
 
-				const auto RegisterClassIcon = [this](const TCHAR* ClassName, const TCHAR* ResourceName)
-				{
-					const FString resourcePath = FString::Printf(TEXT("Resources/ClassIcons/%s"), ResourceName);
-					const FString brushPath = AdvancedInventorySet->RootToContentDir(*resourcePath, TEXT(".png"));
-					const FString thumbnailKey = FString::Printf(TEXT("ClassThumbnail.%s"), ClassName);
-					const FString iconKey = FString::Printf(TEXT("ClassIcon.%s"), ClassName);
-
-					AdvancedInventorySet->Set(*thumbnailKey, new FSlateImageBrush(brushPath, FVector2D(128.f, 128.f)));
-					AdvancedInventorySet->Set(*iconKey, new FSlateImageBrush(brushPath, FVector2D(16.f, 16.f)));
-				};
-
-				for (const FClassIconMapping& classIconMapping : classIconMappings)
-				{
-					RegisterClassIcon(classIconMapping.ClassName, classIconMapping.ResourceName);
-				}
-
-				const FString jsonIconPath = AdvancedInventorySet->RootToContentDir(TEXT("Resources/WebIcons/json"), TEXT(".svg"));
-				AdvancedInventorySet->Set(TEXT("ClassThumbnail.MounteaJsonObject"), new FSlateVectorImageBrush(jsonIconPath, FVector2D(128.f, 128.f)));
-				AdvancedInventorySet->Set(TEXT("ClassIcon.MounteaJsonObject"), new FSlateVectorImageBrush(jsonIconPath, FVector2D(16.f, 16.f)));
-
-				FSlateStyleRegistry::RegisterSlateStyle(*AdvancedInventorySet.Get());
+			for (const TCHAR* className : classNames)
+			{
+				registerTypeIcon(className, className);
 			}
+
+			registerTypeIcon(TEXT("InventoryCategory"), TEXT("InventoryCategoryIcon"));
+			registerTypeIcon(TEXT("InventoryCategoryData"), TEXT("InventoryCategoryIcon"));
+			registerTypeIcon(TEXT("InventoryRarity"), TEXT("InventoryRarityIcon"));
+			registerTypeIcon(TEXT("InventoryItemData"), TEXT("ItemDataIcon"));
+			registerTypeIcon(TEXT("MounteaJsonObjectDefinition"), TEXT("PayloadConfigIcon"));
+			registerTypeIcon(TEXT("MounteaThemeCategoryIcons"), TEXT("ThemeConfigIcon"));
+
+			FSlateStyleRegistry::RegisterSlateStyle(*this->AdvancedInventorySet);
 		}
 	}
 
@@ -198,6 +199,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventorySettingsConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryThemeConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction>());
+		this->AssetActions.Add(MakeShared<FMounteaInventoryDropConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentSettingsConfig_AssetAction>());
 		this->AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentUIConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryItemTemplate_AssetAction>());
@@ -234,6 +236,15 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		PropertyModule.RegisterCustomPropertyTypeLayout(FNameProperty::StaticClass()->GetFName(),
 			FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FMounteaThemePickerCustomization::MakeInstance),
 			this->ThemePickerIdentifier);
+
+		this->MustImplementDeepIdentifier = MakeShared<FMounteaMustImplementDeepIdentifier>();
+		// PropertyEditor resolves hard class references by their UObject class and soft references by field type.
+		for (const FName typeName : { UClass::StaticClass()->GetFName(), FSoftClassProperty::StaticClass()->GetFName() })
+		{
+			PropertyModule.RegisterCustomPropertyTypeLayout(typeName,
+				FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FMounteaMustImplementDeepCustomization::MakeInstance),
+				this->MustImplementDeepIdentifier);
+		}
 
 		RegisteredCustomPropertyTypeLayouts =
 		{
@@ -360,6 +371,13 @@ void FMounteaAdvancedInventorySystemEditor::ShutdownModule()
 			PropertyModule.UnregisterCustomPropertyTypeLayout(FNameProperty::StaticClass()->GetFName(), this->ThemePickerIdentifier);
 			this->ThemePickerIdentifier.Reset();
 
+			for (const FName typeName : { UClass::StaticClass()->GetFName(), FSoftClassProperty::StaticClass()->GetFName() })
+			{
+				PropertyModule.UnregisterCustomPropertyTypeLayout(typeName, this->MustImplementDeepIdentifier);
+			}
+
+			this->MustImplementDeepIdentifier.Reset();
+
 			for (const FName& layoutName : RegisteredCustomPropertyTypeLayouts)
 				PropertyModule.UnregisterCustomPropertyTypeLayout(layoutName);
 
@@ -483,6 +501,11 @@ void FMounteaAdvancedInventorySystemEditor::SetupDefaultsButtonClicked()
 {
 	const FMAISSetupDefaultsReport report = FMounteaInventorySetupUtilities::RunSetupDefaults();
 	MAISSetupDefaultsPopup::Open(report);
+}
+
+void FMounteaAdvancedInventorySystemEditor::OpenDocumentation()
+{
+	FPlatformProcess::LaunchURL(TEXT("https://mountea.tools/docs/advancedinventoryequipmentsystem/overview/"), nullptr, nullptr);
 }
 
 void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
@@ -838,10 +861,7 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 							LOCTEXT("MounteaSystemEditor_WikiButton_Label", "Mountea Advanced Inventory Wiki"),
 							LOCTEXT("MounteaSystemEditor_WikiButton_ToolTip", "📖 Open Mountea Advanced Inventory Documentation\n\n❔ Access comprehensive guides, tutorials, and API references. Find detailed examples, best practices, and advanced features to master the Mountea Advanced Inventory System. Your one-stop resource for all documentation needs."),
 							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Wiki"),
-							FToolMenuExecuteAction::CreateLambda([](const FToolMenuContext&)
-							{
-								FPlatformProcess::LaunchURL(TEXT("https://mountea.tools/docs/advancedinventoryequipmentsystem/overview/"), nullptr, nullptr);
-							})
+							FExecuteAction::CreateStatic(&FMounteaAdvancedInventorySystemEditor::OpenDocumentation)
 						));
 						linksSection.AddEntry(FToolMenuEntry::InitMenuEntry(
 							"MounteaInventory_Youtube",

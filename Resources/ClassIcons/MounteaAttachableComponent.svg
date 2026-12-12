@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Attachable component</title>
+  <desc id="description">A single softly rounded puzzle piece with an open socket on one edge.</desc>
+  <g transform="translate(8 2) rotate(-8 52 58)">
+    <path d="M28 34H45Q49 34 47 29C41 14 53 7 63 10C74 12 78 21 73 31Q72 35 78 35H93Q99 35 99 42V54Q99 59 94 57C82 52 75 58 75 67S83 83 94 79Q99 77 99 83V97Q99 103 93 103H31Q23 103 23 95V79Q23 75 19 77C7 82 1 74 1 66S9 51 19 56Q23 58 23 53V40Q23 34 28 34Z" fill="#9B816B" transform="translate(6 8)"/>
+    <path d="M28 34H45Q49 34 47 29C41 14 53 7 63 10C74 12 78 21 73 31Q72 35 78 35H93Q99 35 99 42V54Q99 59 94 57C82 52 75 58 75 67S83 83 94 79Q99 77 99 83V97Q99 103 93 103H31Q23 103 23 95V79Q23 75 19 77C7 82 1 74 1 66S9 51 19 56Q23 58 23 53V40Q23 34 28 34Z" fill="#CCB79F" transform="translate(4 6)"/>
+    <path d="M28 34H45Q49 34 47 29C41 14 53 7 63 10C74 12 78 21 73 31Q72 35 78 35H93Q99 35 99 42V54Q99 59 94 57C82 52 75 58 75 67S83 83 94 79Q99 77 99 83V97Q99 103 93 103H31Q23 103 23 95V79Q23 75 19 77C7 82 1 74 1 66S9 51 19 56Q23 58 23 53V40Q23 34 28 34Z" fill="#EBDFCD"/>
+  </g>
+</svg>

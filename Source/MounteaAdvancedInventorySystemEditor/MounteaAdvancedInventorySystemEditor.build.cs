@@ -37,6 +37,7 @@ public class MounteaAdvancedInventorySystemEditor : ModuleRules
 				"CoreUObject", 
 				"Engine", 
 				"UnrealEd",
+				"NetCore",
 				"AssetTools", 
 				
 				"MounteaAdvancedInventorySystem",
@@ -62,6 +63,7 @@ public class MounteaAdvancedInventorySystemEditor : ModuleRules
 				"AssetTools",
 				"GraphEditor",
 				"PropertyEditor",
+				"ClassViewer",
 				"Kismet",
 				"KismetWidgets",
 				"ApplicationCore",

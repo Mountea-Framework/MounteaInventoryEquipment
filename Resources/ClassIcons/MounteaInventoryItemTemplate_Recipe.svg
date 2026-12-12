@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Recipe-granting item template</title>
+  <desc id="description">A clay item card stamped with a small bookmarked book to show that the item grants a recipe.</desc>
+  <g transform="translate(6 7) rotate(-7 58 56) scale(.91)">
+    <path d="M26 14H76L100 38V105Q100 114 90 114H28Q18 114 18 104V25Q18 14 26 14Z" fill="#9B816B"/>
+    <path d="M22 8H73L94 31V98Q94 107 84 107H22Q12 107 12 97V19Q12 8 22 8Z" fill="#EBDFCD"/>
+    <path d="M73 8V26Q73 33 80 33H94Z" fill="#CCB79F"/>
+    <path d="M37 48q0-5 5-6l27-3q4 0 6 3l4 4v38q0 5-5 6l-28 4q-5 0-7-3l-2-3z" fill="#9B816B"/>
+    <path d="m43 82 29-4v7l-27 4z" fill="#CCB79F"/>
+    <path d="M37 48q0-5 5-6l25-3q5 0 6 5v31q0 4-5 5l-27 4q-2 0-4 3z" fill="#CCB79F"/>
+    <path d="m53 41 10-1v16l-5-3-5 5z" fill="#9B816B"/>
+  </g>
+</svg>

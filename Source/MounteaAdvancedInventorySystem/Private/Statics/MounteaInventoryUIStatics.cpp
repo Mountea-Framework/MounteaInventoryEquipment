@@ -226,6 +226,17 @@ UMounteaAdvancedInventoryUIConfig* UMounteaInventoryUIStatics::GetInventoryUISet
 	return settings->AdvancedInventoryUISettingsConfig.LoadSynchronous();
 }
 
+UPrimaryDataAsset* UMounteaInventoryUIStatics::GetUITemplateConfig(const FString& Key)
+{
+	const auto* config = GetInventoryUISettingsConfig();
+
+	if (!config)
+		return nullptr;
+
+	const auto* templateConfig = config->TemplatesConfig.Find(Key);
+	return templateConfig ? templateConfig->LoadSynchronous() : nullptr;
+}
+
 float UMounteaInventoryUIStatics::GetSignedStepFromPayload(const FMounteaWidgetInputPayload& Payload)
 {
 	if (Payload.InputKey != EMounteaWidgetInputKey::Wheel && Payload.InputKey != EMounteaWidgetInputKey::Analog)
