@@ -241,6 +241,79 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaNotificationDefinitionCompositionTest,
+	"Mountea.InventorySystemEditor.Notification.DefinitionComposition",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaNotificationDefinitionCompositionTest::RunTest(const FString& Parameters)
+{
+	auto* config = NewObject<UMounteaAdvancedInventoryGlobalConfig>(GetTransientPackage());
+	config->SetupNotificationDefinitions();
+	TestEqual(TEXT("Four composable notification definitions are installed"), config->JsonObjectDefinitions.Num(), 4);
+	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
+	const auto previousConfig = settings->GlobalConfig;
+	ON_SCOPE_EXIT
+	{
+		settings->GlobalConfig = previousConfig;
+	};
+	settings->GlobalConfig = config;
+
+	auto findField = [](FMounteaJsonObjectDefinition& Definition, const FName Name)
+	{
+		return Definition.Fields.FindByPredicate([Name](const FMounteaJsonObjectDefinitionField& Field)
+		{
+			return Field.FieldName == Name;
+		});
+	};
+	auto& inventory = config->JsonObjectDefinitions.FindChecked(TEXT("InventoryNotificationPayload"));
+	inventory.Description = NSLOCTEXT("NotificationDefinitionTest", "AuthoredSchema", "Project notification schema");
+	auto& custom = inventory.Fields.AddDefaulted_GetRef();
+	custom.FieldName = TEXT("customMessage");
+	custom.bRequired = false;
+	custom.bOmitIfUnset = true;
+	custom.DefaultIntValue = 19;
+
+	auto* severity = findField(config->JsonObjectDefinitions.FindChecked(TEXT("NotificationBasePayload")), TEXT("severity"));
+	auto* thumbnail = findField(config->JsonObjectDefinitions.FindChecked(TEXT("NotificationItemContext")), TEXT("thumbnail"));
+	if (!TestNotNull(TEXT("Shared severity exists"), severity) || !TestNotNull(TEXT("Shared thumbnail exists"), thumbnail))
+		return false;
+	severity->DefaultIntValue = 7;
+	thumbnail->DefaultIntValue = 11;
+
+	const auto authoredDefinitions = config->JsonObjectDefinitions;
+	config->SetupNotificationDefinitions();
+	TestEqual(TEXT("Repeated setup retains definition count"), config->JsonObjectDefinitions.Num(), authoredDefinitions.Num());
+	for (const auto& pair : authoredDefinitions)
+	{
+		const auto* actual = config->JsonObjectDefinitions.Find(pair.Key);
+		if (TestNotNull(*(pair.Key + TEXT(" remains after repeated setup")), actual))
+			TestTrue(*(pair.Key + TEXT(" preserves authored fields, flags, defaults and includes")), FMounteaJsonObjectDefinition::StaticStruct()->CompareScriptStruct(&pair.Value, actual, 0));
+	}
+
+	config->JsonObjectDefinitions.Remove(TEXT("CraftingNotificationPayload"));
+	config->SetupNotificationDefinitions();
+	TestEqual(TEXT("Setup restores a missing definition"), config->JsonObjectDefinitions.Num(), 4);
+	TestTrue(TEXT("Restoring a missing definition preserves other authored definitions"), FMounteaJsonObjectDefinition::StaticStruct()->CompareScriptStruct(&authoredDefinitions.FindChecked(TEXT("InventoryNotificationPayload")), &config->JsonObjectDefinitions.FindChecked(TEXT("InventoryNotificationPayload")), 0));
+
+	for (const FString& key : { FString(TEXT("InventoryNotificationPayload")), FString(TEXT("CraftingNotificationPayload")) })
+	{
+		FMounteaJsonObjectDefinition resolved;
+		TArray<FString> errors;
+		if (!TestTrue(*(key + TEXT(" resolves")), UMounteaAdvancedInventoryJsonStatics::ResolveJsonObjectDefinitionByKey(key, resolved, errors)))
+			return false;
+		TestEqual(*(key + TEXT(" resolution errors")), errors.Num(), 0);
+		const auto* inheritedSeverity = findField(resolved, TEXT("severity"));
+		if (TestNotNull(*(key + TEXT(" inherits edited severity")), inheritedSeverity))
+			TestEqual(*(key + TEXT(" shared presentation edits propagate")), inheritedSeverity->DefaultIntValue, 7);
+		const auto* resolvedThumbnail = findField(resolved, TEXT("thumbnail"));
+		if (TestNotNull(*(key + TEXT(" inherits edited thumbnail")), resolvedThumbnail))
+			TestEqual(*(key + TEXT(" shared item context edits propagate")), resolvedThumbnail->DefaultIntValue, 11);
+		if (key == TEXT("CraftingNotificationPayload"))
+			TestNull(TEXT("Crafting has no durability delta"), findField(resolved, TEXT("durabilityDelta")));
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaJsonDefinitionGroupBlueprintUsagesTest,
 	"Mountea.InventorySystemEditor.JsonDefinition.GroupBlueprintUsages",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
