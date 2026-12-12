@@ -126,13 +126,19 @@ public:
 	static inline FMounteaOnRecalculateJsonDefinitionDependencies OnRecalculateDependencies;
 	
 	/**
-	 * Installs the built-in JSON definitions, including footer action requests and snapshots.
-	 * Replaces definitions with matching keys and preserves other project definitions.
+	 * Installs built-in JSON definitions, including footer actions and notification payloads.
+	 * Replaces matching non-notification defaults and installs missing notification definitions without changing existing ones.
 	 */
 	UFUNCTION(CallInEditor, Category="Defaults",
 		meta=(MounteaSetter),
 		DisplayName="Setup Defaults")
 	void SetupDefaults();
+
+	/** Installs missing composable notification definitions while preserving existing definitions and authored fields. */
+	UFUNCTION(CallInEditor, Category="Defaults",
+		meta=(MounteaSetter),
+		DisplayName="Setup Notification Definitions")
+	void SetupNotificationDefinitions();
 	
 	/**
 	 * Starts a scan of where each JSON object definition key is used by Blueprints and C++.
@@ -154,4 +160,5 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="JSON Definitions",
 		meta=(ForceInlineRow, NoResetToDefault))
 	TMap<FString, FMounteaJsonObjectDefinition> JsonObjectDefinitions;
+
 };

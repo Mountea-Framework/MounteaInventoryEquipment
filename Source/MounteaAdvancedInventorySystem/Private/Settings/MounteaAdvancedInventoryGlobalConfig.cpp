@@ -101,6 +101,8 @@ static FMounteaJsonObjectDefinition MakeJsonObjectDefinition(
 
 void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 {
+	this->SetupNotificationDefinitions();
+
 	// ModalBaseDefinition
 	JsonObjectDefinitions.Add(TEXT("ModalBaseDefinition"), MakeJsonObjectDefinition(
 		TEXT("Shared base for modal requests: the modal data and the modal type."),
@@ -388,6 +390,58 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 			MakeJsonArrayDefinitionField(TEXT("entries"), TEXT("object"), UMounteaJsonObject::StaticClass())
 		}
 	));
+}
+
+void UMounteaAdvancedInventoryGlobalConfig::SetupNotificationDefinitions()
+{
+	auto makeOptional = [](FMounteaJsonObjectDefinitionField Field)
+	{
+		Field.bRequired = false;
+		Field.bOmitIfUnset = true;
+		return Field;
+	};
+
+	const FString baseKey = TEXT("NotificationBasePayload");
+	const FString itemContextKey = TEXT("NotificationItemContext");
+	const FString inventoryKey = TEXT("InventoryNotificationPayload");
+	const FString craftingKey = TEXT("CraftingNotificationPayload");
+
+	this->JsonObjectDefinitions.FindOrAdd(baseKey, MakeJsonObjectDefinition(
+		TEXT("Identifies the notification type and supplies optional card appearance and dismissal settings."),
+		{
+			MakeJsonStringDefinitionField(TEXT("type")),
+			makeOptional(MakeJsonIntDefinitionField(TEXT("severity"))),
+			makeOptional(MakeJsonBooleanDefinitionField(TEXT("showProgressBar"))),
+			makeOptional(MakeJsonBooleanDefinitionField(TEXT("canBeClosed"))),
+			makeOptional(MakeJsonStringDefinitionField(TEXT("backgroundColor")))
+		}));
+
+	this->JsonObjectDefinitions.FindOrAdd(itemContextKey, MakeJsonObjectDefinition(
+		TEXT("Optional item identity, display name and imagery captured when the notification is created."),
+		{
+			makeOptional(MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())),
+			makeOptional(MakeJsonDefinitionField(TEXT("itemName"), TEXT("text"))),
+			makeOptional(MakeJsonStringDefinitionField(TEXT("categoryId"))),
+			makeOptional(MakeJsonStringDefinitionField(TEXT("subCategoryId"))),
+			makeOptional(MakeJsonStringDefinitionField(TEXT("thumbnail")))
+		}));
+
+	const TArray<FMounteaJsonObjectDefinitionInclude> includes = { MakeJsonDefinitionInclude(baseKey), MakeJsonDefinitionInclude(itemContextKey) };
+	this->JsonObjectDefinitions.FindOrAdd(inventoryKey, MakeJsonObjectDefinition(
+		TEXT("Captured inventory notification facts and optional card presentation settings. Item fields are optional when no item can be resolved."),
+		{
+			MakeJsonIntDefinitionField(TEXT("quantity")),
+			makeOptional(MakeJsonFloatDefinitionField(TEXT("durabilityDelta")))
+		}, includes));
+
+	this->JsonObjectDefinitions.FindOrAdd(craftingKey, MakeJsonObjectDefinition(
+		TEXT("Captured recipe notification facts and optional output item presentation. Failures do not require an output item."),
+		{
+			makeOptional(MakeJsonIntDefinitionField(TEXT("quantity"))),
+			makeOptional(MakeJsonStructDefinitionField(TEXT("recipeGuid"), TBaseStructure<FGuid>::Get())),
+			makeOptional(MakeJsonDefinitionField(TEXT("recipeName"), TEXT("text"))),
+			makeOptional(MakeJsonDefinitionField(TEXT("reason"), TEXT("text")))
+		}, includes));
 }
 
 #endif
