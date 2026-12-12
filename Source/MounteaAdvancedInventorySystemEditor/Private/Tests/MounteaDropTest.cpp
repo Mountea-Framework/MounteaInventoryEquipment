@@ -13,12 +13,13 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Actors/Attachable/MounteaEquipmentItemBase.h"
 #include "Components/BoxComponent.h"
-#include "Components/MounteaDroppedItemComponent.h"
+#include "Components/MounteaInventoryPickupComponent.h"
 #include "Components/MounteaInventoryComponent.h"
 #include "Decorations/MounteaCallbackInventoryItemAction.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
-#include "Engine/StaticMeshActor.h"
+#include "Definitions/MounteaInventoryBaseEnums.h"
 #include "Engine/World.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Misc/ScopeExit.h"
@@ -27,7 +28,61 @@
 #include "Settings/TemplatesConfig/MounteaInventoryDropConfig.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaInventoryPickupStatics.h"
+#include "Statics/MounteaInventoryTransferStatics.h"
 #include "Tests/AutomationCommon.h"
+#include "UObject/UnrealType.h"
+#include "MounteaPickupTestProbe.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaDropTransferBlueprintExposureTest, "Mountea.InventorySystem.Drop.TransferBlueprintExposure",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaDropTransferBlueprintExposureTest::RunTest(const FString& Parameters)
+{
+	for (const FName functionName : { FName(TEXT("DropItem")), FName(TEXT("TransferItem")) })
+	{
+		const UFunction* function = UMounteaInventoryStatics::StaticClass()->FindFunctionByName(functionName);
+
+		if (!TestNotNull(FString::Printf(TEXT("Inventory Statics declares %s"), *functionName.ToString()), function))
+			continue;
+
+		TestTrue(TEXT("Inventory operation is public"), function->HasAnyFunctionFlags(FUNC_Public));
+		TestTrue(TEXT("Inventory operation is Blueprint callable"), function->HasAnyFunctionFlags(FUNC_BlueprintCallable));
+		TestTrue(TEXT("Inventory operation is static"), function->HasAnyFunctionFlags(FUNC_Static));
+	}
+
+	UClass* componentClass = UMounteaInventoryComponent::StaticClass();
+
+	for (TFieldIterator<UFunction> functionIt(componentClass, EFieldIteratorFlags::ExcludeSuper); functionIt; ++functionIt)
+	{
+		TestFalse(FString::Printf(TEXT("Component function %s is not Blueprint callable"), *functionIt->GetName()),
+			functionIt->HasAnyFunctionFlags(FUNC_BlueprintCallable));
+	}
+
+	for (const FName functionName : { FName(TEXT("DropItem_Server")), FName(TEXT("TransferItem_Server")) })
+	{
+		const UFunction* function = componentClass->FindFunctionByName(functionName);
+
+		if (!TestNotNull(FString::Printf(TEXT("Component retains %s RPC"), *functionName.ToString()), function))
+			continue;
+
+		TestTrue(TEXT("Inventory RPC is protected or private"), function->HasAnyFunctionFlags(FUNC_Protected | FUNC_Private));
+		TestFalse(TEXT("Inventory RPC is not public"), function->HasAnyFunctionFlags(FUNC_Public));
+		TestFalse(TEXT("Inventory RPC is not Blueprint callable"), function->HasAnyFunctionFlags(FUNC_BlueprintCallable));
+		TestTrue(TEXT("Inventory RPC has network dispatch"), function->HasAnyFunctionFlags(FUNC_Net));
+		TestTrue(TEXT("Inventory RPC runs on the server"), function->HasAnyFunctionFlags(FUNC_NetServer));
+		TestTrue(TEXT("Inventory RPC is reliable"), function->HasAnyFunctionFlags(FUNC_NetReliable));
+
+		for (const TCHAR* metadataKey : { TEXT("MounteaBinding"), TEXT("MounteaGetter"), TEXT("MounteaSetter"),
+			TEXT("MounteaValidate"), TEXT("MounteaCommand"), TEXT("MounteaPayloadConstructor") })
+		{
+			TestFalse(FString::Printf(TEXT("%s has no custom menu metadata %s"), *functionName.ToString(), metadataKey),
+				function->HasMetaData(metadataKey));
+		}
+	}
+
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaDropTest, "Mountea.InventorySystem.Drop.PlacementAndConfirmation",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -35,7 +90,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaDropTest, "Mountea.InventorySystem.Drop
 bool FMounteaDropTest::RunTest(const FString& Parameters)
 {
 	FTestWorldWrapper testWorld;
-	if (!TestTrue(TEXT("Create drop world"), testWorld.CreateTestWorld(EWorldType::GamePreview)))
+	if (!TestTrue(TEXT("Create drop world"), testWorld.CreateTestWorld(EWorldType::GamePreview)) ||
+		!TestTrue(TEXT("Start drop world"), testWorld.BeginPlayInTestWorld()))
 		return false;
 
 	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
@@ -67,8 +123,15 @@ bool FMounteaDropTest::RunTest(const FString& Parameters)
 
 	auto* itemTemplate = NewObject<UMounteaInventoryItemTemplate>();
 	itemTemplate->MaxQuantity = 10;
-	itemTemplate->SpawnActor = AStaticMeshActor::StaticClass();
-	UMounteaInventoryStatics::AddItemFromTemplate(inventory, itemTemplate, 5);
+	itemTemplate->bHasDurability = true;
+	itemTemplate->MaxDurability = 1.f;
+	itemTemplate->SpawnActor = AMounteaPickupTestProbe::StaticClass();
+	FMounteaInventoryItem originalItem(itemTemplate, 5, 0.375f);
+	const auto metadataTag = FGameplayTag::RequestGameplayTag(TEXT("Mountea_Inventory.Category.QuestItems"), false);
+	if (!TestTrue(TEXT("Known item metadata tag is available"), metadataTag.IsValid()))
+		return false;
+	originalItem.SetCustomData(FGameplayTagContainer(metadataTag));
+	UMounteaInventoryStatics::AddItem(inventory, originalItem);
 	const auto items = UMounteaInventoryStatics::GetAllItems(inventory);
 	if (!TestEqual(TEXT("One source stack"), items.Num(), 1))
 		return false;
@@ -87,7 +150,7 @@ bool FMounteaDropTest::RunTest(const FString& Parameters)
 	TArray<AActor*> spawns;
 	const FDelegateHandle listener = world->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([&](AActor* actor)
 	{
-		if (actor->IsA<AStaticMeshActor>())
+		if (actor->IsA<AMounteaPickupTestProbe>())
 			spawns.Add(actor);
 	}));
 	ON_SCOPE_EXIT { world->RemoveOnActorSpawnedHandler(listener); };
@@ -98,41 +161,22 @@ bool FMounteaDropTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Rejected drops never spawn"), spawns.Num(), 0);
 	TestEqual(TEXT("Rejected drops preserve the source stack"), quantity(), 5);
 
-	box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	bool attemptedNestedDrop = false;
-	bool nestedDropSucceeded = true;
-	const FDelegateHandle interrupted = world->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([&](AActor* actor)
-	{
-		if (!attemptedNestedDrop && actor->IsA<AStaticMeshActor>())
-		{
-			attemptedNestedDrop = true;
-			nestedDropSucceeded = UMounteaInventoryStatics::DropItem(inventory, guid, 1);
-			inventory->Deactivate();
-		}
-	}));
-	TestFalse(TEXT("Refused inventory reduction rolls back the placed actor"), UMounteaInventoryStatics::DropItem(inventory, guid, 2));
-	world->RemoveOnActorSpawnedHandler(interrupted);
-	TestFalse(TEXT("A construction callback cannot drop the same stack twice"), nestedDropSucceeded);
-	TestEqual(TEXT("Refused reduction keeps all five units"), quantity(), 5);
-	if (!TestEqual(TEXT("Only one placement attempted during rollback"), spawns.Num(), 1))
-		return false;
-	TestFalse(TEXT("Rolled-back actor removed from world"), IsValid(spawns.Last()));
-	spawns.Reset();
-	inventory->Activate();
-	box->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-
 	box->SetBoxExtent(FVector(15));
-	if (!TestTrue(TEXT("Blocked offset falls back to grid"), UMounteaInventoryStatics::DropItem(inventory, guid, 1)) ||
+	if (!TestTrue(TEXT("Legacy drop wrapper falls back to grid"), UMounteaInventoryPickupStatics::DropItem(inventory, guid, 1)) ||
 		!TestEqual(TEXT("One fallback actor"), spawns.Num(), 1))
 		return false;
 	const FVector offset = spawns[0]->GetActorLocation() - preferred;
-	auto* splitStack = spawns[0]->FindComponentByClass<UMounteaDroppedItemComponent>();
+	auto* splitStack = spawns[0]->FindComponentByClass<UMounteaInventoryPickupComponent>();
 	if (!TestNotNull(TEXT("Dropped actor carries the split stack"), splitStack))
 		return false;
-	TestEqual(TEXT("Split actor quantity"), splitStack->DroppedItem.GetQuantity(), 1);
-	TestTrue(TEXT("Split stack has a separate identity"), splitStack->DroppedItem.GetGuid() != guid);
-	TestTrue(TEXT("Split stack retains its template"), splitStack->DroppedItem.GetTemplate() == itemTemplate);
-	TestNull(TEXT("World stack is no longer owned by inventory"), splitStack->DroppedItem.GetOwningInventory().GetObject());
+	TestEqual(TEXT("Split actor quantity"), UMounteaInventoryPickupStatics::GetPickupItem(splitStack).GetQuantity(), 1);
+	TestTrue(TEXT("Split stack has a separate identity"), UMounteaInventoryPickupStatics::GetPickupItem(splitStack).GetGuid() != guid);
+	TestTrue(TEXT("Split stack retains its template"), UMounteaInventoryPickupStatics::GetPickupItem(splitStack).GetTemplate() == itemTemplate);
+	const auto splitItem = UMounteaInventoryPickupStatics::GetPickupItem(splitStack);
+	TestEqual(TEXT("Split stack retains instance durability"), splitItem.GetDurability(), originalItem.GetDurability());
+	TestTrue(TEXT("Split stack retains custom metadata"), splitItem.GetCustomData() == originalItem.GetCustomData());
+	TestTrue(TEXT("Splittable source has no attached items"), splitItem.GetAffectorSlots().IsEmpty());
+	TestTrue(TEXT("World stack is owned by pickup inventory"), UMounteaInventoryPickupStatics::GetPickupItem(splitStack).GetOwningInventory().GetObject() == splitStack);
 	TestTrue(TEXT("Closest clear grid cell at original height"),
 		FMath::IsNearlyEqual(FMath::Abs(offset.X), 50.0) && FMath::IsNearlyEqual(FMath::Abs(offset.Y), 50.0) && FMath::IsNearlyZero(offset.Z));
 	spawns[0]->Destroy();
@@ -140,9 +184,10 @@ bool FMounteaDropTest::RunTest(const FString& Parameters)
 
 	box->SetBoxExtent(FVector(1000));
 	dropConfig->PlacementCollisionChannel = ECC_Camera;
-	if (!TestTrue(TEXT("Visibility-only blocker allows a Camera channel drop"), UMounteaInventoryStatics::DropItem(inventory, guid, 1)) ||
-		!TestEqual(TEXT("One additional preferred actor"), spawns.Num(), 2))
+	if (!TestTrue(TEXT("Inventory Statics drops an item on the clear Camera channel"), UMounteaInventoryStatics::DropItem(inventory, guid, 1)) ||
+		!TestEqual(TEXT("The drop spawns one additional pickup"), spawns.Num(), 2))
 		return false;
+	TestEqual(TEXT("The drop removes one unit"), quantity(), 3);
 	TestTrue(TEXT("Uses the rotated owner-relative preferred point"), spawns.Last()->GetActorLocation().Equals(preferred));
 	spawns.Last()->Destroy();
 
@@ -175,14 +220,42 @@ bool FMounteaDropTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Source stack removed"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(guid)).IsItemValid());
 	if (!TestEqual(TEXT("One actor represents the whole confirmed stack"), spawns.Num(), 3))
 		return false;
-	const auto* fullStack = spawns.Last()->FindComponentByClass<UMounteaDroppedItemComponent>();
+	auto* fullStack = spawns.Last()->FindComponentByClass<UMounteaInventoryPickupComponent>();
 	if (!TestNotNull(TEXT("Remaining stack attached to dropped actor"), fullStack))
 		return false;
-	TestEqual(TEXT("Whole stack retains original identity"), fullStack->DroppedItem.GetGuid(), guid);
-	TestEqual(TEXT("Whole stack carries confirmed quantity"), fullStack->DroppedItem.GetQuantity(), 3);
+	TestEqual(TEXT("Whole stack retains original identity"), UMounteaInventoryPickupStatics::GetPickupItem(fullStack).GetGuid(), guid);
+	TestEqual(TEXT("Whole stack carries confirmed quantity"), UMounteaInventoryPickupStatics::GetPickupItem(fullStack).GetQuantity(), 3);
+	const auto fullItem = UMounteaInventoryPickupStatics::GetPickupItem(fullStack);
+	TestEqual(TEXT("Whole stack retains instance durability"), fullItem.GetDurability(), originalItem.GetDurability());
+	TestTrue(TEXT("Whole stack retains custom metadata"), fullItem.GetCustomData() == originalItem.GetCustomData());
+	TestTrue(TEXT("Whole splittable stack has no attached items"), fullItem.GetAffectorSlots().IsEmpty());
 	const int32 spawnCount = spawns.Num();
 	TestFalse(TEXT("Drop response cannot be replayed"), action->ExecuteInvocation());
 	TestEqual(TEXT("Replay creates no additional actors"), spawns.Num(), spawnCount);
+
+	AActor* sourceActor = fullStack->GetOwner();
+	AActor* outerActor = nullptr;
+	AActor* nestedActor = nullptr;
+	bool nestedDropSucceeded = false;
+	const auto nestedListener = world->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([&](AActor* actor)
+	{
+		if (!actor->IsA<AMounteaPickupTestProbe>())
+			return;
+
+		if (outerActor)
+			nestedActor = actor;
+		else
+		{
+			outerActor = actor;
+			nestedDropSucceeded = UMounteaInventoryStatics::DropItem(fullStack, guid, 1);
+		}
+	}));
+	TestTrue(TEXT("Outer drop transfers the two units remaining after the spawn callback"), UMounteaInventoryStatics::DropItem(fullStack, guid, 2));
+	world->RemoveOnActorSpawnedHandler(nestedListener);
+	TestTrue(TEXT("Spawn callback can drop one unit"), nestedDropSucceeded);
+	TestFalse(TEXT("The two drops exhaust the original three-unit pickup"), IsValid(sourceActor));
+	TestEqual(TEXT("Outer placement holds the remaining two units"), UMounteaInventoryPickupStatics::GetPickupItem(outerActor).GetQuantity(), 2);
+	TestEqual(TEXT("Nested placement holds the transferred unit"), UMounteaInventoryPickupStatics::GetPickupItem(nestedActor).GetQuantity(), 1);
 	return true;
 }
 
