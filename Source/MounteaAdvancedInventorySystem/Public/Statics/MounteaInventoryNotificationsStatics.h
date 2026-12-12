@@ -25,6 +25,8 @@ class UMounteaJsonObject;
 /**
  * 
  */
+class UImage;
+
 UCLASS()
 class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryNotificationsStatics : public UBlueprintFunctionLibrary
 {
@@ -58,6 +60,33 @@ public:
 		meta=(MounteaNotificationTypePin="Type"),
 		DisplayName="Create Notification From Payload")
 	static FInventoryNotificationData CreateNotificationFromPayload(const FString& Type, UMounteaJsonObject* Payload);
+
+	/**
+	 * Reads the card appearance overrides carried by the notification.
+	 * @param Data Resolved notification with optional appearance fields.
+	 * @param Category Severity used for card styling.
+	 * @param BackgroundColor Card background tint.
+	 * @param bShowProgressBar Whether to show expiry progress.
+	 * @param bCanBeClosed Whether the card offers manual dismissal.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Notification",
+		meta=(MounteaGetter),
+		DisplayName="Get Notification Appearance")
+	static void GetNotificationAppearance(const FInventoryNotificationData& Data, EInventoryNotificationCategory& Category,
+		FLinearColor& BackgroundColor, bool& bShowProgressBar, bool& bCanBeClosed);
+
+	/**
+	 * Applies the card's payload-driven icon, retaining its themed brush when no usable subject icon is available.
+	 *
+	 * @param Image Image owned by the card, or nullptr to skip icon presentation.
+	 * @param Data Notification whose optional payload contains the subject category or thumbnail.
+	 * @param OwnerWidget Card whose retained theme supplies the category glyph family.
+	 * @param bUseCategoryIcon Whether to select category and subcategory glyphs instead of the item thumbnail.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Notification",
+		meta=(MounteaSetter),
+		DisplayName="Apply Notification Icon")
+	static void ApplyNotificationIcon(UImage* Image, const FInventoryNotificationData& Data, UUserWidget* OwnerWidget, bool bUseCategoryIcon = true);
 
 	static FInventoryNotificationData BuildNotificationData(const FString& Type, UMounteaJsonObject* Payload,
 		const FFormatNamedArguments& LocalizedArguments = {});
