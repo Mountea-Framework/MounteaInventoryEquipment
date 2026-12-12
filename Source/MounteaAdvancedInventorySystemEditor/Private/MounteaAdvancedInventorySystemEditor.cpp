@@ -42,6 +42,7 @@
 
 #include "Customizations/MounteaJsonObjectDefinitionCustomization.h"
 #include "DetailsCustomizations/MounteaSourceFilePathDetailsCustomization.h"
+#include "DetailsCustomizations/MounteaMustImplementDeepCustomization.h"
 #include "Helpers/MounteaEditorNotificationHelpers.h"
 #include "Definitions/MounteaAdvancedInventoryLoadoutConfig.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
@@ -168,6 +169,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 				TEXT("MounteaInventoryDropConfig"),
 				TEXT("MounteaInventoryItemTemplate"),
 				TEXT("MounteaInventoryItemTemplate_Recipe"),
+				TEXT("MounteaInventoryPickupComponent"),
 				TEXT("MounteaInventoryScriptableAction"),
 				TEXT("MounteaInventoryUIComponent"),
 				TEXT("MounteaJsonObject"),
@@ -234,6 +236,15 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		PropertyModule.RegisterCustomPropertyTypeLayout(FNameProperty::StaticClass()->GetFName(),
 			FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FMounteaThemePickerCustomization::MakeInstance),
 			this->ThemePickerIdentifier);
+
+		this->MustImplementDeepIdentifier = MakeShared<FMounteaMustImplementDeepIdentifier>();
+		// PropertyEditor resolves hard class references by their UObject class and soft references by field type.
+		for (const FName typeName : { UClass::StaticClass()->GetFName(), FSoftClassProperty::StaticClass()->GetFName() })
+		{
+			PropertyModule.RegisterCustomPropertyTypeLayout(typeName,
+				FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FMounteaMustImplementDeepCustomization::MakeInstance),
+				this->MustImplementDeepIdentifier);
+		}
 
 		RegisteredCustomPropertyTypeLayouts =
 		{
@@ -359,6 +370,13 @@ void FMounteaAdvancedInventorySystemEditor::ShutdownModule()
 			FPropertyEditorModule& PropertyModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>("PropertyEditor");
 			PropertyModule.UnregisterCustomPropertyTypeLayout(FNameProperty::StaticClass()->GetFName(), this->ThemePickerIdentifier);
 			this->ThemePickerIdentifier.Reset();
+
+			for (const FName typeName : { UClass::StaticClass()->GetFName(), FSoftClassProperty::StaticClass()->GetFName() })
+			{
+				PropertyModule.UnregisterCustomPropertyTypeLayout(typeName, this->MustImplementDeepIdentifier);
+			}
+
+			this->MustImplementDeepIdentifier.Reset();
 
 			for (const FName& layoutName : RegisteredCustomPropertyTypeLayouts)
 				PropertyModule.UnregisterCustomPropertyTypeLayout(layoutName);

@@ -329,17 +329,35 @@ public:
 	static bool RemoveItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid);
 
 	/**
-	 * Drops units from a specific inventory stack once the server finds room for the drop.
-	 * @param Target Inventory whose owner determines the drop origin.
-	 * @param ItemGuid Identifier of the stack selected for the drop.
-	 * @param Quantity Number of units to drop from that stack.
-	 * @return On authority, true if the drop was placed and the stack reduced. On an owning client, true if the request was submitted.
+	 * Drops a stack through the source inventory. An owning client sends the request to the server.
+	 * @param Source Inventory holding the stack.
+	 * @param ItemGuid Identifier of the stack to drop.
+	 * @param Quantity Number of units to place in one actor.
+	 * @return True when the drop succeeds on authority or the owning client submits the request.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management",
 		meta=(MounteaSetter),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		DisplayName="Drop Item")
-	static bool DropItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity = 1);
+	static bool DropItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Source, const FGuid& ItemGuid, int32 Quantity = 1);
+
+	/**
+	 * Transfers a stack through its source inventory. A client submits the request through an owned inventory.
+	 * @param Source Inventory holding the stack.
+	 * @param Target Inventory receiving the stack.
+	 * @param ItemGuid Identifier of the source stack.
+	 * @param Quantity Maximum number of units to move.
+	 * @return Number of units transferred on authority. Client requests are asynchronous and return zero.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		meta=(MounteaSetter),
+		DisplayName="Transfer Item")
+	static int32 TransferItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Source,
+		const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity = 1);
+
+	/** Returns a detached stack for the quantity that fits on authority, or an invalid item if it cannot be transferred. */
+	static FMounteaInventoryItem PrepareItemForTransfer(const TScriptInterface<const IMounteaAdvancedInventoryInterface>& Source,
+		const TScriptInterface<const IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity);
 
 	/**
 	 * Checks if can add item to inventory
@@ -505,9 +523,27 @@ public:
 		meta=(MounteaSetter))
 	static void ProcessInventoryNotification(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FInventoryNotificationData& Notification);
 
+	/**
+	 * Builds inventory feedback from a configured type and a snapshot of the requested item.
+	 * Missing items retain the requested identity and use the configured text fallback.
+	 *
+	 * @param Type Notification type key in the Global UI Config.
+	 * @param SourceInventory Inventory used to resolve the item at construction time.
+	 * @param ItemGuid Original item instance identifier, including when the item no longer exists.
+	 * @param QuantityDelta Display amount; its absolute value is used by existing quantity templates.
+	 * @return Formatted notification, or a suppressed result for an invalid source, missing type or disabled config.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Notifications",
+		meta=(MounteaGetter),
+		meta=(MounteaNotificationType),
+		meta=(MounteaNotificationTypePin="Type"),
+		DisplayName="Create Inventory Notification Data")
 	static FInventoryNotificationData CreateNotificationData(const FString& Type, const TScriptInterface<IMounteaAdvancedInventoryInterface>& SourceInventory,
-		const FGuid& ItemGuid, const int32 QuantityDelta
-	);
+		const FGuid& ItemGuid, const int32 QuantityDelta);
+
+	/** Native snapshot path for producers that already hold the item, including pre-removal callbacks. */
+	static FInventoryNotificationData CreateNotificationDataFromItem(const FString& Type, const TScriptInterface<IMounteaAdvancedInventoryInterface>& SourceInventory,
+		const FMounteaInventoryItem& Item, const int32 QuantityDelta, const float DurabilityDelta = 0.0f);
 #pragma endregion 
 	
 	/**
@@ -702,4 +738,5 @@ public:
 	static bool ItemTemplate_CalculateItemTemplateJson(UMounteaInventoryItemTemplate* ItemTemplate);
 	
 #pragma endregion
+
 };

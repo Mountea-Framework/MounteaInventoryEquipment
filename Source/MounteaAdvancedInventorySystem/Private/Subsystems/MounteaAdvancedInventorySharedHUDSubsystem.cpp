@@ -171,29 +171,41 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::SetNotificationContainer_Imple
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Implementation(const FInventoryNotificationData& NotificationData)
 {
-	if (!IsValid(InventoryNotificationContainerWidget))
+	if (NotificationData.bIsSuppressed)
+		return;
+
+	if (!IsValid(this->InventoryNotificationContainerWidget) ||
+		!this->InventoryNotificationContainerWidget->Implements<UMounteaInventoryNotificationContainerWidgetInterface>())
 	{
 		LOG_WARNING(TEXT("[CreateInventoryNotification] Invalid Notification Container!"))
 		return;
 	}
 
-	TScriptInterface<IMounteaInventoryNotificationContainerWidgetInterface> notificationContainerInterface = InventoryNotificationContainerWidget;
-	ensure(notificationContainerInterface.GetObject() != nullptr);
-	
-	if (!UIConfig)
+	if (!this->UIConfig)
 	{
 		LOG_ERROR(TEXT("[CreateInventoryNotification] Unable to load Global UI Config!"))
 		return;
 	}
 
-	if (UIConfig->NotificationWidgetClass.IsNull())
+	auto* notificationClass = NotificationData.WidgetClassOverride.LoadSynchronous();
+
+	auto canCreateCard = [](const UClass* WidgetClass)
+	{
+		return WidgetClass && !WidgetClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists) &&
+			WidgetClass->ImplementsInterface(UMounteaInventoryNotificationWidgetInterface::StaticClass());
+	};
+
+	if (!canCreateCard(notificationClass))
+		notificationClass = this->UIConfig->NotificationWidgetClass.LoadSynchronous();
+
+	if (!canCreateCard(notificationClass))
 	{
 		LOG_ERROR(TEXT("[CreateInventoryNotification] Unable to load `NotificationWidgetClass` from Config!"))
 		return;
 	}
-	
-	auto notificationClass = UIConfig->NotificationWidgetClass.LoadSynchronous();
-	auto notificationWidget = CreateWidget(InventoryNotificationContainerWidget, notificationClass);
+
+	auto notificationWidget = CreateWidget(this->InventoryNotificationContainerWidget, notificationClass);
+
 	if (!IsValid(notificationWidget))
 	{
 		LOG_ERROR(TEXT("[CreateInventoryNotification] Failed to Create Inventory Notification!"))
@@ -202,9 +214,9 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 
 	UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(notificationWidget, UMounteaInventoryUIStatics::GetThemeConfig());
 
-	IMounteaInventoryNotificationWidgetInterface::Execute_CreateNotification(notificationWidget, NotificationData, InventoryNotificationContainerWidget);
+	IMounteaInventoryNotificationWidgetInterface::Execute_CreateNotification(notificationWidget, NotificationData, this->InventoryNotificationContainerWidget);
 
-	notificationContainerInterface->Execute_AddNotification(InventoryNotificationContainerWidget, notificationWidget);
+	IMounteaInventoryNotificationContainerWidgetInterface::Execute_AddNotification(this->InventoryNotificationContainerWidget, notificationWidget);
 }
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::RemoveInventoryNotifications_Implementation()

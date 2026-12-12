@@ -13,6 +13,185 @@
 #include "Statics/MounteaInventoryNotificationsStatics.h"
 
 #include "Interfaces/Widgets/Notification/MounteaInventoryNotificationContainerWidgetInterface.h"
+#include "Dom/JsonObject.h"
+#include "Components/Image.h"
+#include "Settings/MounteaAdvancedInventoryThemeConfig.h"
+#include "Statics/MounteaInventoryUIStatics.h"
+#include "Helpers/MounteaJsonObject.h"
+#include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
+#include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Statics/MounteaInventoryBaseUIStatics.h"
+
+FInventoryNotificationData UMounteaInventoryNotificationsStatics::CreateNotificationFromPayload(const FString& Type, UMounteaJsonObject* Payload)
+{
+	return BuildNotificationData(Type, Payload);
+}
+
+void UMounteaInventoryNotificationsStatics::GetNotificationAppearance(const FInventoryNotificationData& Data,
+	EInventoryNotificationCategory& Category, FLinearColor& BackgroundColor, bool& bShowProgressBar, bool& bCanBeClosed)
+{
+	Category = EInventoryNotificationCategory::EINC_Info;
+	BackgroundColor = FLinearColor(0.1f, 0.1f, 0.1f, 0.9f);
+	bShowProgressBar = false;
+	bCanBeClosed = true;
+
+	if (!IsValid(Data.Payload))
+		return;
+
+	int32 severity;
+	FString color;
+	bool flag;
+
+	if (Data.Payload->GetIntField(TEXT("severity"), severity) && severity >= 0 && severity < static_cast<int32>(EInventoryNotificationCategory::Default))
+		Category = static_cast<EInventoryNotificationCategory>(severity);
+
+	if (Data.Payload->GetStringField(TEXT("backgroundColor"), color))
+		BackgroundColor.InitFromString(color);
+
+	if (Data.Payload->GetBoolField(TEXT("showProgressBar"), flag))
+		bShowProgressBar = flag;
+
+	if (Data.Payload->GetBoolField(TEXT("canBeClosed"), flag))
+		bCanBeClosed = flag;
+}
+
+void UMounteaInventoryNotificationsStatics::ApplyNotificationIcon(UImage* Image, const FInventoryNotificationData& Data,
+	UUserWidget* OwnerWidget, bool bUseCategoryIcon)
+{
+	if (!IsValid(Image))
+		return;
+
+	UTexture2D* texture = nullptr;
+
+	if (IsValid(Data.Payload) && bUseCategoryIcon)
+	{
+		FString categoryId;
+		FString subCategoryId;
+		Data.Payload->GetStringField(TEXT("categoryId"), categoryId);
+		Data.Payload->GetStringField(TEXT("subCategoryId"), subCategoryId);
+		const auto* theme = UMounteaInventoryBaseUIStatics::GetWidgetTheme(OwnerWidget);
+
+		if (!theme)
+			theme = UMounteaInventoryUIStatics::GetThemeConfig();
+
+		const auto* category = theme ? theme->CategoryIcons.Find(categoryId) : nullptr;
+
+		if (category)
+		{
+			const auto* child = category->SubCategories.Find(subCategoryId);
+
+			if (child)
+				texture = child->LoadSynchronous();
+
+			if (!texture)
+				texture = category->Icon.LoadSynchronous();
+		}
+	}
+	else if (IsValid(Data.Payload))
+	{
+		FString thumbnail;
+
+		if (Data.Payload->GetStringField(TEXT("thumbnail"), thumbnail) && !thumbnail.IsEmpty())
+			texture = TSoftObjectPtr<UTexture2D>(FSoftObjectPath(thumbnail)).LoadSynchronous();
+	}
+
+	if (texture)
+	{
+		Image->SetBrushFromTexture(texture, false);
+		return;
+	}
+
+	// The presenter applies the card theme before initialization, so its original brush is the configured fallback.
+	if (!IsValid(Image->GetBrush().GetResourceObject()))
+		Image->SetVisibility(ESlateVisibility::Collapsed);
+}
+
+FString UMounteaInventoryNotificationsStatics::GetNotificationPayloadDefinitionKey(const FString& Type)
+{
+	const auto* config = UMounteaInventoryBaseUIStatics::GetGlobalUIConfig();
+	const auto* entry = config ? config->FindNotificationConfig(Type) : nullptr;
+
+	if (!entry || entry->PayloadDefinitionKey.IsEmpty())
+		return FString();
+
+	const auto* definitions = UMounteaAdvancedInventoryJsonStatics::GetGlobalJsonConfig();
+
+	if (definitions && definitions->JsonObjectDefinitions.Contains(entry->PayloadDefinitionKey))
+		return entry->PayloadDefinitionKey;
+
+	return FString();
+}
+
+FInventoryNotificationData UMounteaInventoryNotificationsStatics::BuildNotificationData(const FString& Type,
+	UMounteaJsonObject* Payload, const FFormatNamedArguments& LocalizedArguments)
+{
+	FInventoryNotificationData data;
+	const auto* config = UMounteaInventoryBaseUIStatics::GetGlobalUIConfig();
+	const auto* entry = config ? config->FindNotificationConfig(Type) : nullptr;
+
+	if (!entry || !entry->bIsEnabled)
+	{
+		data.bIsSuppressed = true;
+		return data;
+	}
+
+	data.Payload = Payload;
+	FFormatNamedArguments arguments = LocalizedArguments;
+
+	if (IsValid(Payload))
+	{
+		const auto object = Payload->GetSharedJsonObject();
+
+		if (object.IsValid())
+		{
+			for (const auto& field : object->Values)
+			{
+				if (!field.Value.IsValid() || arguments.Contains(field.Key))
+					continue;
+
+				switch (field.Value->Type)
+				{
+					case EJson::Number:
+						arguments.Add(field.Key, field.Value->AsNumber());
+						break;
+					case EJson::Boolean:
+						arguments.Add(field.Key, FText::AsCultureInvariant(field.Value->AsBool() ? TEXT("true") : TEXT("false")));
+						break;
+					case EJson::String:
+						arguments.Add(field.Key, FText::FromString(field.Value->AsString()));
+						break;
+					default:
+						break;
+				}
+			}
+		}
+	}
+
+	if (IsValid(Payload) && !entry->PayloadDefinitionKey.IsEmpty())
+	{
+		TArray<FString> errors;
+
+		if (!UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinitionKey(Payload, entry->PayloadDefinitionKey, errors))
+			LOG_WARNING(TEXT("Notification '%s' payload: %s"), *Type, *FString::Join(errors, TEXT(", ")))
+	}
+
+	auto format = [&arguments](const FText& Pattern)
+	{
+		if (!Pattern.ToString().Contains(TEXT("{")))
+			return Pattern;
+
+		return FText::Format(Pattern, arguments);
+	};
+
+	data.Text = format(entry->Text);
+	data.SubText = format(entry->SubText);
+	data.ExpireDuration = entry->ExpireDuration;
+	data.bFireAndForget = entry->bFireAndForget;
+	data.WidgetClassOverride = entry->NotificationWidgetClassOverride;
+	return data;
+}
+
 
 void UMounteaInventoryNotificationsStatics::CreateNotification(
 	UObject* Notification,	const FInventoryNotificationData& NotificationData, const TScriptInterface<IMounteaInventoryNotificationContainerWidgetInterface>& Container)

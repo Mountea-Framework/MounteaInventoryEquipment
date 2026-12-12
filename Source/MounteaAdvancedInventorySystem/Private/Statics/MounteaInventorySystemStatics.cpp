@@ -13,6 +13,8 @@
 #include "Statics/MounteaInventorySystemStatics.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
+#include "Components/ActorComponent.h"
+#include "GameFramework/Actor.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Settings/MounteaAdvancedInventorySettingsConfig.h"
@@ -21,6 +23,28 @@
 bool UMounteaInventorySystemStatics::CanExecuteCosmeticEvents(const UWorld* WorldContext)
 {
 	return !UKismetSystemLibrary::IsDedicatedServer(WorldContext);
+}
+
+bool UMounteaInventorySystemStatics::ClassImplementsInterfaceDeep(const UClass* Class, const UClass* RequiredInterface)
+{
+	if (!IsValid(Class) || !IsValid(RequiredInterface) || !RequiredInterface->HasAnyClassFlags(CLASS_Interface) ||
+		RequiredInterface == UInterface::StaticClass())
+		return false;
+
+	if (Class->ImplementsInterface(RequiredInterface))
+		return true;
+
+	if (!Class->IsChildOf(AActor::StaticClass()))
+		return false;
+
+	bool foundComponent = false;
+	AActor::ForEachComponentOfActorClassDefault<UActorComponent>(const_cast<UClass*>(Class), [&](const UActorComponent* Component)
+	{
+		foundComponent = Component->GetClass()->ImplementsInterface(RequiredInterface);
+		return !foundComponent;
+	});
+
+	return foundComponent;
 }
 
 UObject* UMounteaInventorySystemStatics::GetObjectByClass(UObject* Object, const TSubclassOf<UObject> ClassFilter, bool& bResult)

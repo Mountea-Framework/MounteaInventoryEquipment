@@ -9,16 +9,12 @@
 //
 // For more information, visit: https://mountea.tools
 
-#include "Components/MounteaDroppedItemComponent.h"
-#include "Net/UnrealNetwork.h"
+#include "Statics/MounteaInventoryTransferStatics.h"
 
-UMounteaDroppedItemComponent::UMounteaDroppedItemComponent()
-{
-	this->SetIsReplicatedByDefault(true);
-}
+#include "Statics/MounteaInventoryStatics.h"
 
-void UMounteaDroppedItemComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+int32 UMounteaInventoryTransferStatics::TransferItemBetweenInventories(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Source,
+	const TScriptInterface<IMounteaAdvancedInventoryInterface>& Destination, const FGuid& ItemGuid, int32 Quantity)
 {
-	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME(UMounteaDroppedItemComponent, DroppedItem);
+	return UMounteaInventoryStatics::TransferItem(Source, Destination, ItemGuid, Quantity);
 }

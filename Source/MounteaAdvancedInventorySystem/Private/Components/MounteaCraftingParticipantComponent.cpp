@@ -21,6 +21,10 @@
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Statics/MounteaCraftingStatics.h"
+#include "Statics/MounteaInventoryUIStatics.h"
+#include "Engine/LocalPlayer.h"
+#include "GameFramework/PlayerController.h"
+#include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
 
 UMounteaCraftingParticipantComponent::UMounteaCraftingParticipantComponent()
 {
@@ -184,7 +188,7 @@ FMounteaCraftingResult UMounteaCraftingParticipantComponent::StartCrafting_Imple
 	
 	// TODO: Add possible delay IF crafting recipe takes time
 	
-	PostCraftingFinished_Client(result);
+	this->PostCraftingFinished_Client(result, TemplateToCraft);
 	OnCraftingFinished.Broadcast(result);
 	return result;
 }
@@ -318,7 +322,17 @@ void UMounteaCraftingParticipantComponent::PostRecipeForgotten_Client_Implementa
 	OnRecipeForgotten.Broadcast(RecipeTemplate);
 }
 
-void UMounteaCraftingParticipantComponent::PostCraftingFinished_Client_Implementation(const FMounteaCraftingResult& Result)
+void UMounteaCraftingParticipantComponent::PostCraftingFinished_Client_Implementation(const FMounteaCraftingResult& Result, UMounteaRecipeTemplate* Recipe)
 {
-	OnCraftingFinished.Broadcast(Result);
+	this->OnCraftingFinished.Broadcast(Result);
+
+	const auto* controller = UMounteaInventoryUIStatics::FindPlayerController(this->GetOwner(), 3);
+	const auto* player = controller ? controller->GetLocalPlayer() : nullptr;
+	auto* hud = player ? player->GetSubsystem<UMounteaAdvancedInventorySharedHUDSubsystem>() : nullptr;
+
+	if (!hud || !IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperWidget(hud))
+		return;
+
+	const auto notification = UMounteaCraftingStatics::CreateNotificationData(Recipe, Result);
+	IMounteaAdvancedInventorySharedHUDInterface::Execute_CreateInventoryNotification(hud, notification);
 }

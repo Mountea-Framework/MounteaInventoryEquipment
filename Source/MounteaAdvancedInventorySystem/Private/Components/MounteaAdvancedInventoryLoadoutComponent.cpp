@@ -224,6 +224,12 @@ void UMounteaAdvancedInventoryLoadoutComponent::Server_LoadLoadout_Implementatio
 
 void UMounteaAdvancedInventoryLoadoutComponent::InitializeInventoryAndEquipment()
 {
+	if (!GetOwner())
+	{
+		LOG_ERROR(TEXT("[MounteaAdvancedInventoryLoadoutComponent] Cannot find 'Owner' for Loadout Component!"))
+		return;
+	}
+
 	auto inventoryComponent = GetOwner()->FindComponentByInterface(UMounteaAdvancedInventoryInterface::StaticClass());
 	if (!IsValid(inventoryComponent))
 		LOG_ERROR(TEXT("[MounteaInventoryUIComponent] Cannot find 'Inventory' component in Parent! Loadouts will NOT work!"))
@@ -235,7 +241,7 @@ void UMounteaAdvancedInventoryLoadoutComponent::InitializeInventoryAndEquipment(
 		
 	auto equipmentComponent = GetOwner()->FindComponentByInterface(UMounteaAdvancedEquipmentInterface::StaticClass());
 	if (!IsValid(equipmentComponent))
-		LOG_ERROR(TEXT("[MounteaInventoryUIComponent] Cannot find 'Equipment' component in Parent! Loadouts will NOT work!"))
+		LOG_ERROR(TEXT("[MounteaInventoryUIComponent] Cannot find 'Equipment' component in Parent! Loadouts will NOT work properly!\nInventory is loaded, Equipment will never be setup from Loadout.\nActor: %s"), *GetOwner()->GetName())
 	else
 	{
 		RelatedEquipment = equipmentComponent;

@@ -12,7 +12,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Definitions/MounteaAdvancedInventoryNotification.h"
 #include "Definitions/MounteaInventoryBaseDataTypes.h"
 #include "Engine/DataAsset.h"
 #include "MounteaAdvancedInventorySettingsConfig.generated.h"
@@ -21,8 +20,8 @@ class UCommonActivatableWidget;
 
 /**
  * UMounteaAdvancedInventorySettingsConfig is a data asset managing comprehensive inventory system configuration.
- * Settings config defines inventory types, item rarities, categories, UI classes, notification systems,
- * and visual parameters for complete inventory system customization and behavior control.
+ * Settings config defines inventory types, item rarities, categories, templates,
+ * and limits for inventory system customization and behavior control.
  *
  * @see [Settings Configuration](https://mountea.tools/docs/AdvancedInventoryEquipmentSystem/Settings)
  * @see FInventoryTypeConfig
@@ -71,17 +70,6 @@ public:
 		meta=(NoResetToDefault))
 	TMap<FString,TSoftObjectPtr<UPrimaryDataAsset>> TemplatesConfig;
 	
-	// --- Notifications
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Notifications|Config",
-		meta=(NoResetToDefault))
-	TSet<FString> NotificationTypes;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Notifications|Config",
-		meta=(ForceInlineRow), 
-		meta=(GetKeyOptions="GetNotificationTypes"))
-	TMap<FString, FInventoryNotificationConfig> NotificationConfigs;
-
 protected:
 
 	void ValidateInventoryTypes();
@@ -94,17 +82,12 @@ protected:
 	static void SetupLootConfig(FInventoryTypeConfig& Config);
 	static void SetupSpecializedConfig(FInventoryTypeConfig& Config);
 
-	UFUNCTION()
-	TArray<FString> GetNotificationTypes() const;
-
 #if WITH_EDITOR
 public:
 	/** Sets default values. Default values can be edited. If requested then Default values will override all `Categories` and `Rarities`! */
 	UFUNCTION(CallInEditor, Category="Default Values")
 	void SetDefaultValues();
 
-	UFUNCTION(CallInEditor, Category="Default Values")
-	void SetDefaultNotificationConfig();
 protected:
 	virtual void PostEditChangeChainProperty(struct FPropertyChangedChainEvent& PropertyChangedEvent) override;
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;

@@ -36,7 +36,11 @@ struct FMounteaCraftingResult
 	uint8 bCraftingSuccess : 1;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Crafting")
-	FGuid ResultItemId;	
+	FGuid ResultItemId;
+
+	/** Localized explanation supplied by the operation that rejected the recipe. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Crafting")
+	FText FailureReason;
 };
 
 /**

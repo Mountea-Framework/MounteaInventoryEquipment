@@ -13,6 +13,8 @@
 
 #include "Definitions/MounteaInventoryBaseCommands.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 
 UMounteaAdvancedInventoryGlobalUIConfig::UMounteaAdvancedInventoryGlobalUIConfig()
 {
@@ -72,7 +74,85 @@ TArray<FString> UMounteaAdvancedInventoryGlobalUIConfig::GetModalTypes() const
 	return returnValues;
 }
 
+TArray<FString> UMounteaAdvancedInventoryGlobalUIConfig::GetNotificationTypes() const
+{
+	TSet<FString> notificationTypes = this->NotificationTypes;
+
+	for (const FString& notificationType : MounteaInventoryNotificationBaseTypes::GetAllNotificationTypes())
+	{
+		notificationTypes.Add(notificationType);
+	}
+
+	notificationTypes.Add(TEXT("Crafting Succeeded"));
+	notificationTypes.Add(TEXT("Crafting Failed"));
+
+	for (const TPair<FString, FInventoryNotificationConfig>& notification : this->NotificationConfigs)
+	{
+		notificationTypes.Add(notification.Key);
+	}
+
+	TArray<FString> notificationOptions = notificationTypes.Array();
+	notificationOptions.Sort();
+	return notificationOptions;
+}
+
+TArray<FPropertyTextString> UMounteaAdvancedInventoryGlobalUIConfig::GetNotificationPayloadDefinitionKeys()
+{
+	TArray<FString> definitionKeys;
+	const UMounteaAdvancedInventoryGlobalConfig* globalConfig = UMounteaAdvancedInventoryJsonStatics::GetGlobalJsonConfig();
+
+	if (IsValid(globalConfig))
+		globalConfig->JsonObjectDefinitions.GenerateKeyArray(definitionKeys);
+
+	definitionKeys.Sort();
+	TArray<FPropertyTextString> definitionOptions;
+	FPropertyTextString& noneOption = definitionOptions.AddDefaulted_GetRef();
+	noneOption.DisplayName = NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "NoNotificationPayloadDefinition", "None");
+
+	for (const FString& definitionKey : definitionKeys)
+	{
+		FPropertyTextString& definitionOption = definitionOptions.AddDefaulted_GetRef();
+		definitionOption.ValueString = definitionKey;
+		definitionOption.DisplayName = FText::FromString(definitionKey);
+	}
+
+	return definitionOptions;
+}
+
+const FInventoryNotificationConfig* UMounteaAdvancedInventoryGlobalUIConfig::FindNotificationConfig(const FString& Type) const
+{
+	return this->NotificationConfigs.Find(Type);
+}
+
 #if WITH_EDITOR
+void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultNotificationConfig()
+{
+	auto addDefault = [this](const FString& Type, const FText& SubText, float Duration = 3.0f)
+	{
+		FInventoryNotificationConfig notificationConfig;
+		notificationConfig.SubText = SubText;
+		notificationConfig.bFireAndForget = true;
+		notificationConfig.ExpireDuration = Duration;
+		notificationConfig.PayloadDefinitionKey = Type.StartsWith(TEXT("Crafting ")) ? TEXT("CraftingNotificationPayload") : TEXT("InventoryNotificationPayload");
+		this->NotificationConfigs.FindOrAdd(Type, MoveTemp(notificationConfig));
+	};
+
+	addDefault(MounteaInventoryNotificationBaseTypes::InventoryLimitReached, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "InventoryLimit", "Inventory Limit Reached"));
+	addDefault(MounteaInventoryNotificationBaseTypes::QuantityLimitReached, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "QuantityLimit", "{itemName} Max Quantity"));
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemNotFound, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemNotFound", "{itemName} Not Found"), 3.0f);
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemAdded, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemAdded", "{quantity}x {itemName}"), 2.0f);
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemRemoved, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemRemoved", "-{quantity}x {itemName}"), 2.0f);
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemPartiallyAdded, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemPartiallyAdded", "{quantity}x {itemName}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemPartiallyRemoved, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemPartiallyRemoved", "-{quantity}x {itemName}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::ItemNotUpdated, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "ItemNotUpdated", "Operation Failed!"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityIncreased, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityIncreased", "{itemName} durability increased by {quantity}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityDecreased, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityDecreased", "{itemName} durability decreased by {quantity}"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityMax, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityMax", "{itemName} fully repaired"));
+	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityZero, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityZero", "{itemName} is broken"));
+	addDefault(TEXT("Crafting Succeeded"), NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingSucceeded", "Crafting completed."));
+	addDefault(TEXT("Crafting Failed"), NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingFailed", "Crafting failed."));
+}
+
 void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultModalTypes()
 {
 	ValidateModalTypes();
@@ -212,7 +292,67 @@ EDataValidationResult UMounteaAdvancedInventoryGlobalUIConfig::IsDataValid(FData
 		Context.AddError(FText::FromString(FString::Printf(TEXT("Cannot resolve base theme '%s'."), *this->BaseTheme.ToSoftObjectPath().ToString())));
 
 	this->ValidateThemeRules(theme, Context);
+	this->ValidateNotifications(Context);
 
 	return Context.GetNumErrors() > 0 ? EDataValidationResult::Invalid : EDataValidationResult::Valid;
+}
+
+void UMounteaAdvancedInventoryGlobalUIConfig::ValidateNotifications(FDataValidationContext& Context) const
+{
+	for (const TPair<FString, FInventoryNotificationConfig>& notification : this->NotificationConfigs)
+	{
+		const FInventoryNotificationConfig& notificationConfig = notification.Value;
+		TSet<FString> placeholders { TEXT("quantity"), TEXT("itemName"), TEXT("type"), TEXT("recipeName"), TEXT("reason") };
+
+		if (notification.Key.IsEmpty())
+			Context.AddError(FText::FromString(TEXT("Notification configuration requires a non-empty type key.")));
+
+		if (!notificationConfig.PayloadDefinitionKey.IsEmpty())
+		{
+			FMounteaJsonObjectDefinition definition;
+			TArray<FString> errors;
+
+			if (!UMounteaAdvancedInventoryJsonStatics::ResolveJsonObjectDefinitionByKey(notificationConfig.PayloadDefinitionKey, definition, errors))
+			{
+				Context.AddError(FText::FromString(FString::Printf(TEXT("Notification '%s' has an unresolved payload definition '%s': %s"), *notification.Key, *notificationConfig.PayloadDefinitionKey, *FString::Join(errors, TEXT("; ")))));
+			}
+			else
+			{
+				for (const FMounteaJsonObjectDefinitionField& field : definition.Fields)
+				{
+					const FName category = field.FieldValueType.PinCategory;
+
+					if (field.FieldValueType.ContainerType == EPinContainerType::None
+						&& (category == TEXT("string") || category == TEXT("text") || category == TEXT("name")
+							|| category == TEXT("int") || category == TEXT("int64") || category == TEXT("real") || category == TEXT("bool") || category == TEXT("byte")))
+						placeholders.Add(field.FieldName.ToString());
+				}
+			}
+		}
+
+		for (const FText& text : { notificationConfig.Text, notificationConfig.SubText })
+		{
+			const FTextFormat format = FTextFormat::FromString(text.ToString());
+
+			if (!format.IsValid())
+			{
+				Context.AddError(FText::FromString(FString::Printf(TEXT("Notification '%s' has an invalid text template."), *notification.Key)));
+				continue;
+			}
+
+			// Untyped payloads may supply custom scalar fields at runtime.
+			if (notificationConfig.PayloadDefinitionKey.IsEmpty())
+				continue;
+
+			TArray<FString> argumentNames;
+			format.GetFormatArgumentNames(argumentNames);
+
+			for (const FString& argumentName : argumentNames)
+			{
+				if (!placeholders.Contains(argumentName))
+					Context.AddError(FText::FromString(FString::Printf(TEXT("Notification '%s' uses unsupported template placeholder '{%s}'."), *notification.Key, *argumentName)));
+			}
+		}
+	}
 }
 #endif

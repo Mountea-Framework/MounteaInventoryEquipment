@@ -11,6 +11,29 @@
 
 #include "Helpers/MounteaCategoryWidgetEventHelpers.h"
 
+#include "Definitions/MounteaInventoryBaseCommands.h"
+#include "Helpers/MounteaJsonObject.h"
+#include "Interfaces/Widgets/MounteaInventoryGenericWidgetInterface.h"
+#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+
+void FMounteaCategoryWidgetEventHelpers::SendCategorySelectedCommand(UObject* Widget, const FString& CategoryId)
+{
+	if (!IsValid(Widget) || !Widget->Implements<UMounteaInventoryGenericWidgetInterface>())
+		return;
+
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Widget, TEXT("CategorySelectedResponse"));
+	UMounteaJsonObject* result = nullptr;
+
+	if (!IsValid(payload) || !payload->SetStringField(TEXT("CategoryId"), CategoryId, result))
+	{
+		LOG_WARNING(TEXT("Cannot send CategorySelected to %s: failed to build CategorySelectedResponse."), *Widget->GetName());
+		return;
+	}
+
+	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(Widget, InventoryUICommands::Categories::Selected, payload);
+}
+
 bool FMounteaCategoryWidgetEventHelpers::BindCategoryWidgetSelected(FCategoryWidgetEventRegistry& Registry, UObject* CategoryWidget, const FMounteaCategoryWidgetSelectedBinding& Binding)
 {
 	if (!IsValid(CategoryWidget) || !Binding.IsBound())

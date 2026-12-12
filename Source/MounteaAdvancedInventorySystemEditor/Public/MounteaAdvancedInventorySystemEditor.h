@@ -53,6 +53,7 @@ private:
 	TArray<FName> RegisteredCustomClassLayouts;
 	TArray<FName> RegisteredCustomPropertyTypeLayouts;
 	TSharedPtr<IPropertyTypeIdentifier> ThemePickerIdentifier;
+	TSharedPtr<IPropertyTypeIdentifier> MustImplementDeepIdentifier;
 	TSharedPtr<class FUICommandList> PluginCommands;
 	TWeakPtr<SMounteaInventoryTemplateEditor> CurrentTemplateEditor;
 	TWeakPtr<SMounteaCraftingRecipesEditor> CurrentRecipesEditor;

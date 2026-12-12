@@ -12,9 +12,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Definitions/MounteaAdvancedInventoryNotification.h"
 #include "Definitions/MounteaAdvancedInventoryGlobalUIDataTypes.h"
 #include "Definitions/MounteaInventoryBaseUIDataTypes.h"
 #include "Engine/DataAsset.h"
+#include "UObject/PropertyText.h"
 #include "MounteaAdvancedInventoryGlobalUIConfig.generated.h"
 
 class UMounteaAdvancedInventoryThemeConfig;
@@ -97,6 +99,30 @@ public:
 	TSoftClassPtr<UUserWidget> ItemActionWidgetClass;
 	
 	// ---- Notifications
+
+	/** Additional notification keys available alongside the built-in Inventory and Crafting keys. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Notifications|Config",
+		meta=(NoResetToDefault))
+	TSet<FString> NotificationTypes;
+
+	/** Shared notification templates and policies, keyed by notification type. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Notifications|Config",
+		meta=(ForceInlineRow),
+		meta=(GetKeyOptions="GetNotificationTypes"))
+	TMap<FString, FInventoryNotificationConfig> NotificationConfigs;
+
+	/** Resolves an authored notification row, or returns nullptr when the type is not configured. */
+	const FInventoryNotificationConfig* FindNotificationConfig(const FString& Type) const;
+
+	/**
+	 * Lists global JSON definition keys for notification payload authoring, with an empty entry for None.
+	 *
+	 * @return Sorted definition values and labels, preceded by an empty value labeled None.
+	 */
+	UFUNCTION(Category="Notifications|Config",
+		meta=(MounteaGetter),
+		DisplayName="Get Notification Payload Definition Keys")
+	static TArray<FPropertyTextString> GetNotificationPayloadDefinitionKeys();
 
 	/** Widget class that acts as a container for all inventory notifications (list / stack of notification widgets). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Notifications",
@@ -192,11 +218,29 @@ protected:
 	void ValidateModalTypes();
 	void SetupWidgetCommands();
 
+public:
+	/**
+	 * Lists built-in and custom notification keys, including keys already used by authored rows.
+	 *
+	 * @return Unique notification keys sorted for the notification map's Details dropdown.
+	 */
+	UFUNCTION(Category="Notifications|Config",
+		meta=(MounteaGetter),
+		DisplayName="Get Notification Types")
+	TArray<FString> GetNotificationTypes() const;
+
+protected:
 	UFUNCTION()
 	TArray<FString> GetModalTypes() const;
 
 #if WITH_EDITOR
 public:
+	/** Adds missing built-in notification rows while preserving all authored rows and custom keys. */
+	UFUNCTION(CallInEditor, Category="Default Values",
+		meta=(MounteaSetter),
+		DisplayName="Setup Default Notifications")
+	void SetDefaultNotificationConfig();
+
 	UFUNCTION(CallInEditor, Category="Default Values",
 		DisplayName="Setup Default Modals")
 	void SetDefaultModalTypes();
@@ -207,5 +251,6 @@ public:
 public:
 	virtual EDataValidationResult IsDataValid(FDataValidationContext& Context) const override;
 	void ValidateThemeRules(const UMounteaAdvancedInventoryThemeConfig* Theme, FDataValidationContext& Context) const;
+	void ValidateNotifications(FDataValidationContext& Context) const;
 #endif
 };

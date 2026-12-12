@@ -13,6 +13,7 @@
 
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
+#include "GameFramework/Actor.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "MounteaInventorySystemStatics.generated.h"
 
@@ -28,6 +29,24 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventorySystemStatics : public
 public:
 
 	static bool CanExecuteCosmeticEvents(const UWorld* WorldContext);
+
+	/** Finds a replicated component on a locally owned actor that can send a client request. */
+	template<typename ComponentType>
+	static ComponentType* FindClientRequestComponent(UObject* Endpoint, const AActor* Owner)
+	{
+		if (!IsValid(Owner) || !Owner->GetIsReplicated() || !Owner->HasLocalNetOwner())
+			return nullptr;
+
+		auto* component = Cast<ComponentType>(Endpoint);
+
+		if (!component)
+			component = Owner->FindComponentByClass<ComponentType>();
+
+		return IsValid(component) && component->GetIsReplicated() ? component : nullptr;
+	}
+
+	/** Checks the class itself, then an actor's native and Blueprint default component templates. */
+	static bool ClassImplementsInterfaceDeep(const UClass* Class, const UClass* RequiredInterface);
 	
 public:
 

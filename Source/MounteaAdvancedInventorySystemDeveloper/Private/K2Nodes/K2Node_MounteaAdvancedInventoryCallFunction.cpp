@@ -54,7 +54,7 @@ void UK2Node_MounteaAdvancedInventoryCallFunction::GetMenuActions(FBlueprintActi
 			{
 				UFunction* function = *FuncIt;
 				
-				if (!HasMounteaMetadata(function))
+				if (!HasMounteaMetadata(function) || function->HasMetaData(TEXT("MounteaInternal")))
 					continue;
 				
 				if (!function->HasAnyFunctionFlags(FUNC_Private))
@@ -235,6 +235,32 @@ bool UK2Node_MounteaAdvancedInventoryCallFunction::ShouldUseModalTypeSelector(UE
 		: FString(TEXT("ModalType"));
 
 	return Pin->PinName == FName(*modalTypePinName);
+}
+
+bool UK2Node_MounteaAdvancedInventoryCallFunction::ShouldUseNotificationTypeSelector(UEdGraphPin* Pin) const
+{
+	if (!Pin)
+		return false;
+
+	if (Pin->Direction != EGPD_Input)
+		return false;
+
+	if (Pin->PinType.PinCategory != UEdGraphSchema_K2::PC_String)
+		return false;
+
+	const UFunction* targetFunction = this->GetTargetFunction();
+
+	if (!targetFunction)
+		return false;
+
+	if (!targetFunction->HasMetaData(TEXT("MounteaNotificationType")))
+		return false;
+
+	const FString notificationTypePinName = targetFunction->HasMetaData(TEXT("MounteaNotificationTypePin"))
+		? targetFunction->GetMetaData(TEXT("MounteaNotificationTypePin"))
+		: FString(TEXT("Type"));
+
+	return Pin->PinName == FName(*notificationTypePinName);
 }
 
 bool UK2Node_MounteaAdvancedInventoryCallFunction::ShouldUseModalRowSelector(UEdGraphPin* Pin) const

@@ -251,15 +251,14 @@ bool UMounteaCraftingParticipantUIComponent::SetCraftingParticipant_Implementati
 
 bool UMounteaCraftingParticipantUIComponent::CraftingCategorySelected_Implementation(const FString& SelectedCategoryId)
 {
-	if (SelectedCategory.Equals(SelectedCategoryId, ESearchCase::IgnoreCase))
+	if (this->SelectedCategory.Equals(SelectedCategoryId, ESearchCase::IgnoreCase))
 		return false;
-	SelectedCategory = SelectedCategoryId;
-	SelectedItem = FGuid();
 
-	if (IsValid(CraftingWidget) && CraftingWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
-		IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(CraftingWidget, InventoryUICommands::Categories::Selected, nullptr);
+	this->SelectedCategory = SelectedCategoryId;
+	this->SelectedItem = FGuid();
 
-	OnCraftingCategorySelected.Broadcast(SelectedCategoryId);
+	FMounteaCategoryWidgetEventHelpers::SendCategorySelectedCommand(this->CraftingWidget, SelectedCategoryId);
+	this->OnCraftingCategorySelected.Broadcast(SelectedCategoryId);
 	return true;
 }
 

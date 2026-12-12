@@ -350,4 +350,64 @@ bool FMounteaCraftingActionContextTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaCategorySelectedResponseTest, "Mountea.InventorySystem.UI.CategorySelectedResponse",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaCategorySelectedResponseTest::RunTest(const FString& Parameters)
+{
+	auto* inventory = NewObject<UMounteaInventoryUIComponent>();
+	auto* crafting = NewObject<UMounteaCraftingParticipantUIComponent>();
+
+	for (const bool isCrafting : { false, true })
+	{
+		auto* screen = NewObject<UMounteaActionContextWidgetProbe>();
+		const FString domain = isCrafting ? TEXT("Crafting") : TEXT("Inventory");
+
+		if (isCrafting)
+			IMounteaAdvancedCraftingParticipantUIInterface::Execute_SetCraftingWidget(crafting, screen);
+		else
+			IMounteaAdvancedInventoryUIManagerInterface::Execute_SetInventoryWidget(inventory, screen);
+
+		auto selectCategory = [&](const FString& CategoryId)
+		{
+			if (isCrafting)
+				IMounteaAdvancedCraftingParticipantUIInterface::Execute_CraftingCategorySelected(crafting, CategoryId);
+			else
+				IMounteaAdvancedInventoryUIManagerInterface::Execute_CategorySelected(inventory, CategoryId);
+		};
+
+		auto verifyResponse = [&](int32 ExpectedCount, const FString& ExpectedCategoryId)
+		{
+			if (!TestEqual(*(domain + TEXT(" dispatch count")), screen->Commands.Num(), ExpectedCount) ||
+				!TestEqual(*(domain + TEXT(" payload count")), screen->Messages.Num(), ExpectedCount))
+				return;
+
+			TestEqual(*(domain + TEXT(" exact category command")), screen->Commands.Last(), FString(TEXT("CategorySelected")));
+			auto* payload = screen->Messages.Last().Get();
+
+			if (!TestNotNull(*(domain + TEXT(" category JSON payload")), payload))
+				return;
+
+			TArray<FString> errors;
+			TestTrue(*(domain + TEXT(" CategorySelectedResponse schema")),
+				UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinitionKey(payload, TEXT("CategorySelectedResponse"), errors));
+			FString categoryId;
+			TestTrue(*(domain + TEXT(" CategoryId field exists")), payload->GetStringField(TEXT("CategoryId"), categoryId));
+			TestEqual(*(domain + TEXT(" CategoryId value")), categoryId, ExpectedCategoryId);
+		};
+
+		screen->ResetCommands();
+		selectCategory(TEXT("Weapons"));
+		verifyResponse(1, TEXT("Weapons"));
+		selectCategory(TEXT("wEaPoNs"));
+		verifyResponse(1, TEXT("Weapons"));
+		selectCategory(TEXT(""));
+		verifyResponse(2, TEXT(""));
+		selectCategory(TEXT(""));
+		verifyResponse(2, TEXT(""));
+	}
+
+	return true;
+}
+
 #endif
