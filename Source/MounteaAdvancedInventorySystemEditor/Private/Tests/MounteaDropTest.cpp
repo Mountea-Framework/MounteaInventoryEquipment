@@ -451,4 +451,293 @@ bool FMounteaPickupDispatchTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaPickupCollectionTest, "Mountea.InventorySystem.Pickup.Collection",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaPickupCollectionTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper testWorld;
+	if (!TestTrue(TEXT("Create pickup collection world"), testWorld.CreateTestWorld(EWorldType::GamePreview)))
+		return false;
+
+	if (!TestTrue(TEXT("Start pickup collection world"), testWorld.BeginPlayInTestWorld()))
+		return false;
+
+	ON_SCOPE_EXIT
+	{
+		testWorld.ForwardErrorMessages(this);
+		testWorld.DestroyTestWorld(true);
+	};
+
+	auto* world = testWorld.GetTestWorld();
+	auto createInventory = [&]()
+	{
+		auto* owner = world->SpawnActor<AActor>();
+		auto* inventory = NewObject<UMounteaPickupInventoryTestProbe>(owner);
+		owner->AddInstanceComponent(inventory);
+		inventory->RegisterComponent();
+		return inventory;
+	};
+	auto* firstInventory = createInventory();
+	auto* secondInventory = createInventory();
+	auto* itemTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	itemTemplate->MaxQuantity = 10;
+	itemTemplate->ItemFlags |= static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	const FMounteaInventoryItem originalItem(itemTemplate, 5);
+	auto* pickupActor = world->SpawnActor<AMounteaPickupTestProbe>();
+	auto* pickup = pickupActor->PickupInventory.Get();
+	pickupActor->GetOnPickupDepletedEventHandle().AddDynamic(pickupActor, &AMounteaPickupTestProbe::RecordDepleted);
+	if (!TestTrue(TEXT("Initialize world pickup through explicit actor contract"), UMounteaInventoryPickupStatics::InitializePickup(pickupActor, originalItem)))
+		return false;
+
+	TestEqual(TEXT("Null pickup cannot be collected"), UMounteaInventoryPickupStatics::CollectPickup(nullptr, firstInventory, 1), 0);
+	TestEqual(TEXT("Null interactor cannot collect"), UMounteaInventoryPickupStatics::CollectPickup(pickupActor, nullptr, 1), 0);
+	TestEqual(TEXT("Interactor without inventory cannot collect"), UMounteaInventoryPickupStatics::CollectPickup(pickupActor, itemTemplate, 1), 0);
+	TestEqual(TEXT("Zero collection quantity rejected"), UMounteaInventoryPickupStatics::CollectPickup(pickupActor, firstInventory, 0), 0);
+	TestEqual(TEXT("Negative collection quantity rejected"), UMounteaInventoryPickupStatics::CollectPickup(pickupActor, firstInventory, -1), 0);
+	TestEqual(TEXT("Rejected requests preserve world quantity"), UMounteaInventoryPickupStatics::GetPickupItem(pickupActor).GetQuantity(), 5);
+	TestEqual(TEXT("Rejected requests add nothing"), UMounteaInventoryStatics::GetAllItems(firstInventory).Num(), 0);
+
+	firstInventory->Deactivate();
+	TestEqual(TEXT("Refusing inventory accepts no pickup units"), UMounteaInventoryPickupStatics::CollectPickup(pickupActor, firstInventory, 2), 0);
+	TestEqual(TEXT("Inventory refusal preserves world quantity"), UMounteaInventoryPickupStatics::GetPickupItem(pickupActor).GetQuantity(), 5);
+	firstInventory->Activate();
+
+	TestEqual(TEXT("Inventory component collects requested partial quantity"), UMounteaInventoryPickupStatics::CollectPickup(pickup, firstInventory, 2), 2);
+	if (!TestTrue(TEXT("Partial pickup actor remains alive"), IsValid(pickupActor)))
+		return false;
+	const auto remainder = UMounteaInventoryPickupStatics::GetPickupItem(pickupActor);
+	TestEqual(TEXT("World remainder keeps original identity"), remainder.GetGuid(), originalItem.GetGuid());
+	TestEqual(TEXT("Partial collection leaves three world units"), remainder.GetQuantity(), 3);
+	const auto firstItems = UMounteaInventoryStatics::GetAllItems(firstInventory);
+	if (!TestEqual(TEXT("Partial collection creates one recipient stack"), firstItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("Partial recipient receives two units"), firstItems[0].GetQuantity(), 2);
+	TestTrue(TEXT("Partial recipient stack gets independent identity"), firstItems[0].GetGuid() != originalItem.GetGuid());
+	TestTrue(TEXT("Partial recipient owns its new stack"), firstItems[0].GetOwningInventory().GetObject() == firstInventory);
+
+	TestEqual(TEXT("Oversized request through actor with inventory clamps to full remainder"), UMounteaInventoryPickupStatics::CollectPickup(pickupActor, secondInventory->GetOwner(), 30), 3);
+	TestFalse(TEXT("Exhausted default pickup destroys its actor"), IsValid(pickupActor));
+	TestEqual(TEXT("Full collection broadcasts depletion exactly once"), pickupActor->DepletedCalls, 1);
+	TestEqual(TEXT("Full collection reports the removed stack"), pickupActor->LastRemovedGuid, originalItem.GetGuid());
+	TestTrue(TEXT("Depletion is broadcast before actor destruction"), pickupActor->bAliveDuringDepletion);
+	TestTrue(TEXT("Depletion observers see an empty inventory"), pickupActor->bEmptyDuringDepletion);
+	TestEqual(TEXT("Depletion provides the exhausted stack identity"), pickupActor->LastDepletedItem.GetGuid(), originalItem.GetGuid());
+	const auto secondItems = UMounteaInventoryStatics::GetAllItems(secondInventory);
+	if (!TestEqual(TEXT("Full remainder creates one second recipient stack"), secondItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("Full recipient receives all remaining units"), secondItems[0].GetQuantity(), 3);
+	TestEqual(TEXT("Full handover preserves world stack identity"), secondItems[0].GetGuid(), originalItem.GetGuid());
+	TestTrue(TEXT("Full recipient owns the transferred stack"), secondItems[0].GetOwningInventory().GetObject() == secondInventory);
+	TestEqual(TEXT("Destroyed pickup cannot be collected twice"), UMounteaInventoryPickupStatics::CollectPickup(pickupActor, secondInventory->GetOwner(), 3), 0);
+	TestEqual(TEXT("Destroyed pickup does not broadcast again"), pickupActor->DepletedCalls, 1);
+	TestEqual(TEXT("Repeated collection preserves recipient quantity"), UMounteaInventoryStatics::GetAllItems(secondInventory)[0].GetQuantity(), 3);
+	TestEqual(TEXT("Independent partial recipient remains unchanged"), UMounteaInventoryStatics::GetAllItems(firstInventory)[0].GetQuantity(), 2);
+
+	auto* customPickup = world->SpawnActor<AMounteaPickupTestProbe>();
+	const FMounteaInventoryItem customItem(itemTemplate, 4);
+	customPickup->GetOnPickupDepletedEventHandle().AddDynamic(customPickup, &AMounteaPickupTestProbe::RecordDepleted);
+	if (!TestTrue(TEXT("Custom actor pickup initializes"), UMounteaInventoryPickupStatics::InitializePickup(customPickup, customItem)))
+		return false;
+	const auto customStoredItem = UMounteaInventoryPickupStatics::GetPickupItem(customPickup);
+	auto* refusingInventory = createInventory();
+	refusingInventory->bRefuseValidation = true;
+	TestEqual(TEXT("Normal CanAddItem validation can refuse collection"), UMounteaInventoryPickupStatics::CollectPickup(customPickup, refusingInventory, 2), 0);
+	TestTrue(TEXT("Validation refusal preserves every source stack field"), UMounteaInventoryPickupStatics::GetPickupItem(customPickup).HasSameStackState(customStoredItem));
+	TestTrue(TEXT("Validation refusal adds no destination items"), UMounteaInventoryStatics::GetAllItems(refusingInventory).IsEmpty());
+	refusingInventory->bRefuseValidation = false;
+	refusingInventory->bRefuseReceipt = true;
+	TestEqual(TEXT("Destination AddItem can refuse a partial receipt"), UMounteaInventoryPickupStatics::CollectPickup(customPickup, refusingInventory, 2), 0);
+	TestTrue(TEXT("Refusal preserves all source state"), UMounteaInventoryPickupStatics::GetPickupItem(customPickup).HasSameStackState(customStoredItem));
+	TestEqual(TEXT("Destination can refuse a whole pickup"), UMounteaInventoryPickupStatics::CollectPickup(customPickup, refusingInventory, 4), 0);
+	TestTrue(TEXT("Whole pickup survives refusal"), IsValid(customPickup));
+	TestEqual(TEXT("Failed transfers never broadcast depletion"), customPickup->DepletedCalls, 0);
+	TestTrue(TEXT("Failed whole transfer preserves every stack field"), UMounteaInventoryPickupStatics::GetPickupItem(customPickup).HasSameStackState(customStoredItem));
+	refusingInventory->bRefuseReceipt = false;
+	TestTrue(TEXT("No rejected transfer reaches the inventory"), UMounteaInventoryStatics::GetAllItems(refusingInventory).IsEmpty());
+	TestFalse(TEXT("Null quantity update rejected"), UMounteaInventoryPickupStatics::UpdatePickupQuantity(nullptr, 2));
+	TestFalse(TEXT("Negative quantity update rejected"), UMounteaInventoryPickupStatics::UpdatePickupQuantity(customPickup, -1));
+	TestEqual(TEXT("Invalid update preserves actor payload"), UMounteaInventoryPickupStatics::GetPickupItem(customPickup).GetQuantity(), 4);
+	TestTrue(TEXT("Quantity update changes the actor pickup inventory"), UMounteaInventoryPickupStatics::UpdatePickupQuantity(customPickup, 3));
+	TestEqual(TEXT("Custom actor exposes updated quantity"), UMounteaInventoryPickupStatics::GetPickupItem(customPickup).GetQuantity(), 3);
+	TestEqual(TEXT("Quantity update preserves identity"), UMounteaInventoryPickupStatics::GetPickupItem(customPickup).GetGuid(), customItem.GetGuid());
+	TestEqual(TEXT("Custom actor collection changes its sole inventory entry"), UMounteaInventoryPickupStatics::CollectPickup(customPickup, firstInventory, 1), 1);
+	TestEqual(TEXT("Custom actor retains two units after collection"), UMounteaInventoryPickupStatics::GetPickupItem(customPickup).GetQuantity(), 2);
+	TestTrue(TEXT("Zero quantity update completes custom pickup lifecycle"), UMounteaInventoryPickupStatics::UpdatePickupQuantity(customPickup, 0));
+	TestFalse(TEXT("Custom actor handles exhaustion"), IsValid(customPickup));
+
+	auto* limitedInventory = createInventory();
+	UMounteaInventoryStatics::AddItemFromTemplate(limitedInventory, itemTemplate, 8);
+	auto* limitedPickupActor = world->SpawnActor<AMounteaPickupTestProbe>();
+	const FMounteaInventoryItem limitedItem(itemTemplate, 5);
+	if (!TestTrue(TEXT("Initialize pickup for limited recipient"), UMounteaInventoryPickupStatics::InitializePickup(limitedPickupActor, limitedItem)))
+		return false;
+	const auto limitedSourceBeforeCapacity = UMounteaInventoryPickupStatics::GetPickupItem(limitedPickupActor);
+	const auto limitedDestinationBeforeCapacity = UMounteaInventoryStatics::GetAllItems(limitedInventory);
+	TestEqual(TEXT("Pickup capacity reports available recipient space"), UMounteaInventoryPickupStatics::GetPickupCapacity(limitedPickupActor, limitedInventory->GetOwner(), 5), 2);
+	TestEqual(TEXT("Pickup capacity clamps to requested quantity"), UMounteaInventoryPickupStatics::GetPickupCapacity(limitedPickupActor, limitedInventory, 1), 1);
+	TestEqual(TEXT("Pickup capacity rejects an interactor without inventory"), UMounteaInventoryPickupStatics::GetPickupCapacity(limitedPickupActor, itemTemplate, 5), 0);
+	TestEqual(TEXT("Pickup capacity rejects its own inventory as recipient"), UMounteaInventoryPickupStatics::GetPickupCapacity(limitedPickupActor, limitedPickupActor->PickupInventory, 5), 0);
+	TestTrue(TEXT("Capacity queries preserve every world stack field"), UMounteaInventoryPickupStatics::GetPickupItem(limitedPickupActor).HasSameStackState(limitedSourceBeforeCapacity));
+	const auto limitedDestinationAfterCapacity = UMounteaInventoryStatics::GetAllItems(limitedInventory);
+	if (!TestEqual(TEXT("Capacity queries preserve recipient entry count"), limitedDestinationAfterCapacity.Num(), limitedDestinationBeforeCapacity.Num()))
+		return false;
+	TestTrue(TEXT("Capacity queries preserve every recipient stack field"), limitedDestinationAfterCapacity[0].HasSameStackState(limitedDestinationBeforeCapacity[0]));
+	TestEqual(TEXT("Near-full destination accepts only available space"), UMounteaInventoryPickupStatics::CollectPickup(limitedPickupActor, limitedInventory->GetOwner(), 5), 2);
+	TestTrue(TEXT("Partially accepted pickup remains alive"), IsValid(limitedPickupActor));
+	TestEqual(TEXT("Limited destination reaches its stack maximum"), UMounteaInventoryStatics::GetAllItems(limitedInventory)[0].GetQuantity(), 10);
+	TestEqual(TEXT("Only accepted units removed from world"), UMounteaInventoryPickupStatics::GetPickupItem(limitedPickupActor).GetQuantity(), 3);
+	TestEqual(TEXT("Partial acceptance retains world identity"), UMounteaInventoryPickupStatics::GetPickupItem(limitedPickupActor).GetGuid(), limitedItem.GetGuid());
+	limitedInventory->Deactivate();
+	TestEqual(TEXT("Refusing destination accepts no additional units"), UMounteaInventoryPickupStatics::CollectPickup(limitedPickupActor, limitedInventory, 3), 0);
+	TestEqual(TEXT("Destination rejection preserves world remainder"), UMounteaInventoryPickupStatics::GetPickupItem(limitedPickupActor).GetQuantity(), 3);
+
+	auto* statefulInventory = createInventory();
+	auto* statefulTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	statefulTemplate->MaxQuantity = 10;
+	statefulTemplate->bHasDurability = true;
+	statefulTemplate->MaxDurability = 1.f;
+	statefulTemplate->ItemFlags |= static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	UMounteaInventoryStatics::AddItemFromTemplate(statefulInventory, statefulTemplate, 8, 0.75f);
+	const auto statefulItemsBefore = UMounteaInventoryStatics::GetAllItems(statefulInventory);
+	const FMounteaInventoryItem wornItem(statefulTemplate, 3, 0.25f);
+	auto* wornPickup = world->SpawnActor<AMounteaPickupTestProbe>();
+	if (!TestTrue(TEXT("Initialize stateful pickup"), UMounteaInventoryPickupStatics::InitializePickup(wornPickup, wornItem)))
+		return false;
+	const auto wornSourceBefore = UMounteaInventoryPickupStatics::GetPickupItem(wornPickup);
+	TestEqual(TEXT("Pickup capacity refuses an incompatible recipient stack"), UMounteaInventoryPickupStatics::GetPickupCapacity(wornPickup, statefulInventory, 3), 0);
+	TestEqual(TEXT("Incompatible durability refuses the normal recipient merge"), UMounteaInventoryPickupStatics::CollectPickup(wornPickup, statefulInventory, 3), 0);
+	const auto statefulItems = UMounteaInventoryStatics::GetAllItems(statefulInventory);
+	if (!TestEqual(TEXT("Refused stateful pickup preserves recipient entry count"), statefulItems.Num(), 1))
+		return false;
+	TestTrue(TEXT("Incompatible receipt preserves every recipient field"), statefulItems[0].HasSameStackState(statefulItemsBefore[0]));
+	TestTrue(TEXT("Incompatible receipt preserves every world stack field"), UMounteaInventoryPickupStatics::GetPickupItem(wornPickup).HasSameStackState(wornSourceBefore));
+	TestTrue(TEXT("Incompatible receipt leaves world actor alive"), IsValid(wornPickup));
+
+	auto* clearInventory = createInventory();
+	FMounteaInventoryItem metadataItem(statefulTemplate, 1, 0.25f);
+	const auto metadataTag = FGameplayTag::RequestGameplayTag(TEXT("Mountea_Inventory.Category.QuestItems"), false);
+	if (!TestTrue(TEXT("Known stateful metadata tag is available"), metadataTag.IsValid()))
+		return false;
+	metadataItem.SetCustomData(FGameplayTagContainer(metadataTag));
+	TMap<FGameplayTag, FGuid> affectorSlots;
+	affectorSlots.Add(metadataTag, FGuid::NewGuid());
+	metadataItem.SetAffectorSlots(affectorSlots);
+	auto* metadataPickup = world->SpawnActor<AMounteaPickupTestProbe>();
+	if (!TestTrue(TEXT("Initialize single-unit pickup with attached-item metadata"), UMounteaInventoryPickupStatics::InitializePickup(metadataPickup, metadataItem)))
+		return false;
+	TestEqual(TEXT("Clear recipient accepts full single-unit metadata handoff"), UMounteaInventoryPickupStatics::CollectPickup(metadataPickup, clearInventory, 1), 1);
+	const auto metadataItems = UMounteaInventoryStatics::GetAllItems(clearInventory);
+	if (!TestEqual(TEXT("Full metadata handoff creates one recipient entry"), metadataItems.Num(), 1))
+		return false;
+	metadataItem.SetOwningInventory(clearInventory);
+	TestTrue(TEXT("Full handoff preserves identity, quantity, durability, custom data and affectors"), metadataItems[0].HasSameStackState(metadataItem));
+	TestFalse(TEXT("Full metadata handoff destroys exhausted pickup actor"), IsValid(metadataPickup));
+
+	auto* nonStackableInventory = createInventory();
+	auto* nonStackableTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	nonStackableTemplate->MaxQuantity = 10;
+	nonStackableTemplate->ItemFlags &= ~static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	const FMounteaInventoryItem nonStackableItem(nonStackableTemplate, 3);
+	auto* nonStackablePickup = world->SpawnActor<AMounteaPickupTestProbe>();
+	if (!TestTrue(TEXT("Initialize non-stackable pickup"), UMounteaInventoryPickupStatics::InitializePickup(nonStackablePickup, nonStackableItem)))
+		return false;
+	TestEqual(TEXT("Empty recipient accepts requested non-stackable quantity within template limit"), UMounteaInventoryPickupStatics::CollectPickup(nonStackablePickup, nonStackableInventory, 3), 3);
+	TestFalse(TEXT("Complete non-stackable handover exhausts the pickup"), IsValid(nonStackablePickup));
+	const auto nonStackableItems = UMounteaInventoryStatics::GetAllItems(nonStackableInventory);
+	if (!TestEqual(TEXT("Non-stackable receipt creates one stack"), nonStackableItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("Non-stackable destination contains the accepted quantity"), nonStackableItems[0].GetQuantity(), 3);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaPickupSingleStackTest, "Mountea.InventorySystem.Pickup.SingleStackInvariant",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaPickupSingleStackTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper testWorld;
+	if (!TestTrue(TEXT("Create single stack world"), testWorld.CreateTestWorld(EWorldType::GamePreview)) ||
+		!TestTrue(TEXT("Start single stack world"), testWorld.BeginPlayInTestWorld()))
+		return false;
+
+	ON_SCOPE_EXIT
+	{
+		testWorld.ForwardErrorMessages(this);
+		testWorld.DestroyTestWorld(true);
+	};
+
+	auto* world = testWorld.GetTestWorld();
+	auto* itemTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	itemTemplate->MaxQuantity = 10;
+	itemTemplate->ItemFlags |= static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	const FMounteaInventoryItem original(itemTemplate, 4);
+	auto* otherTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	otherTemplate->MaxQuantity = 10;
+	const FMounteaInventoryItem other(otherTemplate, 2);
+	auto createPickup = [&]()
+	{
+		auto* actor = world->SpawnActor<AMounteaPickupTestProbe>();
+		actor->GetOnPickupDepletedEventHandle().AddDynamic(actor, &AMounteaPickupTestProbe::RecordDepleted);
+		UMounteaInventoryPickupStatics::InitializePickup(actor, original);
+		return actor;
+	};
+	auto* pickupActor = createPickup();
+	auto* pickup = pickupActor->PickupInventory.Get();
+	TestEqual(TEXT("Pickup is a normal inventory with exactly one entry"), UMounteaInventoryStatics::GetAllItems(pickup).Num(), 1);
+	TestEqual(TEXT("Inventory searches find the world stack"), UMounteaInventoryStatics::FindItem(pickup, FInventoryItemSearchParams(original.GetGuid())).GetQuantity(), 4);
+	TestTrue(TEXT("Pickup stack belongs to its inventory"), pickup->GetStack().GetOwningInventory().GetObject() == pickup);
+	TestFalse(TEXT("Initialization cannot replace an existing stack"), IMounteaInventoryPickup::Execute_InitializePickup(pickup, other));
+	TestFalse(TEXT("Inherited AddItem cannot append another entry"), UMounteaInventoryStatics::AddItem(pickup, other));
+	TestFalse(TEXT("Inherited AddItem rejects the existing stack identity"), UMounteaInventoryStatics::AddItem(pickup, original));
+	TestFalse(TEXT("Inherited AddItemFromTemplate cannot append another entry"), UMounteaInventoryStatics::AddItemFromTemplate(pickup, otherTemplate, 1));
+	TestFalse(TEXT("Pickup's normal inventory validation rejects a second item type"), IMounteaAdvancedInventoryInterface::Execute_CanAddItem(pickup, other));
+	TestEqual(TEXT("All rejected additions preserve exactly one entry"), UMounteaInventoryStatics::GetAllItems(pickup).Num(), 1);
+	TestEqual(TEXT("All rejected additions preserve quantity"), pickup->GetStack().GetQuantity(), 4);
+	TestEqual(TEXT("All rejected additions preserve identity"), pickup->GetStack().GetGuid(), original.GetGuid());
+	TestEqual(TEXT("Rejected additions never deplete the stack"), pickupActor->DepletedCalls, 0);
+	const FMounteaInventoryItem compatible(itemTemplate, 2);
+	TestTrue(TEXT("A compatible different identity merges into the existing stack"), UMounteaInventoryStatics::AddItem(pickup, compatible));
+	TestEqual(TEXT("Compatible merge preserves one entry"), UMounteaInventoryStatics::GetAllItems(pickup).Num(), 1);
+	TestEqual(TEXT("Compatible merge preserves original identity"), pickup->GetStack().GetGuid(), original.GetGuid());
+	TestEqual(TEXT("Compatible merge combines quantity"), pickup->GetStack().GetQuantity(), 6);
+	TestFalse(TEXT("Negative direct quantity is rejected"), IMounteaInventoryPickup::Execute_UpdatePickupQuantity(pickup, -1));
+	TestFalse(TEXT("Above-template quantity is rejected"), IMounteaInventoryPickup::Execute_UpdatePickupQuantity(pickup, 11));
+	TestTrue(TEXT("Inherited quantity decrease mutates the same entry"), UMounteaInventoryStatics::DecreaseItemQuantity(pickup, original.GetGuid(), 1));
+	TestEqual(TEXT("Quantity decrease retains one entry"), UMounteaInventoryStatics::GetAllItems(pickup).Num(), 1);
+	TestEqual(TEXT("Quantity decrease changes pickup getter"), pickup->GetStack().GetQuantity(), 5);
+	TestTrue(TEXT("Inherited quantity increase mutates the same entry"), UMounteaInventoryStatics::IncreaseItemQuantity(pickup, original.GetGuid(), 1));
+	TestEqual(TEXT("Quantity increase changes pickup getter"), pickup->GetStack().GetQuantity(), 6);
+	UMounteaInventoryStatics::ClearInventory(pickup);
+	TestEqual(TEXT("Clear broadcasts depletion once"), pickupActor->DepletedCalls, 1);
+	TestEqual(TEXT("Clear reports the removed stack"), pickupActor->LastRemovedGuid, original.GetGuid());
+	TestTrue(TEXT("Clear broadcasts before destruction"), pickupActor->bAliveDuringDepletion);
+	TestTrue(TEXT("Clear event observes an empty inventory"), pickupActor->bEmptyDuringDepletion);
+	TestEqual(TEXT("Clear event retains removed identity"), pickupActor->LastDepletedItem.GetGuid(), original.GetGuid());
+	TestEqual(TEXT("Clear event retains last quantity"), pickupActor->LastDepletedItem.GetQuantity(), 6);
+	TestFalse(TEXT("Clear destroys pickup owner"), IsValid(pickupActor));
+	UMounteaInventoryStatics::ClearInventory(pickup);
+	TestEqual(TEXT("Repeated clear never broadcasts twice"), pickupActor->DepletedCalls, 1);
+
+	for (int32 removalPath = 0; removalPath < 4; ++removalPath)
+	{
+		auto* actor = createPickup();
+		auto* component = actor->PickupInventory.Get();
+		if (removalPath == 0)
+			TestTrue(TEXT("Inherited RemoveItem removes last stack"), UMounteaInventoryStatics::RemoveItem(component, original.GetGuid()));
+		else if (removalPath == 1)
+			TestTrue(TEXT("Inherited template removal removes last stack"), UMounteaInventoryStatics::RemoveItemFromTemplate(component, itemTemplate, 4));
+		else if (removalPath == 2)
+			TestTrue(TEXT("Inherited quantity decrease can exhaust stack"), UMounteaInventoryStatics::DecreaseItemQuantity(component, original.GetGuid(), 4));
+		else
+			TestTrue(TEXT("Public quantity setter can exhaust stack"), UMounteaInventoryPickupStatics::UpdatePickupQuantity(actor, 0));
+		TestEqual(TEXT("Every removal path broadcasts once"), actor->DepletedCalls, 1);
+		TestEqual(TEXT("Every removal path reports the removed stack"), actor->LastRemovedGuid, original.GetGuid());
+		TestTrue(TEXT("Every removal broadcasts before destroy"), actor->bAliveDuringDepletion);
+		TestTrue(TEXT("Every removal event observes empty inventory"), actor->bEmptyDuringDepletion);
+		TestFalse(TEXT("Every removal path destroys the actor"), IsValid(actor));
+	}
+	return true;
+}
+
 #endif
