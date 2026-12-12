@@ -926,4 +926,231 @@ bool FMounteaInventoryTransferTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaShippedPickupTest, "Mountea.InventorySystem.Drop.ShippedPickupTemplates",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaShippedPickupTest::RunTest(const FString& Parameters)
+{
+	const FName pickupFunctions[] =
+	{
+		TEXT("GetPickupCapacity"),
+		TEXT("ReceivePickupStack"),
+		TEXT("InitializePickup"),
+		TEXT("CanInitializePickup"),
+		TEXT("GetPickupInventory"),
+		TEXT("GetPickupItem"),
+		TEXT("UpdatePickupQuantity"),
+		TEXT("CollectPickup")
+	};
+	for (const FName functionName : pickupFunctions)
+	{
+		TestNull(FString::Printf(TEXT("Generic inventory interface does not reflect %s"), *functionName.ToString()),
+			UMounteaAdvancedInventoryInterface::StaticClass()->FindFunctionByName(functionName));
+		TestNull(FString::Printf(TEXT("Generic inventory component does not reflect %s"), *functionName.ToString()),
+			UMounteaInventoryComponent::StaticClass()->FindFunctionByName(functionName));
+		TestNull(FString::Printf(TEXT("Generic equipment base does not reflect %s"), *functionName.ToString()),
+			AMounteaEquipmentItemBase::StaticClass()->FindFunctionByName(functionName));
+	}
+	TestFalse(TEXT("Native equipment base does not implement pickup contract"),
+		AMounteaEquipmentItemBase::StaticClass()->ImplementsInterface(UMounteaInventoryPickup::StaticClass()));
+
+	FTestWorldWrapper testWorld;
+	if (!TestTrue(TEXT("Create shipped pickup world"), testWorld.CreateTestWorld(EWorldType::GamePreview)) ||
+		!TestTrue(TEXT("Start shipped pickup world"), testWorld.BeginPlayInTestWorld()))
+		return false;
+
+	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
+	const auto previousConfig = settings->AdvancedInventorySettingsConfig;
+	ON_SCOPE_EXIT
+	{
+		settings->AdvancedInventorySettingsConfig = previousConfig;
+		testWorld.ForwardErrorMessages(this);
+		testWorld.DestroyTestWorld(true);
+	};
+
+	auto* config = NewObject<UMounteaAdvancedInventorySettingsConfig>();
+	auto* dropConfig = NewObject<UMounteaInventoryDropConfig>();
+	dropConfig->SpawnCollisionHandling = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	config->TemplatesConfig.Add(TEXT("ItemDropConfig"), dropConfig);
+	settings->AdvancedInventorySettingsConfig = config;
+	auto* world = testWorld.GetTestWorld();
+	auto* owner = world->SpawnActor<AActor>();
+	auto* root = NewObject<USceneComponent>(owner);
+	owner->SetRootComponent(root);
+	root->RegisterComponent();
+	auto* inventory = NewObject<UMounteaInventoryComponent>(owner);
+	owner->AddInstanceComponent(inventory);
+	inventory->RegisterComponent();
+
+	auto* equipmentBaseClass = LoadClass<AActor>(nullptr,
+		TEXT("/MounteaAdvancedInventorySystem/Blueprints/BaseClasses/BP_EquipmentItemBase.BP_EquipmentItemBase_C"));
+	if (!TestNotNull(TEXT("Load shared equipment Blueprint base"), equipmentBaseClass))
+		return false;
+	TestFalse(TEXT("Shared equipment Blueprint base does not implement pickup contract"),
+		equipmentBaseClass->ImplementsInterface(UMounteaInventoryPickup::StaticClass()));
+	TestFalse(TEXT("Shared equipment Blueprint base is not an eligible pickup class"),
+		UMounteaInventoryPickupStatics::IsValidPickupClass(TSoftClassPtr<AActor>(equipmentBaseClass)));
+	for (const FName functionName : pickupFunctions)
+	{
+		TestNull(FString::Printf(TEXT("Shared equipment Blueprint base does not reflect %s"), *functionName.ToString()),
+			equipmentBaseClass->FindFunctionByName(functionName));
+	}
+	auto* equipmentBase = world->SpawnActor<AActor>(equipmentBaseClass);
+	if (!TestNotNull(TEXT("Spawn shared equipment Blueprint base"), equipmentBase))
+		return false;
+	TArray<UMounteaInventoryPickupComponent*> inheritedPickups;
+	equipmentBase->GetComponents<UMounteaInventoryPickupComponent>(inheritedPickups);
+	TestTrue(TEXT("Shared equipment base does not supply an inherited pickup component"), inheritedPickups.IsEmpty());
+	TestNull(TEXT("Shared equipment base does not expose a pickup inventory"), UMounteaInventoryPickupStatics::GetPickupInventory(equipmentBase));
+	equipmentBase->Destroy();
+
+	auto* componentPickupClass = LoadClass<AActor>(nullptr,
+		TEXT("/MounteaAdvancedInventorySystem/Blueprints/BaseClasses/BP_DropItem.BP_DropItem_C"));
+	if (!TestNotNull(TEXT("Load component-only Drop Blueprint"), componentPickupClass))
+		return false;
+
+	TestFalse(TEXT("BP_DropItem relies on its component instead of an actor interface"), componentPickupClass->ImplementsInterface(UMounteaInventoryPickup::StaticClass()));
+	TestTrue(TEXT("BP_DropItem authored component makes its class eligible"), UMounteaInventoryPickupStatics::IsValidPickupClass(componentPickupClass));
+	auto* componentTemplate = NewObject<UMounteaInventoryItemTemplate>();
+	componentTemplate->MaxQuantity = 10;
+	componentTemplate->ItemFlags |= static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	componentTemplate->SpawnActor = componentPickupClass;
+	const FSoftObjectPath selectedActorPath = componentTemplate->SpawnActor.ToSoftObjectPath();
+	auto* spawnActorProperty = FindFProperty<FProperty>(UMounteaInventoryItemTemplate::StaticClass(), GET_MEMBER_NAME_CHECKED(UMounteaInventoryItemTemplate, SpawnActor));
+	if (!TestNotNull(TEXT("Find editable SpawnActor property"), spawnActorProperty))
+		return false;
+	TestFalse(TEXT("SpawnActor picker does not require the actor itself to implement pickup"), spawnActorProperty->HasMetaData(TEXT("MustImplement")));
+	FPropertyChangedEvent spawnActorChanged(spawnActorProperty, EPropertyChangeType::ValueSet);
+	static_cast<UObject*>(componentTemplate)->PostEditChangeProperty(spawnActorChanged);
+	TestEqual(TEXT("Editor property validation retains component-only Blueprint selection"), componentTemplate->SpawnActor.ToSoftObjectPath(), selectedActorPath);
+
+	if (!TestTrue(TEXT("Source accepts component-only pickup template"), UMounteaInventoryStatics::AddItemFromTemplate(inventory, componentTemplate, 3)))
+		return false;
+	const auto componentSourceItems = UMounteaInventoryStatics::GetAllItems(inventory);
+	if (!TestEqual(TEXT("Component-only test starts with one source stack"), componentSourceItems.Num(), 1))
+		return false;
+	const FGuid componentSourceGuid = componentSourceItems[0].GetGuid();
+	AActor* componentPickupActor = nullptr;
+	const auto componentListener = world->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([&](AActor* Actor)
+	{
+		if (Actor->IsA(componentPickupClass))
+			componentPickupActor = Actor;
+	}));
+	ON_SCOPE_EXIT
+	{
+		world->RemoveOnActorSpawnedHandler(componentListener);
+	};
+
+	if (!TestTrue(TEXT("Drop spawns component-only BP_DropItem"), UMounteaInventoryStatics::DropItem(inventory, componentSourceGuid, 2)) ||
+		!TestNotNull(TEXT("Component-only Blueprint was actually spawned"), componentPickupActor))
+		return false;
+	auto* componentPickupInventory = UMounteaInventoryPickupStatics::GetPickupInventory(componentPickupActor);
+	if (!TestNotNull(TEXT("Component-only Blueprint resolves its authored pickup inventory"), componentPickupInventory))
+		return false;
+	TArray<UMounteaInventoryPickupComponent*> componentPickups;
+	componentPickupActor->GetComponents<UMounteaInventoryPickupComponent>(componentPickups);
+	TestEqual(TEXT("Drop reuses BP_DropItem's single authored component"), componentPickups.Num(), 1);
+	TestTrue(TEXT("Resolved component belongs to BP_DropItem"), componentPickupInventory->GetOwner() == componentPickupActor);
+	const auto componentItem = UMounteaInventoryPickupStatics::GetPickupItem(componentPickupActor);
+	TestEqual(TEXT("BP_DropItem stores selected drop quantity"), componentItem.GetQuantity(), 2);
+	TestTrue(TEXT("BP_DropItem stores selected template"), componentItem.GetTemplate() == componentTemplate);
+	TestTrue(TEXT("BP_DropItem split has independent identity"), componentItem.GetGuid() != componentSourceGuid);
+	TestTrue(TEXT("BP_DropItem stores its stack in the authored component"), componentItem.GetOwningInventory().GetObject() == componentPickupInventory);
+	TestTrue(TEXT("Actor and component expose identical initialized state"), componentItem.HasSameStackState(UMounteaInventoryPickupStatics::GetPickupItem(componentPickupInventory)));
+	TestEqual(TEXT("Component-only drop debits exactly the selected quantity"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(componentSourceGuid)).GetQuantity(), 1);
+
+	auto* recipientOwner = world->SpawnActor<AActor>();
+	auto* recipient = NewObject<UMounteaInventoryComponent>(recipientOwner);
+	recipientOwner->AddInstanceComponent(recipient);
+	recipient->RegisterComponent();
+	TestEqual(TEXT("Component-only Blueprint collects through its actor"), UMounteaInventoryPickupStatics::CollectPickup(componentPickupActor, recipient, 1), 1);
+	TestEqual(TEXT("Partial component-only collection leaves one world unit"), UMounteaInventoryPickupStatics::GetPickupItem(componentPickupActor).GetQuantity(), 1);
+	TestTrue(TEXT("Partial component-only collection leaves its actor alive"), IsValid(componentPickupActor));
+	TestEqual(TEXT("Component-only Blueprint collects through its component"), UMounteaInventoryPickupStatics::CollectPickup(componentPickupInventory, recipient, 1), 1);
+	TestFalse(TEXT("Exhausted component-only Blueprint destroys its actor"), IsValid(componentPickupActor));
+	const auto collectedItems = UMounteaInventoryStatics::GetAllItems(recipient);
+	if (!TestEqual(TEXT("Component-only collection produces one recipient stack"), collectedItems.Num(), 1))
+		return false;
+	TestEqual(TEXT("Component-only recipient receives exactly both dropped units"), collectedItems[0].GetQuantity(), 2);
+	TestTrue(TEXT("Collected component-only item retains its template"), collectedItems[0].GetTemplate() == componentTemplate);
+	TestTrue(TEXT("Collected component-only item belongs to recipient"), collectedItems[0].GetOwningInventory().GetObject() == recipient);
+	UMounteaInventoryStatics::ClearInventory(inventory);
+
+	const TCHAR* templatePaths[] =
+	{
+		TEXT("/MounteaAdvancedInventorySystem/Data/Items/ShortSword.ShortSword"),
+		TEXT("/MounteaAdvancedInventorySystem/Data/Items/VitalityDraught.VitalityDraught")
+	};
+	for (const TCHAR* templatePath : templatePaths)
+	{
+		auto* itemTemplate = LoadObject<UMounteaInventoryItemTemplate>(nullptr, templatePath);
+		if (!TestNotNull(FString::Printf(TEXT("Load shipped item %s"), templatePath), itemTemplate))
+			return false;
+		auto* pickupClass = itemTemplate->SpawnActor.LoadSynchronous();
+		if (!TestNotNull(TEXT("Load shipped pickup actor Blueprint class"), pickupClass))
+			return false;
+		const bool isPickupClass = UMounteaInventoryPickupStatics::IsValidPickupClass(itemTemplate->SpawnActor);
+		auto* configuredActor = world->SpawnActor<AActor>(pickupClass);
+		if (!TestNotNull(TEXT("Spawn configured class to inspect its authored providers"), configuredActor))
+			return false;
+		TInlineComponentArray<UActorComponent*> authoredComponents(configuredActor);
+		bool hasPickupProvider = pickupClass->ImplementsInterface(UMounteaInventoryPickup::StaticClass());
+		for (const auto* component : authoredComponents)
+		{
+			hasPickupProvider |= component->GetClass()->ImplementsInterface(UMounteaInventoryPickup::StaticClass());
+		}
+		TestEqual(TEXT("Configured class eligibility matches actor or authored component pickup contract"), isPickupClass, hasPickupProvider);
+		configuredActor->Destroy();
+		TestTrue(TEXT("Source inventory accepts shipped item"), UMounteaInventoryStatics::AddItemFromTemplate(inventory, itemTemplate, 1));
+		const auto sourceItems = UMounteaInventoryStatics::GetAllItems(inventory);
+		if (!TestEqual(TEXT("One shipped source stack exists"), sourceItems.Num(), 1))
+			return false;
+		const FGuid sourceGuid = sourceItems[0].GetGuid();
+		AActor* spawnedPickup = nullptr;
+		const auto listener = world->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateLambda([&](AActor* Actor)
+		{
+			if (Actor->IsA(pickupClass))
+				spawnedPickup = Actor;
+		}));
+		ON_SCOPE_EXIT
+		{
+			world->RemoveOnActorSpawnedHandler(listener);
+		};
+		if (!isPickupClass)
+		{
+			TestFalse(TEXT("Configured equipment actor without pickup opt-in refuses drop"), UMounteaInventoryStatics::DropItem(inventory, sourceGuid, 1));
+			TestNull(TEXT("Refused equipment class creates no actor"), spawnedPickup);
+			const auto remainingItems = UMounteaInventoryStatics::GetAllItems(inventory);
+			if (!TestEqual(TEXT("Refused equipment drop preserves source entry"), remainingItems.Num(), 1))
+				return false;
+			TestTrue(TEXT("Refused equipment drop preserves every source stack field"), remainingItems[0].HasSameStackState(sourceItems[0]));
+			TestTrue(TEXT("Refused equipment drop preserves source owner"), remainingItems[0].GetOwningInventory().GetObject() == inventory);
+			UMounteaInventoryStatics::ClearInventory(inventory);
+			continue;
+		}
+		if (!TestTrue(TEXT("Real shipped Blueprint accepts initialization through DropItem"), UMounteaInventoryStatics::DropItem(inventory, sourceGuid, 1)) ||
+			!TestNotNull(TEXT("Real shipped actor Blueprint spawned"), spawnedPickup))
+			return false;
+		auto* pickupInventory = UMounteaInventoryPickupStatics::GetPickupInventory(spawnedPickup);
+		if (!TestNotNull(TEXT("Shipped actor exposes its own pickup inventory"), pickupInventory))
+			return false;
+		TestTrue(TEXT("Shipped pickup component belongs to its actor"), pickupInventory->GetOwner() == spawnedPickup);
+		TArray<UMounteaInventoryPickupComponent*> components;
+		spawnedPickup->GetComponents<UMounteaInventoryPickupComponent>(components);
+		TestEqual(TEXT("Shipped actor has exactly one authored pickup inventory"), components.Num(), 1);
+		const auto pickupItems = UMounteaInventoryStatics::GetAllItems(pickupInventory);
+		if (!TestEqual(TEXT("Shipped Blueprint initialized one actual inherited inventory entry"), pickupItems.Num(), 1))
+			return false;
+		TestTrue(TEXT("Shipped Blueprint preserves loaded template"), pickupItems[0].GetTemplate() == itemTemplate);
+		TestEqual(TEXT("Shipped Blueprint preserves whole-stack GUID"), pickupItems[0].GetGuid(), sourceGuid);
+		TestEqual(TEXT("Shipped Blueprint stores the dropped quantity"), pickupItems[0].GetQuantity(), 1);
+		TestTrue(TEXT("Shipped Blueprint assigns pickup inventory ownership"), pickupItems[0].GetOwningInventory().GetObject() == pickupInventory);
+		TestTrue(TEXT("Public actor getter reads its actual inventory entry"), UMounteaInventoryPickupStatics::GetPickupItem(spawnedPickup).HasSameStackState(pickupItems[0]));
+		TestTrue(TEXT("Loot inventory lookup resolves shipped actor's component"), UMounteaInventoryStatics::GetInventoryInterface(spawnedPickup).GetObject() == pickupInventory);
+		TestTrue(TEXT("Successful shipped drop empties source inventory"), UMounteaInventoryStatics::GetAllItems(inventory).IsEmpty());
+		spawnedPickup->Destroy();
+	}
+	return true;
+}
+
 #endif
