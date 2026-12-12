@@ -17,6 +17,8 @@
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Net/UnrealNetwork.h"
+#include "Statics/MounteaInventoryDropPlacement.h"
+#include "Statics/MounteaInventoryPickupStatics.h"
 #include "Statics/MounteaInventoryStatics.h"
 #include "Statics/MounteaInventorySystemStatics.h"
 
@@ -534,14 +536,138 @@ void UMounteaInventoryComponent::RemoveItem_Server_Implementation(const FGuid& I
 	Execute_RemoveItem(this, ItemGuid);
 }
 
+bool UMounteaInventoryComponent::DropItem_Implementation(const FGuid& ItemGuid, const int32 Quantity)
+{
+	AActor* owner = this->GetOwner();
+
+	if (!IsValid(owner) || !owner->GetWorld() || owner->IsTemplate() || this->IsTemplate() || !ItemGuid.IsValid() || Quantity <= 0)
+		return false;
+
+	if (owner->GetNetMode() == NM_Client)
+	{
+		if (!UMounteaInventorySystemStatics::FindClientRequestComponent<UMounteaInventoryComponent>(this, owner))
+			return false;
+
+		this->DropItem_Server(ItemGuid, Quantity);
+		return true;
+	}
+
+	if (!owner->HasAuthority())
+		return false;
+
+	const FMounteaInventoryItem item = Execute_FindItem(this, FInventoryItemSearchParams(ItemGuid));
+
+	if (!item.IsItemValid() || item.GetQuantity() < Quantity || Quantity > item.GetTemplate()->MaxQuantity
+		|| !UMounteaInventoryPickupStatics::IsValidPickupClass(item.GetTemplate()->SpawnActor))
+		return false;
+
+	UClass* actorClass = item.GetTemplate()->SpawnActor.LoadSynchronous();
+	AActor* droppedActor = FMounteaInventoryDropPlacement::SpawnActor(owner, actorClass, UMounteaInventoryStatics::GetDropConfig());
+
+	if (!IsValid(droppedActor))
+		return false;
+
+	droppedActor->SetReplicates(true);
+	const auto destination = UMounteaInventoryStatics::GetInventoryInterface(droppedActor);
+	UObject* destinationObject = destination.GetObject();
+	const auto* destinationComponent = Cast<UActorComponent>(destinationObject);
+
+	if (!IsValid(destinationObject) || (destinationObject != droppedActor
+		&& (!destinationComponent || destinationComponent->GetOwner() != droppedActor))
+		|| !IMounteaAdvancedInventoryInterface::Execute_GetAllItems(destinationObject).IsEmpty())
+	{
+		droppedActor->Destroy();
+		return false;
+	}
+
+	const int32 transferred = Execute_ItemTransfer(this, destination, ItemGuid, Quantity);
+
+	if (transferred == Quantity)
+		return true;
+
+	if (IsValid(droppedActor) && IsValid(destinationObject)
+		&& IMounteaAdvancedInventoryInterface::Execute_GetAllItems(destinationObject).IsEmpty())
+		droppedActor->Destroy();
+
+	return false;
+}
+
+int32 UMounteaInventoryComponent::ItemTransfer_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target,
+	const FGuid& ItemGuid, const int32 Quantity)
+{
+	const AActor* owner = this->GetOwner();
+
+	if (!IsValid(owner) || !ItemGuid.IsValid() || Quantity <= 0 || Target.GetObject() == this)
+		return 0;
+
+	if (owner->GetNetMode() == NM_Client)
+	{
+		const AActor* targetOwner = UMounteaInventoryStatics::GetOwningActor(Target);
+
+		if (!IsValid(targetOwner) || owner->GetWorld() != targetOwner->GetWorld())
+			return 0;
+
+		auto* sender = UMounteaInventorySystemStatics::FindClientRequestComponent<UMounteaInventoryComponent>(this, owner);
+
+		if (!sender)
+			sender = UMounteaInventorySystemStatics::FindClientRequestComponent<UMounteaInventoryComponent>(Target.GetObject(), targetOwner);
+
+		if (sender)
+			sender->TransferItem_Server(this, Target, ItemGuid, Quantity);
+
+		return 0;
+	}
+
+	const auto item = UMounteaInventoryStatics::PrepareItemForTransfer(this, Target, ItemGuid, Quantity);
+
+	if (!item.IsItemValid() || !Execute_AddItem(Target.GetObject(), item))
+		return 0;
+
+	const bool removed = item.GetGuid() == ItemGuid
+		? Execute_RemoveItem(this, ItemGuid)
+		: Execute_DecreaseItemQuantity(this, ItemGuid, item.GetQuantity());
+
+	return removed ? item.GetQuantity() : 0;
+}
+
 void UMounteaInventoryComponent::DropItem_Server_Implementation(const FGuid& ItemGuid, int32 Quantity)
 {
-	if (UMounteaInventoryStatics::DropItem(this, ItemGuid, Quantity))
+	if (ItemGuid.IsValid() && Quantity > 0)
+		Execute_DropItem(this, ItemGuid, Quantity);
+}
+
+void UMounteaInventoryComponent::TransferItem_Server_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Source,
+	const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity)
+{
+	const auto* sourceOwner = UMounteaInventoryStatics::GetOwningActor(Source);
+	const auto* targetOwner = UMounteaInventoryStatics::GetOwningActor(Target);
+	const auto* requester = this->GetOwner();
+
+	if (Source.GetObject() == Target.GetObject() || !ItemGuid.IsValid() || Quantity <= 0)
 		return;
 
-	const auto notification = UMounteaInventoryStatics::CreateNotificationData(
-		MounteaInventoryNotificationBaseTypes::ItemNotUpdated, this, ItemGuid, 0);
-	Execute_ProcessInventoryNotification(this, notification);
+	if (!IsValid(sourceOwner) || !IsValid(targetOwner) || (sourceOwner != requester && targetOwner != requester))
+		return;
+
+	if (sourceOwner->GetWorld() != targetOwner->GetWorld())
+		return;
+
+	const auto* otherOwner = sourceOwner == requester ? targetOwner : sourceOwner;
+	const bool owned = otherOwner == requester || (requester->GetNetConnection() && requester->GetNetConnection() == otherOwner->GetNetConnection());
+
+	if (!owned)
+	{
+		UObject* other = sourceOwner == requester ? Target.GetObject() : Source.GetObject();
+		const auto* inventory = Cast<UMounteaInventoryComponent>(other);
+
+		if (!inventory && other == otherOwner)
+			inventory = otherOwner->FindComponentByClass<UMounteaInventoryComponent>();
+
+		if (!inventory || (inventory->InventoryTypeFlag != EInventoryFlags::EIF_Public && inventory->InventoryTypeFlag != EInventoryFlags::EIF_Lootable))
+			return;
+	}
+
+	Execute_ItemTransfer(Source.GetObject(), Target, ItemGuid, Quantity);
 }
 
 void UMounteaInventoryComponent::PostItemAdded_Client_Implementation(const FMounteaInventoryItem& Item)
