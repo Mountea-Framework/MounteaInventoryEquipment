@@ -54,6 +54,7 @@ private:
 	TArray<FName> RegisteredCustomPropertyTypeLayouts;
 	TSharedPtr<IPropertyTypeIdentifier> ThemePickerIdentifier;
 	TSharedPtr<IPropertyTypeIdentifier> MustImplementDeepIdentifier;
+	TSharedPtr<IPropertyTypeIdentifier> DisplayAsJsonIdentifier;
 	TSharedPtr<class FUICommandList> PluginCommands;
 	TWeakPtr<SMounteaInventoryTemplateEditor> CurrentTemplateEditor;
 	TWeakPtr<SMounteaCraftingRecipesEditor> CurrentRecipesEditor;

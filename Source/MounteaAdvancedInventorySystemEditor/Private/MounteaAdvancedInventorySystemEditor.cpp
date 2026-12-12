@@ -43,6 +43,7 @@
 #include "Customizations/MounteaJsonObjectDefinitionCustomization.h"
 #include "DetailsCustomizations/MounteaSourceFilePathDetailsCustomization.h"
 #include "DetailsCustomizations/MounteaMustImplementDeepCustomization.h"
+#include "DetailsCustomizations/MounteaDisplayAsJsonCustomization.h"
 #include "Helpers/MounteaEditorNotificationHelpers.h"
 #include "Definitions/MounteaAdvancedInventoryLoadoutConfig.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
@@ -246,6 +247,14 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 				this->MustImplementDeepIdentifier);
 		}
 
+		this->DisplayAsJsonIdentifier = MakeShared<FMounteaDisplayAsJsonIdentifier>();
+		for (const FName typeName : { FStrProperty::StaticClass()->GetFName(), FTextProperty::StaticClass()->GetFName() })
+		{
+			PropertyModule.RegisterCustomPropertyTypeLayout(typeName,
+				FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FMounteaDisplayAsJsonCustomization::MakeInstance),
+				this->DisplayAsJsonIdentifier);
+		}
+
 		RegisteredCustomPropertyTypeLayouts =
 		{
 			TEXT("MounteaJsonObjectDefinition")
@@ -377,6 +386,13 @@ void FMounteaAdvancedInventorySystemEditor::ShutdownModule()
 			}
 
 			this->MustImplementDeepIdentifier.Reset();
+
+			for (const FName typeName : { FStrProperty::StaticClass()->GetFName(), FTextProperty::StaticClass()->GetFName() })
+			{
+				PropertyModule.UnregisterCustomPropertyTypeLayout(typeName, this->DisplayAsJsonIdentifier);
+			}
+
+			this->DisplayAsJsonIdentifier.Reset();
 
 			for (const FName& layoutName : RegisteredCustomPropertyTypeLayouts)
 				PropertyModule.UnregisterCustomPropertyTypeLayout(layoutName);
