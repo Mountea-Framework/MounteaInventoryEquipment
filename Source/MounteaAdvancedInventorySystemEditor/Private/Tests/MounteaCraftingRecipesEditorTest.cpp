@@ -15,6 +15,7 @@
 
 #include "Editor/SMounteaCraftingRecipesEditor.h"
 #include "IDetailsView.h"
+#include "Misc/App.h"
 #include "Editor/MounteaItemTemplatesEditorHelp.h"
 #include "Settings/MounteaAdvancedInventorySettingsEditor.h"
 #include "Widgets/SOverlay.h"
@@ -399,7 +400,9 @@ bool FMounteaCraftingRecipesRegisteredTabTest::RunTest(const FString& Parameters
 		else AddInfo(TEXT("Native recipe editor screenshot unavailable in this rendering mode."));
 		if (ParentWindow.IsValid()) ParentWindow->Resize(PreviousSize);
 	}
-	TestTrue(TEXT("A clean recipe tab closes through its registered close handler"), Tab->RequestCloseTab());
+	// Closing the last tab of a floating window crashes under -nullrhi (GetRestoredDimensions); only close with a real RHI.
+	if (FApp::CanEverRender())
+		TestTrue(TEXT("A clean recipe tab closes through its registered close handler"), Tab->RequestCloseTab());
 	return true;
 }
 
