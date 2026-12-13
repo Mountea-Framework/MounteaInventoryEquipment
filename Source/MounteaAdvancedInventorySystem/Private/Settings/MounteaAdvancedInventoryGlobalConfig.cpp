@@ -113,6 +113,16 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 		}
 	));
 
+	this->JsonObjectDefinitions.Add(TEXT("ModalLootDefinition"), MakeJsonObjectDefinition(
+		TEXT("Opens a loot panel for the source inventory. The modal initiator is the inventory that receives the items."),
+		{
+			MakeJsonDefinitionField(TEXT("sourceInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass())
+		},
+		{
+			MakeJsonDefinitionInclude(TEXT("ModalBaseDefinition"))
+		}
+	));
+
 	// ModalItemDefinition
 	JsonObjectDefinitions.Add(TEXT("ModalItemDefinition"), MakeJsonObjectDefinition(
 		TEXT("Adds the item GUID that a modal refers to."),
@@ -237,6 +247,13 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 		{
 			MakeJsonStructDefinitionField(TEXT("ItemId"), TBaseStructure<FGuid>::Get()),
 			MakeJsonStringDefinitionField(TEXT("ParentCategory"))
+		}
+	));
+
+	this->JsonObjectDefinitions.Add(TEXT("ToggleFavoriteState"), MakeJsonObjectDefinition(
+		TEXT("Identifies the inventory entry whose favorite state should be toggled."),
+		{
+			MakeJsonStructDefinitionField(TEXT("AffectedEntry"), TBaseStructure<FGuid>::Get())
 		}
 	));
 

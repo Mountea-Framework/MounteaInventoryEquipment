@@ -28,6 +28,7 @@
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
+#include "Definitions/MounteaAdvancedInventoryGlobalUIDataTypes.h"
 #include "Slate/SMounteaJsonDefinitionDependencyList.h"
 #include "Helpers/MounteaJsonDefinitionDeletionCheck.h"
 
@@ -66,7 +67,7 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	};
 	settings->GlobalConfig = config;
 
-	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 32);
+	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 34);
 	TestFalse(TEXT("Unused key removed"), config->JsonObjectDefinitions.Contains(TEXT("CraftingAction")));
 
 	auto checkField = [this](const FString& DefinitionKey, const FName FieldName, const FName PinCategory,
@@ -107,6 +108,15 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	checkField(TEXT("ItemAction"), TEXT("actionContext"), TEXT("object"), UInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("ItemAction"), TEXT("subject"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("ItemAction"), TEXT("action"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::None, false);
+	checkDefinition(TEXT("ToggleFavoriteState"), 1);
+	checkField(TEXT("ToggleFavoriteState"), TEXT("AffectedEntry"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
+
+	checkDefinition(TEXT("ModalLootDefinition"), 1, 1);
+	checkField(TEXT("ModalLootDefinition"), TEXT("modalData"), TEXT("struct"), TBaseStructure<FMounteaModalsConfig>::Get(), EPinContainerType::None, true);
+	checkField(TEXT("ModalLootDefinition"), TEXT("modalType"), TEXT("string"), nullptr, EPinContainerType::None, true);
+	checkField(TEXT("ModalLootDefinition"), TEXT("modalInitiator"), TEXT("object"), UInterface::StaticClass(), EPinContainerType::None, true);
+	checkField(TEXT("ModalLootDefinition"), TEXT("sourceInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, true);
+
 	checkDefinition(TEXT("InventoryActionSubject"), 2);
 	checkField(TEXT("InventoryActionSubject"), TEXT("owningInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("InventoryActionSubject"), TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
