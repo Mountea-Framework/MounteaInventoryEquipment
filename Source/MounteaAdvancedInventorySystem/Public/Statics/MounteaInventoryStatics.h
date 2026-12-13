@@ -220,7 +220,8 @@ public:
 	 * @return - A reference to the Mountea Advanced Inventory Settings configuration object
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Config", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Settings")
 	static UMounteaAdvancedInventorySettings* GetInventorySettings();
 
 	/**
@@ -230,7 +231,8 @@ public:
 	 * @return - A pointer to the Mountea Advanced Inventory Settings configuration object
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Config", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Settings Config")
 	static UMounteaAdvancedInventorySettingsConfig* GetInventorySettingsConfig();
 
 	/**
@@ -281,7 +283,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Inventory|Helpers", 
 		meta = (Keywords = "construct,build,make", NativeMakeFunc), 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="New Inventory Item")
 	static FMounteaInventoryItem NewInventoryItem(const FGuid& ItemGuid);
 
 	/**
@@ -291,7 +294,8 @@ public:
 	 * @return - True if all flags in the mask are set in the value
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Inventory|Helpers", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Has Inventory Flags")
 	static bool HasInventoryFlags(const uint8 Value, UPARAM(meta = (Bitmask, BitmaskEnum="/Script/MounteaAdvancedInventorySystem.EInventoryItemFlags")) const int32 FlagMask)
 	{
 		return (Value & FlagMask) == FlagMask;
@@ -303,7 +307,8 @@ public:
 	 * @return The owning actor for this Dialogue Inventory Component.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Management", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Owning Actor")
 	static AActor* GetOwningActor(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target);
 
 	/**
@@ -314,7 +319,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management", 
 		meta=(MounteaSetter), 
-		meta=(ExpandBoolAsExecs="ReturnValue"))
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Add Item")
 	static bool AddItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FMounteaInventoryItem& Item);
 
 	/**
@@ -325,7 +331,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management", 
 		meta=(MounteaSetter), 
-		meta=(ExpandBoolAsExecs="ReturnValue"))
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Remove Item")
 	static bool RemoveItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid);
 
 	/**
@@ -366,7 +373,8 @@ public:
 	 * @return True if item can be added
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Management", 
-		meta=(MounteaValidate))
+		meta=(MounteaValidate),
+		DisplayName="Can Add Item")
 	static bool CanAddItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FMounteaInventoryItem& Item);
 
 	/**
@@ -379,7 +387,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management", 
 		meta=(MounteaSetter), 
-		meta=(ExpandBoolAsExecs="ReturnValue"))
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Add Item From Template")
 	static bool AddItemFromTemplate(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, UMounteaInventoryItemTemplate* Template, 
 		const int32 Quantity = 1, const float Durability = 1.f);
 
@@ -392,7 +401,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management", 
 		meta=(MounteaSetter), 
-		meta=(ExpandBoolAsExecs="ReturnValue"))
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Remove Item From Template")
 	static bool RemoveItemFromTemplate(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, UMounteaInventoryItemTemplate* Template, 
 		const int32 Quantity = 1);
 
@@ -404,7 +414,8 @@ public:
 	 * @return True if item can be added
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Management", 
-		meta=(MounteaValidate))
+		meta=(MounteaValidate),
+		DisplayName="Can Add Item From Template")
 	static bool CanAddItemFromTemplate(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, UMounteaInventoryItemTemplate* Template, 
 		const int32 Quantity = 1);
 
@@ -415,7 +426,8 @@ public:
 	 * @return Found item or nullptr
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Search", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Find Item")
 	static FMounteaInventoryItem FindItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FInventoryItemSearchParams& SearchParams);
 
 	/**
@@ -425,7 +437,8 @@ public:
 	 * @return Found item index or -1
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Search", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Find Item Index")
 	static int32 FindItemIndex(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FInventoryItemSearchParams& SearchParams);
 	
 	/**
@@ -435,7 +448,8 @@ public:
 	 * @return Found items or empty array
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Search", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Find Items")
 	static TArray<FMounteaInventoryItem> FindItems(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FInventoryItemSearchParams& SearchParams);
 
 	/**
@@ -444,7 +458,8 @@ public:
 	 * @return Array of inventory items
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Management", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get All Items")
 	static TArray<FMounteaInventoryItem> GetAllItems(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target);
 
 	/**
@@ -452,7 +467,8 @@ public:
 	 * @param Target The inventory interface to execute on
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Management", 
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Clear Inventory")
 	static void ClearInventory(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target);
 
 	/**
@@ -463,7 +479,8 @@ public:
 	 * @return True if the specified item exists in the inventory, False otherwise.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Management", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Has Item")
 	static bool HasItem(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FInventoryItemSearchParams& SearchParams);
 	
 #pragma endregion 
@@ -479,7 +496,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item|Quantity",
 		meta=(MounteaSetter), 
-		meta=(ExpandBoolAsExecs="ReturnValue"))
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Increase Item Quantity")
 	static bool IncreaseItemQuantity(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, 
 		UPARAM(meta=(UIMin=1,ClampMin=1)) int32 Amount = 1);
 
@@ -492,7 +510,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item|Quantity",
 		meta=(MounteaSetter), 
-		meta=(ExpandBoolAsExecs="ReturnValue"))
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Decrease Item Quantity")
 	static bool DecreaseItemQuantity(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, 
 		UPARAM(meta=(UIMin=1,ClampMin=1)) int32 Amount = 1);
 
@@ -506,7 +525,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item|Durability",
 		BlueprintAuthorityOnly,
 		meta=(MounteaSetter), 
-		meta=(ExpandBoolAsExecs="ReturnValue"))
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Modify Item Durability")
 	static bool ModifyItemDurability(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, 
 		UPARAM(meta=(UIMin=0.f,ClampMin=0.f)) float DeltaDurability);
 	
@@ -520,7 +540,8 @@ public:
 	 * @param Notification The notification to process
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Notifications", 
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Process Inventory Notification")
 	static void ProcessInventoryNotification(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FInventoryNotificationData& Notification);
 
 	/**
@@ -554,7 +575,8 @@ public:
 	 * @return A message that provides details about inventory content.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Inventory To String")
 	static FString InventoryToString(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target);
 	
 	// --- Item
@@ -565,7 +587,8 @@ public:
 	 * @return  String representation of the Inventory Item.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Inventory Item To String")
 	static FString InventoryItemToString(const FMounteaInventoryItem& Item);
 
 	/**
@@ -574,7 +597,8 @@ public:
 	 * @return 
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Category")
 	static FInventoryCategory GetInventoryCategory(const FMounteaInventoryItem& Item);
 
 	/**
@@ -583,7 +607,8 @@ public:
 	 * @return 
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Category Key")
 	static FString GetInventoryCategoryKey(const FMounteaInventoryItem& Item);
 
 	/**
@@ -592,11 +617,13 @@ public:
 	 * @return 
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Rarity")
 	static FInventoryRarity GetInventoryRarity(const FMounteaInventoryItem& Item);
 
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Rarity Key")
 	static FString GetInventoryRarityKey(const FMounteaInventoryItem& Item);
 
 	/**
@@ -607,7 +634,8 @@ public:
 	 * @return - The display name of the specified inventory item as an FText object
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Item Name")
 	static FText GetInventoryItemName(const FMounteaInventoryItem& Item);
 
 	/**
@@ -618,7 +646,8 @@ public:
 	 * @return - A localized text containing the short info of the specified inventory item.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Item Short Info")
 	static FText GetInventoryItemShortInfo(const FMounteaInventoryItem& Item);
 
 	/**
@@ -629,7 +658,8 @@ public:
 	 * @return - A localized text representation containing the long description of the specified inventory item.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Item Long Info")
 	static FText GetInventoryItemLongInfo(const FMounteaInventoryItem& Item);
 
 	/**
@@ -640,7 +670,8 @@ public:
 	 * @return - A pointer to the UTexture2D representing the cover image of the inventory item.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Item Cover")
 	static UTexture2D* GetInventoryItemCover(const FMounteaInventoryItem& Item);
 	
 	/**
@@ -651,7 +682,8 @@ public:
 	 * @return - True if the inventory item is valid, false otherwise
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaValidate))
+		meta=(MounteaValidate),
+		DisplayName="Is Inventory Item Valid")
 	static bool IsInventoryItemValid(const FMounteaInventoryItem& Item);
 
 	/**
@@ -663,7 +695,8 @@ public:
 	 * @return - An array of Inventory Action data containing the item actions
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Item Actions")
 	static TArray<UMounteaCallbackInventoryItemAction*> GetItemActions(const FMounteaInventoryItem& Item);
 	
 	/**
@@ -676,7 +709,8 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
 		meta=(MounteaGetter),
-		meta=(Keywords="selectable,display"))
+		meta=(Keywords="selectable,display"),
+		DisplayName="Get Displayable Item Actions")
 	static TArray<UMounteaSelectableInventoryItemAction*> GetDisplayableItemActions(const FMounteaInventoryItem& Item);
 	
 	/**
@@ -707,7 +741,8 @@ public:
 	 * @return Sorted Items.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Item", 
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Sort Inventory Items")
 	static TArray<FMounteaInventoryItem> SortInventoryItems(const TArray<FMounteaInventoryItem>& Items, const TArray<FInventorySortCriteria>& SortingCriteria );
 
 	/**
