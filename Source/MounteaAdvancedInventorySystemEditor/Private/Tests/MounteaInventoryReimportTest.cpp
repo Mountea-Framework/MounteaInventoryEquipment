@@ -50,6 +50,7 @@ bool FMounteaReimportSourcesTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Workspace contains all item records"), source.Items.Num(), 13);
 	TestEqual(TEXT("Workspace crafting folder contains all recipe records"), source.Recipes.Num(), 6);
 	TestEqual(TEXT("Each recipe has station lookup"), source.RecipeStations.Num(), 6);
+	TestEqual(TEXT("Workspace loadouts folder contains all loadout records"), source.Loadouts.Num(), 2);
 	const FString directory = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Automation/ReimportSources_") + FGuid::NewGuid().ToString(EGuidFormats::Digits));
 	IFileManager::Get().MakeDirectory(*directory, true);
 	const FGuid rootGuid = FGuid::NewGuid();
@@ -69,8 +70,9 @@ bool FMounteaReimportSourcesTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("Write canonical entity source"), FMounteaInventoryZipHelper::WriteEntityArchives(archives, path, extension, extension + TEXT("s"), error));
 			TestTrue(TEXT("Read single or bundle entity source"), FMounteaInventoryReimportHelpers::ReadSource(path, source));
 			TestTrue(TEXT("Source-backed item dependency is addressable by its own GUID"), source.Items.Contains(dependencyGuid));
-			TestEqual(TEXT("Only item and recipe roots exposed"), source.Items.Contains(rootGuid), type == TEXT("item"));
+			TestEqual(TEXT("Only item roots exposed as items"), source.Items.Contains(rootGuid), type == TEXT("item"));
 			TestEqual(TEXT("Only recipe roots exposed as recipes"), source.Recipes.Contains(rootGuid), type == TEXT("recipe"));
+			TestEqual(TEXT("Only loadout roots exposed as loadouts"), source.Loadouts.Contains(rootGuid), type == TEXT("loadout"));
 		}
 	}
 	TMap<FString, TArray<uint8>> invalidEntries;

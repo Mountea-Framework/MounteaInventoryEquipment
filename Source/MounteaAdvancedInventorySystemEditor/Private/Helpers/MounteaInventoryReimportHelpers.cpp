@@ -13,6 +13,7 @@
 
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Definitions/MounteaRecipeTemplate.h"
+#include "Definitions/MounteaAdvancedInventoryLoadoutConfig.h"
 #include "Dom/JsonObject.h"
 #include "Helpers/MounteaInventoryImportHelpers.h"
 #include "Helpers/MounteaInventoryZipHelper.h"
@@ -22,6 +23,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Statics/MounteaAdvancedInventoryItemTemplateEditorStatics.h"
 #include "Statics/MounteaAdvancedInventoryRecipeEditorStatics.h"
+#include "Statics/MounteaAdvancedInventoryLoadoutEditorStatics.h"
 #include "UObject/Package.h"
 
 #define LOCTEXT_NAMESPACE "MounteaInventoryReimportHelpers"
@@ -58,6 +60,9 @@ namespace
 
 		if (const auto* recipe = Cast<UMounteaRecipeTemplate>(Asset))
 			return recipe->GetSourceFilePath();
+
+		if (const auto* loadout = Cast<UMounteaAdvancedInventoryLoadoutConfig>(Asset))
+			return loadout->GetSourceFilePath();
 
 		return FString();
 	}
@@ -103,21 +108,24 @@ bool FMounteaInventoryReimportHelpers::ReadSource(const FString& FilePath, FMoun
 		{
 			const bool isItem = entry.Key.StartsWith(TEXT("items/"));
 			const bool isRecipe = entry.Key.StartsWith(TEXT("crafting/"));
+			const bool isLoadout = entry.Key.StartsWith(TEXT("loadouts/"));
 
-			if ((!isItem && !isRecipe) || !entry.Key.EndsWith(TEXT(".json")))
+			if ((!isItem && !isRecipe && !isLoadout) || !entry.Key.EndsWith(TEXT(".json")))
 				continue;
+
+			const FString folder = isItem ? TEXT("items") : (isRecipe ? TEXT("crafting") : TEXT("loadouts"));
 
 			const FGuid guid = FMounteaInventoryImportHelpers::ExtractGuidFromJsonField(entry.Value, TEXT("guid"));
 			FGuid fileGuid;
 
 			if (!FGuid::ParseExact(FPaths::GetBaseFilename(entry.Key), EGuidFormats::DigitsWithHyphens, fileGuid) ||
-				fileGuid != guid || FPaths::GetPath(entry.Key) != (isItem ? TEXT("items") : TEXT("crafting")))
+				fileGuid != guid || FPaths::GetPath(entry.Key) != folder)
 			{
 				OutSource.Error = TEXT("Workspace entity path does not match its GUID.");
 				return false;
 			}
 
-			if (!AddRecord(entry.Value, isItem ? OutSource.Items : OutSource.Recipes, OutSource.Error))
+			if (!AddRecord(entry.Value, isItem ? OutSource.Items : (isRecipe ? OutSource.Recipes : OutSource.Loadouts), OutSource.Error))
 				return false;
 
 			if (isRecipe)
@@ -178,6 +186,8 @@ bool FMounteaInventoryReimportHelpers::ReadSource(const FString& FilePath, FMoun
 			const FGuid guid = FMounteaInventoryImportHelpers::ExtractGuidFromJsonField(json, TEXT("guid"));
 			OutSource.RecipeStations.Add(guid, UMounteaAdvancedInventoryRecipeEditorStatics::ParseStationTagMap(taxonomy));
 		}
+		else if (!AddRecord(json, OutSource.Loadouts, OutSource.Error))
+			return false;
 
 		for (const FString& item : items)
 		{
@@ -262,6 +272,20 @@ FMounteaInventoryReimportResult FMounteaInventoryReimportHelpers::Reimport(const
 				}
 				else
 					error = TEXT("Recipe GUID was not found in the recorded source.");
+			}
+			else if (auto* loadout = Cast<UMounteaAdvancedInventoryLoadoutConfig>(asset))
+			{
+				if (const FString* json = source->Loadouts.Find(loadout->Guid))
+				{
+					TSharedPtr<FJsonObject> object;
+
+					if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(*json), object) && object.IsValid())
+						updated = UMounteaAdvancedInventoryLoadoutEditorStatics::UpdateExistingLoadout(loadout, object, itemsByGuid, recordedPath, error);
+					else
+						error = TEXT("Invalid loadout JSON.");
+				}
+				else
+					error = TEXT("Loadout GUID was not found in the recorded source.");
 			}
 		}
 

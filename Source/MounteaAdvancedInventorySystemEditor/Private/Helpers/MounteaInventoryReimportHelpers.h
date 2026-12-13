@@ -18,6 +18,7 @@ struct FMounteaInventoryReimportSource
 {
 	TMap<FGuid, FString> Items;
 	TMap<FGuid, FString> Recipes;
+	TMap<FGuid, FString> Loadouts;
 	TMap<FGuid, TMap<FString, FString>> RecipeStations;
 	FString Error;
 };
