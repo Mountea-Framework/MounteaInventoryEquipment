@@ -14,6 +14,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Helpers/MounteaJsonObject.h"
+#include "Interfaces/Data/MounteaInventoryJsonDataProvider.h"
 #include "JsonObjectConverter.h"
 #include "Policies/PrettyJsonPrintPolicy.h"
 #include "Serialization/JsonReader.h"
@@ -562,6 +563,26 @@ FString UMounteaAdvancedInventoryJsonStatics::JsonObjectToString(UMounteaJsonObj
 	FString returnValue;
 	const TSharedRef<TJsonWriter<>> writer = TJsonWriterFactory<>::Create(&returnValue);
 	return FJsonSerializer::Serialize(Target->GetSharedJsonObject().ToSharedRef(), writer) ? returnValue : FString();
+}
+
+FString UMounteaAdvancedInventoryJsonStatics::GetStoredJson(const UObject* Target)
+{
+	if (!IsValid(Target) || !Target->Implements<UMounteaInventoryJsonDataProvider>())
+		return FString();
+
+	return IMounteaInventoryJsonDataProvider::Execute_GetStoredJson(Target);
+}
+
+UMounteaJsonObject* UMounteaAdvancedInventoryJsonStatics::GetJsonObjectFromProvider(const UObject* Target, bool& bResult)
+{
+	if (!IsValid(Target) || !Target->Implements<UMounteaInventoryJsonDataProvider>())
+	{
+		bResult = false;
+		return nullptr;
+	}
+	const auto returnValue = ParseJsonObjectFromString(nullptr, GetStoredJson(Target));
+	bResult = IsValid(returnValue);
+	return returnValue;
 }
 
 FString UMounteaAdvancedInventoryJsonStatics::JsonObjectToPrettyString(UMounteaJsonObject* Target)

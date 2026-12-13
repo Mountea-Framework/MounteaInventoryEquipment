@@ -101,6 +101,31 @@ public:
 	static bool IsValidJsonObject(UMounteaJsonObject* Target);
 
 	/**
+	 * Retrieves the JSON stored by an object implementing the JSON Data Provider interface
+	 * (item templates, recipes, loadouts and loadout items).
+	 *
+	 * @param Target Object expected to implement the JSON Data Provider interface.
+	 * @return Stored JSON string, or an empty string if the target is invalid or is not a provider.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|JSON|Serialization",
+		meta=(MounteaGetter),
+		meta=(DisplayName="JSON - Get Stored Json"))
+	static FString GetStoredJson(const UObject* Target);
+
+	/**
+	 * Reads the JSON stored by a JSON Data Provider and parses it into a JSON object.
+	 * The result is transient and independent of the provider, so editing it does not change the provider.
+	 *
+	 * @param Target Object expected to implement the JSON Data Provider interface.
+	 * @param bResult If fails to read or capture, returns false.
+	 * @return Parsed JSON object, or nullptr if the target is not a provider or its stored JSON is empty or invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|JSON|Serialization",
+		meta=(MounteaGetter),
+		meta=(DisplayName="JSON - Get Json Object From Provider"))
+	static UMounteaJsonObject* GetJsonObjectFromProvider(const UObject* Target, bool& bResult);
+
+	/**
 	 * Returns the global inventory configuration used for JSON definitions.
 	 *
 	 * @return Global inventory configuration asset, or nullptr when unavailable.
