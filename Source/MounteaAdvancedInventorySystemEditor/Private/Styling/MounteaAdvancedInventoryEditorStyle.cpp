@@ -79,6 +79,7 @@ void FMounteaAdvancedInventoryEditorStyle::Create()
 	
 	StyleSet->Set("MAISStyleSet.TemplatesEditor",  new SVG_BRUSH_TINT(TEXT("WebIcons/template"), Icon16x16, FLinearColor::White));
 	StyleSet->Set("MAISStyleSet.CraftingRecipesEditor", new SVG_BRUSH_TINT(TEXT("WebIcons/hammer"), Icon16x16, FLinearColor::White));
+	StyleSet->Set("MAISStyleSet.LoadoutsEditor", new SVG_BRUSH_TINT(TEXT("WebIcons/backpack"), Icon16x16, FLinearColor::White));
 
 	StyleSet->Set("MAISStyleSet.InventorySystemIcon", new IMAGE_BRUSH(TEXT("InventorySystem_Icon"), Icon16x16));
 

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Loadouts Editor — Import and export</title>
+</head>
+<body>
+	<main class="doc-page">
+		<header>
+			<div class="version">Learning guide · 3 of 3</div>
+			<h1>Import and export</h1>
+			<p>Use the loadout toolbar actions to exchange individual loadouts or bundles while keeping existing loadout identity intact.</p>
+		</header>
+
+		<div>
+			<section>
+				<h2>Import</h2>
+				<p><strong>Import Template</strong> accepts a single loadout (<code>.mntealoadout</code>) or a bundle (<code>.mntealoadouts</code>), then asks for a target folder. A loadout whose GUID already exists in the project is updated in place instead of duplicated. Item templates bundled with a loadout are created when they are missing.</p>
+			</section>
+
+			<section class="card">
+				<h2>Reimport All</h2>
+				<p><strong>Reimport All</strong> refreshes every loadout that records its source file from that file. Loadouts created in the editor have no source file and are skipped.</p>
+			</section>
+
+			<section>
+				<h2>Export</h2>
+				<p>Select one or more loadouts (or their items) and choose <strong>Export Item</strong>. One loadout exports as <code>.mntealoadout</code>; several export as a <code>.mntealoadouts</code> bundle, each with the item templates it references.</p>
+			</section>
+		</div>
+
+		<footer>
+			<span class="tag">import</span>
+			<span class="tag">reimport</span>
+			<span class="tag">export</span>
+			·
+			<a href="1" data-type="page">← Loadout setup</a> · <a href="#top">Back to top</a>
+		</footer>
+	</main>
+</body>
+</html>

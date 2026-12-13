@@ -185,19 +185,25 @@ TSharedRef<SWidget> MounteaInventoryTreeRows::MakeAssetContent(const FMounteaInv
 					.AutoWidth()
 					.Padding(2, 0)
 					[
+						actionButton("Icons.Plus", LOCTEXT("Add", "Add an item"), Presentation.Add)
+					]
+					+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.Padding(2, 0)
+					[
 						actionButton("Icons.FolderOpen", LOCTEXT("Locate", "Navigate to folder in Content Browser"), Presentation.Locate)
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
 					.Padding(2, 0)
 					[
-						actionButton("Icons.Duplicate", LOCTEXT("Duplicate", "Duplicate this template"), Presentation.Duplicate)
+						actionButton("Icons.Duplicate", LOCTEXT("Duplicate", "Duplicate this entry"), Presentation.Duplicate)
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
 					.Padding(2, 0)
 					[
-						actionButton("Icons.Delete", LOCTEXT("Delete", "Delete this template"), Presentation.Delete)
+						actionButton("Icons.Delete", LOCTEXT("Delete", "Delete this entry"), Presentation.Delete)
 					]
 				]
 			]

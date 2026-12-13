@@ -57,6 +57,7 @@
 
 #include "Editor/SMounteaInventoryTemplateEditor.h"
 #include "Editor/SMounteaCraftingRecipesEditor.h"
+#include "Editor/SMounteaLoadoutsEditor.h"
 #include "Popups/MAISSetupDefaultsPopup.h"
 #include "Setup/MounteaInventorySetupUtilities.h"
 
@@ -91,6 +92,7 @@
 static const FName MenuName("LevelEditor.LevelEditorToolBar.PlayToolBar");
 const FName FMounteaAdvancedInventorySystemEditor::InventoryTemplateEditorTabId = TEXT("MounteaInventoryTemplateEditor");
 const FName FMounteaAdvancedInventorySystemEditor::CraftingRecipesEditorTabId = TEXT("MounteaCraftingRecipesEditor");
+const FName FMounteaAdvancedInventorySystemEditor::LoadoutsEditorTabId = TEXT("MounteaLoadoutsEditor");
 TSharedPtr<SMounteaInventoryTemplateEditor> CurrentEditor;
 
 void FMounteaAdvancedInventorySystemEditor::StartupModule()
@@ -449,6 +451,11 @@ void FMounteaAdvancedInventorySystemEditor::RegisterTabSpawners()
 		.SetDisplayName(LOCTEXT("CraftingRecipesTitle", "Mountea Crafting Recipes Editor"))
 		.SetTooltipText(LOCTEXT("CraftingRecipesTip", "Create and edit crafting recipes"))
 		.SetIcon(FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.CraftingRecipesEditor"));
+	FGlobalTabmanager::Get()->RegisterTabSpawner(LoadoutsEditorTabId,
+		FOnSpawnTab::CreateRaw(this, &FMounteaAdvancedInventorySystemEditor::SpawnLoadoutsEditorTab))
+		.SetDisplayName(LOCTEXT("LoadoutsTitle", "Mountea Loadouts Editor"))
+		.SetTooltipText(LOCTEXT("LoadoutsTip", "Edit loadouts and their items"))
+		.SetIcon(FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.LoadoutsEditor"));
 
 }
 
@@ -458,6 +465,7 @@ void FMounteaAdvancedInventorySystemEditor::UnregisterTabSpawners()
 	{
 		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(InventoryTemplateEditorTabId);
 		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(CraftingRecipesEditorTabId);
+		FGlobalTabmanager::Get()->UnregisterNomadTabSpawner(LoadoutsEditorTabId);
 	}
 }
 
@@ -511,6 +519,32 @@ TSharedRef<SDockTab> FMounteaAdvancedInventorySystemEditor::SpawnCraftingRecipes
 	Tab->SetCanCloseTab(SDockTab::FCanCloseTab::CreateLambda([WeakEditor]()
 	{ auto Pinned = WeakEditor.Pin(); return !Pinned || Pinned->CanCloseEditor(); }));
 	return Tab;
+}
+
+void FMounteaAdvancedInventorySystemEditor::OpenLoadoutsEditor()
+{
+	FGlobalTabmanager::Get()->TryInvokeTab(LoadoutsEditorTabId);
+}
+
+TSharedRef<SDockTab> FMounteaAdvancedInventorySystemEditor::SpawnLoadoutsEditorTab(const FSpawnTabArgs& Args)
+{
+	TSharedRef<SMounteaLoadoutsEditor> editor = SNew(SMounteaLoadoutsEditor);
+	CurrentLoadoutsEditor = editor;
+	TWeakPtr<SMounteaLoadoutsEditor> weakEditor = editor;
+	TSharedRef<SDockTab> tab = SNew(SDockTab)
+		.TabRole(ETabRole::NomadTab)
+		.Label(LOCTEXT("LoadoutsLabel", "Loadouts Editor"))
+		.ToolTipText(LOCTEXT("LoadoutsTooltip", "Edit Mountea loadouts and their items"))
+		[
+			editor
+		];
+	tab->SetTabIcon(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.LoadoutsEditor"));
+	tab->SetCanCloseTab(SDockTab::FCanCloseTab::CreateLambda([weakEditor]()
+	{
+		const TSharedPtr<SMounteaLoadoutsEditor> pinned = weakEditor.Pin();
+		return !pinned || pinned->CanCloseEditor();
+	}));
+	return tab;
 }
 
 void FMounteaAdvancedInventorySystemEditor::SetupDefaultsButtonClicked()
@@ -608,6 +642,16 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 							LOCTEXT("CraftingRecipesMenuTooltip", "Create, edit, duplicate, import and export crafting recipes."),
 							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.CraftingRecipesEditor"),
 							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&) { OpenCraftingRecipesEditor(); })
+						));
+						toolsSection.AddEntry(FToolMenuEntry::InitMenuEntry(
+							"MounteaInventory_LoadoutsEditor",
+							LOCTEXT("LoadoutsMenu", "Mountea Loadouts Editor"),
+							LOCTEXT("LoadoutsMenuTooltip", "Edit, import and export loadouts and their items."),
+							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.LoadoutsEditor"),
+							FToolMenuExecuteAction::CreateLambda([this](const FToolMenuContext&)
+							{
+								OpenLoadoutsEditor();
+							})
 						));
 
 					}

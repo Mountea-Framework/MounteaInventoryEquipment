@@ -79,4 +79,14 @@ UMounteaAdvancedInventorySettingsEditor::UMounteaAdvancedInventorySettingsEditor
 		NSLOCTEXT("MounteaAdvancedInventorySettingsEditor", "EditorRecipePages_ImportExport", "Import and export"),
 		ResolvePluginPath(TEXT("Resources/Help/CraftingRecipes/page_2.html"))));
 
+	this->EditorLoadoutPages.Add(0, FItemTemplateEditorPageConfig(
+		NSLOCTEXT("MounteaAdvancedInventorySettingsEditor", "EditorLoadoutPages_Overview", "Overview"),
+		ResolvePluginPath(TEXT("Resources/Help/Loadouts/page_0.html"))));
+	this->EditorLoadoutPages.Add(1, FItemTemplateEditorPageConfig(
+		NSLOCTEXT("MounteaAdvancedInventorySettingsEditor", "EditorLoadoutPages_Setup", "Loadout setup"),
+		ResolvePluginPath(TEXT("Resources/Help/Loadouts/page_1.html"))));
+	this->EditorLoadoutPages.Add(2, FItemTemplateEditorPageConfig(
+		NSLOCTEXT("MounteaAdvancedInventorySettingsEditor", "EditorLoadoutPages_ImportExport", "Import and export"),
+		ResolvePluginPath(TEXT("Resources/Help/Loadouts/page_2.html"))));
+
 }

@@ -16,6 +16,7 @@
 class IPropertyTypeIdentifier;
 class SMounteaInventoryTemplateEditor;
 class SMounteaCraftingRecipesEditor;
+class SMounteaLoadoutsEditor;
 
 class FMounteaAdvancedInventorySystemEditor : public IModuleInterface
 {
@@ -38,11 +39,14 @@ private:
 	void OpenInventoryTemplateEditor();
 	void OpenCraftingRecipesEditor();
 	TSharedRef<SDockTab> SpawnCraftingRecipesEditorTab(const FSpawnTabArgs& Args);
+	void OpenLoadoutsEditor();
+	TSharedRef<SDockTab> SpawnLoadoutsEditorTab(const FSpawnTabArgs& Args);
 	void SetupDefaultsButtonClicked();
 	TSharedRef<SDockTab> SpawnInventoryTemplateEditorTab(const FSpawnTabArgs& Args);
 
 	static const FName InventoryTemplateEditorTabId;
 	static const FName CraftingRecipesEditorTabId;
+	static const FName LoadoutsEditorTabId;
 	
 	void RegisterMenus();
 
@@ -58,4 +62,5 @@ private:
 	TSharedPtr<class FUICommandList> PluginCommands;
 	TWeakPtr<SMounteaInventoryTemplateEditor> CurrentTemplateEditor;
 	TWeakPtr<SMounteaCraftingRecipesEditor> CurrentRecipesEditor;
+	TWeakPtr<SMounteaLoadoutsEditor> CurrentLoadoutsEditor;
 };

@@ -70,6 +70,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Crafting Recipes Editor", AdvancedDisplay)
 	TMap<int32, FItemTemplateEditorPageConfig> EditorRecipePages;
 
+	/** Tutorial pages for the Loadouts Editor, ordered by page ID. */
+	UPROPERTY(Config, EditAnywhere, Category = "Loadouts Editor", AdvancedDisplay)
+	TMap<int32, FItemTemplateEditorPageConfig> EditorLoadoutPages;
+
 public:
 
 #if WITH_EDITOR

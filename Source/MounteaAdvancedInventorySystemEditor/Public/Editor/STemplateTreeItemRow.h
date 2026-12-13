@@ -29,7 +29,7 @@ struct FMounteaInventoryAssetRowPresentation
 	TAttribute<EVisibility> ActionsVisibility = EVisibility::Visible;
 	FString AssetPath;
 	/** Leave an action unbound to hide its button. */
-	FOnClicked Select, Locate, Duplicate, Delete;
+	FOnClicked Select, Add, Locate, Duplicate, Delete;
 };
 
 namespace MounteaInventoryTreeRows

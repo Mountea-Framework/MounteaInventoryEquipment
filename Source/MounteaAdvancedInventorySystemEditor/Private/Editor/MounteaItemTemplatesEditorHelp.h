@@ -39,6 +39,7 @@ public:
 
 private:
 	friend class FMounteaCraftingRecipesHelpTest;
+	friend class FMounteaLoadoutsHelpTest;
 	TSharedRef<SWidget> CreateNavigationButton(const FText& Label, int32 PageId);
 	void SwitchToPage(int32 PageId);
 	FString GetHtmlPath(int32 PageId) const;
