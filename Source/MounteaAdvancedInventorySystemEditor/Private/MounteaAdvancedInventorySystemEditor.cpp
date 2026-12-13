@@ -297,6 +297,14 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 			FMAISCommands::Get().MAI_SetupDefaultsAction,
 			FExecuteAction::CreateRaw(this, &FMounteaAdvancedInventorySystemEditor::SetupDefaultsButtonClicked)
 		);
+
+		this->PluginCommands->MapAction(
+			FMAISCommands::Get().MAI_MounteaSupportAction,
+			FExecuteAction::CreateLambda([]()
+			{
+				FPlatformProcess::LaunchURL(TEXT("https://discord.gg/waYT2cn37z"), nullptr, nullptr);
+			})
+		);
 		
 		IMainFrameModule& mainFrame = FModuleManager::Get().LoadModuleChecked<IMainFrameModule>("MainFrame");
 		mainFrame.GetMainFrameCommandBindings()->Append(PluginCommands.ToSharedRef());
@@ -906,16 +914,15 @@ void FMounteaAdvancedInventorySystemEditor::RegisterMenus()
 					{
 						FToolMenuSection& linksSection = subMenu->FindOrAddSection("MounteaInventory_Links");
 						linksSection.Label = LOCTEXT("InvLinks_Label", "Mountea Inventory Links");
-						linksSection.AddEntry(FToolMenuEntry::InitMenuEntry(
-							"MounteaInventory_Support",
+						linksSection.AddMenuEntryWithCommandList(
+							FMAISCommands::Get().MAI_MounteaSupportAction,
+							this->PluginCommands,
 							LOCTEXT("MounteaSystemEditor_SupportButton_Label", "Mountea Support"),
-							LOCTEXT("MounteaSystemEditor_SupportButton_ToolTip", "🆘 Open Mountea Framework Support Channel\n\n❔ Get direct assistance from our support team and community. Find solutions to common issues, share your experiences, and get help with implementation challenges. Join our active community of developers!"),
+							LOCTEXT("InventoryLinks_Support_ToolTip", "🆘 Open Mountea Framework Support Channel\n\n❔ Get direct assistance from our support team and community. Find solutions to common issues, share your experiences, and get help with implementation challenges. Join our active community of developers!"),
 							FSlateIcon(FMounteaAdvancedInventoryEditorStyle::GetAppStyleSetName(), "MAISStyleSet.Help"),
-							FToolMenuExecuteAction::CreateLambda([](const FToolMenuContext&)
-							{
-								FPlatformProcess::LaunchURL(TEXT("https://discord.gg/waYT2cn37z"), nullptr, nullptr);
-							})
-						));
+							NAME_None,
+							FName("MounteaInventory_Support")
+						);
 						linksSection.AddEntry(FToolMenuEntry::InitMenuEntry(
 							"MounteaInventory_Wiki",
 							LOCTEXT("MounteaSystemEditor_WikiButton_Label", "Mountea Advanced Inventory Wiki"),
