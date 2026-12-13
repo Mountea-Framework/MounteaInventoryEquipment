@@ -47,6 +47,8 @@ namespace MounteaLoadoutExchangeTest
         {
             auto* loadout = NewObject<UMounteaAdvancedInventoryLoadoutConfig>();
             loadout->Guid = FGuid::NewGuid();
+            loadout->LoadoutName = FText::FromString(TEXT("Wandering Hunter - Starter"));
+            loadout->LoadoutDescription = FText::FromString(TEXT("Steel and leather.\nIncludes remedies."));
             for (int32 index = 0; index < 2; ++index)
             {
                 auto* row = NewObject<UMounteaAdvancedInventoryLoadoutItem>(loadout);
@@ -93,6 +95,9 @@ namespace MounteaLoadoutExchangeTest
         const UMounteaAdvancedInventoryLoadoutConfig* Expected)
     {
         Test.TestEqual(TEXT("Loadout GUID retained"), Actual->Guid, Expected->Guid);
+        const FString expectedName = Expected->LoadoutName.IsEmpty() ? Expected->GetName() : Expected->LoadoutName.ToString();
+        Test.TestEqual(TEXT("Loadout name retained"), Actual->LoadoutName.ToString(), expectedName);
+        Test.TestEqual(TEXT("Loadout description retained"), Actual->LoadoutDescription.ToString(), Expected->LoadoutDescription.ToString());
         if (!Test.TestEqual(TEXT("Independent duplicate-template rows retained"), Actual->Items.Num(), 2)) return false;
         for (int32 index = 0; index < 2; ++index)
         {
@@ -124,6 +129,7 @@ bool FMounteaLoadoutExportRoundTripTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Duplicated native loadouts receive a distinct GUID"), duplicated->Guid.IsValid() && duplicated->Guid != native->Guid);
     MounteaLoadoutExchangeTest::FFixture fixture;
     auto* first = fixture.Loadout(); auto* second = fixture.Loadout();
+    second->LoadoutName = FText::GetEmpty();
     second->Items[1]->BaseQuantity = 8;
     MounteaLoadoutExchangeTest::FFiles files;
     if (!TestTrue(TEXT("Create isolated Saved directory"), IFileManager::Get().MakeDirectory(*files.Directory, true))) return false;
@@ -149,6 +155,7 @@ bool FMounteaLoadoutExportRoundTripTest::RunTest(const FString& Parameters)
             auto* restored = NewObject<UMounteaAdvancedInventoryLoadoutConfig>();
             if (!TestTrue(TEXT("Deserialize native loadout"), MounteaLoadoutExchangeTest::FStatics::DeserializeLoadoutFromJson(json, restored, { { fixture.Template->Guid, fixture.Template } }, error))) return false;
             auto* expected = restored->Guid == first->Guid ? first : second;
+            TestEqual(TEXT("Archive desc stores display text"), json->GetStringField(TEXT("desc")), expected->LoadoutDescription.ToString());
             TestTrue(TEXT("Archive identity belongs to selection"), selection.Contains(expected) && restored->Guid == expected->Guid);
             seen.Add(restored->Guid);
             MounteaLoadoutExchangeTest::Check(*this, restored, expected);
@@ -189,6 +196,8 @@ bool FMounteaLoadoutValidationTest::RunTest(const FString& Parameters)
     FString error; auto empty = fixture.Json(); empty->SetArrayField(TEXT("items"), {});
     TestTrue(TEXT("Explicit empty loadout is valid"), MounteaLoadoutExchangeTest::FStatics::DeserializeLoadoutFromJson(empty, unchanged, {}, error));
     TestTrue(TEXT("Empty loadout clears old rows"), unchanged->Items.IsEmpty());
+    TestEqual(TEXT("Missing name preserves the existing name"), unchanged->LoadoutName.ToString(), FString(TEXT("Wandering Hunter - Starter")));
+    TestEqual(TEXT("Missing desc preserves the existing description"), unchanged->LoadoutDescription.ToString(), FString(TEXT("Steel and leather.\nIncludes remedies.")));
     return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaLoadoutAssetReimportTest,
@@ -243,6 +252,8 @@ bool FMounteaLoadoutAssetReimportTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Loadout resides in isolated folder"), package.StartsWith(importedAssets.Folder + TEXT("/")));
     TestTrue(TEXT("Dependency resolves to imported asset"), imported[0]->Items[0]->ItemTemplate->GetOutermost()->GetName().StartsWith(importedAssets.Folder + TEXT("/")));
     source->Items[0]->BaseQuantity = 11;
+    source->LoadoutName = FText::FromString(TEXT("Veteran Hunter"));
+    source->LoadoutDescription = FText::GetEmpty();
     source->Items[0]->BaseDurability = 50;
     if (!TestTrue(TEXT("Export changed same identity"), MounteaLoadoutExchangeTest::FStatics::ExportLoadoutsToFilePath({ source }, path, error))) { AddError(error); return false; }
     TArray<UMounteaAdvancedInventoryLoadoutConfig*> reimported;

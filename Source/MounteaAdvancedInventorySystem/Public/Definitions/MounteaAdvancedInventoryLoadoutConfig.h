@@ -18,6 +18,8 @@
 
 class UMounteaAdvancedInventoryLoadoutItem;
 
+#define LOCTEXT_NAMESPACE "MounteaAdvancedInventoryLoadoutConfig"
+
 /**
  * UMounteaAdvancedInventoryLoadoutConfig stores a predefined set of loadout entries as a data asset.
  * It defines which items should be granted by a loadout component, including per-item setup such as
@@ -58,6 +60,22 @@ public:
 		meta=(FullyExpand=true))
 	TArray<TObjectPtr<UMounteaAdvancedInventoryLoadoutItem>> Items;
 
+	/** Localized display name. Export uses the asset name when this is empty. */
+	UPROPERTY(SaveGame, EditDefaultsOnly, BlueprintReadOnly, Category = "Configuration",
+		meta=(NoResetToDefault))
+	FText LoadoutName;
+
+	/**
+	 * Localized description text shown for this loadout configuration.
+	 *
+	 * Provides human-readable context about the purpose, theme, or contents of the loadout without
+	 * affecting the items granted when the loadout is applied.
+	 */
+	UPROPERTY(SaveGame, EditDefaultsOnly, BlueprintReadOnly, Category = "Configuration",
+		meta=(NoResetToDefault),
+		meta=(MultiLine))
+	FText LoadoutDescription = LOCTEXT("MounteaDefaultLoadoutDescription", "Loadout Description");
+
 protected:
 
 	// JSON source this loadout was imported from (set automatically by the import pipeline).
@@ -93,3 +111,5 @@ public:
 	virtual void PostEditChangeChainProperty(FPropertyChangedChainEvent& PropertyChangedEvent) override;
 #endif
 };
+
+#undef LOCTEXT_NAMESPACE

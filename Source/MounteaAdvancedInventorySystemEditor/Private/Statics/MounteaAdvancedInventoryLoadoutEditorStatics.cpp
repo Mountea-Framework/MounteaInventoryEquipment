@@ -381,6 +381,16 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::DeserializeLoadoutFromJson(
 	FGuid::Parse(JsonObject->GetStringField(TEXT("guid")), Loadout->Guid);
 	Loadout->Items = MoveTemp(newItems);
 
+	FString name;
+
+	if (JsonObject->TryGetStringField(TEXT("name"), name))
+		Loadout->LoadoutName = FText::FromString(name);
+
+	FString description;
+
+	if (JsonObject->TryGetStringField(TEXT("desc"), description))
+		Loadout->LoadoutDescription = FText::FromString(description);
+
 	Loadout->SetJson(FMounteaInventoryImportHelpers::ToPrettyJson(JsonObject.ToSharedRef()));
 
 	return true;
@@ -492,7 +502,8 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::ExportLoadoutsToFilePath(
 
 		TSharedPtr<FJsonObject> root = MakeShared<FJsonObject>();
 		root->SetStringField(TEXT("guid"), loadout->Guid.ToString(EGuidFormats::DigitsWithHyphens));
-		root->SetStringField(TEXT("name"), loadout->GetName());
+		root->SetStringField(TEXT("name"), loadout->LoadoutName.IsEmpty() ? loadout->GetName() : loadout->LoadoutName.ToString());
+		root->SetStringField(TEXT("desc"), loadout->LoadoutDescription.ToString());
 		TArray<TSharedPtr<FJsonValue>> rows;
 		TArray<UMounteaInventoryItemTemplate*> templates;
 		TSet<FGuid> knownGuids;
