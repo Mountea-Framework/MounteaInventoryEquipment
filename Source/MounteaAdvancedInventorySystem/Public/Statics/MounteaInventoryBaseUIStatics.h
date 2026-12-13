@@ -179,22 +179,26 @@ public:
 		const FString& Command, UObject* OptionalPayload);
 
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Notifications",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Notification Container")
 	static UWidget* GetNotificationContainer(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
 
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Notifications",
 		meta=(MounteaSetter),
-		meta=(DefaultToSelf="Target"))
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Set Notification Container")
 	static void SetNotificationContainer(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, UWidget* NewNotificationContainer);
 
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Notifications",
 		meta=(MounteaSetter),
-		meta=(DefaultToSelf="Target"))
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Create Inventory Notification")
 	static void CreateInventoryNotification(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, const FInventoryNotificationData& NotificationData);
 
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Notifications",
 		meta=(MounteaSetter),
-		meta=(DefaultToSelf="Target"))
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Remove Inventory Notifications")
 	static void RemoveInventoryNotifications(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
 
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Wrapper",
