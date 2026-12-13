@@ -105,6 +105,9 @@ TSharedRef<SWidget> MounteaInventoryTreeRows::MakeAssetContent(const FMounteaInv
 	TSharedPtr<SButton> interactionButton;
 	auto actionButton = [&Presentation](const FName Icon, const FText& Tooltip, const FOnClicked& Callback) -> TSharedRef<SWidget>
 	{
+		if (!Callback.IsBound())
+			return SNullWidget::NullWidget;
+
 		return SNew(SButton)
 			.ButtonStyle(FAppStyle::Get(), "SimpleButton")
 			.ContentPadding(FMargin(2))

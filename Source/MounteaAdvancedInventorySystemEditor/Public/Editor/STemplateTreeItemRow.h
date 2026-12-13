@@ -28,6 +28,7 @@ struct FMounteaInventoryAssetRowPresentation
 	TAttribute<bool> IsSelected = false;
 	TAttribute<EVisibility> ActionsVisibility = EVisibility::Visible;
 	FString AssetPath;
+	/** Leave an action unbound to hide its button. */
 	FOnClicked Select, Locate, Duplicate, Delete;
 };
 
