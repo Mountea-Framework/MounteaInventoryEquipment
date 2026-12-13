@@ -18,8 +18,14 @@ void UMounteaAdvancedInventoryLoadoutConfig::PostDuplicate(EDuplicateMode::Type 
 {
 	Super::PostDuplicate(DuplicateMode);
 
-	if (DuplicateMode == EDuplicateMode::Normal)
-		Guid = FGuid::NewGuid();
+	if (DuplicateMode != EDuplicateMode::Normal)
+		return;
+
+	Guid = FGuid::NewGuid();
+#if WITH_EDITORONLY_DATA
+	// The copy was not imported, so it must not be reimported over its source's file.
+	SourceFilePath.Reset();
+#endif
 }
 
 FString UMounteaAdvancedInventoryLoadoutConfig::GetJson() const

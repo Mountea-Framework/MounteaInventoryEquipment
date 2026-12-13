@@ -146,6 +146,8 @@ protected:
 	static TArray<FName> GetAvailableSlotNames();
 	
 	void ApplyDefaults();
+
+	virtual void PostDuplicate(EDuplicateMode::Type DuplicateMode) override;
 	
 #if WITH_EDITOR
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;

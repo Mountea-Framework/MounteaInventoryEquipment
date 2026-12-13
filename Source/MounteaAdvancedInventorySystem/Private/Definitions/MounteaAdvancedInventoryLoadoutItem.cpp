@@ -57,6 +57,15 @@ void UMounteaAdvancedInventoryLoadoutItem::ApplyDefaults()
 	DisplayName = NAME_None;
 }
 
+void UMounteaAdvancedInventoryLoadoutItem::PostDuplicate(EDuplicateMode::Type DuplicateMode)
+{
+	Super::PostDuplicate(DuplicateMode);
+
+	// A copy is a new entry; sharing the GUID would make import and reimport confuse the two.
+	if (DuplicateMode == EDuplicateMode::Normal)
+		Guid = FGuid::NewGuid();
+}
+
 #if WITH_EDITOR
 void UMounteaAdvancedInventoryLoadoutItem::PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent)
 {
