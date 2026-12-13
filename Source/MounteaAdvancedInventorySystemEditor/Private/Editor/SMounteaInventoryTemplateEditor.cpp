@@ -1153,8 +1153,10 @@ void SMounteaInventoryTemplateEditor::ImportTemplate()
 
 	if (UMounteaAdvancedInventoryItemTemplateEditorStatics::ImportTemplatesFromFile(importedTemplates, errorMessage))
 	{
-		FMounteaEditorNotificationHelpers::ShowNotification(errorMessage, EMounteaEditorNotificationType::Success);
-		RefreshTemplateList();
+		const FString message = FString::Printf(TEXT("Successfully imported %d item template%s"),
+			importedTemplates.Num(), importedTemplates.Num() == 1 ? TEXT("") : TEXT("s"));
+		FMounteaEditorNotificationHelpers::ShowNotification(message, EMounteaEditorNotificationType::Success);
+		this->RefreshTemplateList();
 	}
 	else
 		FMounteaEditorNotificationHelpers::ShowNotification(errorMessage, EMounteaEditorNotificationType::Error);
