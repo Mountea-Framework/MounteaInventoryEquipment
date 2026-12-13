@@ -37,6 +37,11 @@ struct FMounteaJsonDefinitionDeletionReport
 	{
 		return IncludedBy.Num() > 0 || Usages.Num() > 0;
 	}
+
+	bool RequiresConfirmation() const
+	{
+		return !bScanned || HasBlockers();
+	}
 };
 
 /**

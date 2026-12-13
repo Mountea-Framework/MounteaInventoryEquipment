@@ -60,6 +60,7 @@ public class MounteaAdvancedInventorySystemEditor : ModuleRules
 
 				"BlueprintGraph",
 				"ToolMenus",
+				"ToolWidgets",
 				"AssetTools",
 				"GraphEditor",
 				"PropertyEditor",

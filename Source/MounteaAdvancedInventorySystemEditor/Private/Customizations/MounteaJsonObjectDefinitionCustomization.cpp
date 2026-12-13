@@ -33,7 +33,7 @@
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "Slate/SMounteaJsonDefinitionDependencyList.h"
 #include "Helpers/MounteaJsonDefinitionDeletionCheck.h"
-#include "Misc/MessageDialog.h"
+#include "Dialog/SMessageDialog.h"
 #include "Containers/Ticker.h"
 
 #define LOCTEXT_NAMESPACE "MounteaJsonObjectDefinitionCustomization"
@@ -260,8 +260,20 @@ namespace MounteaJsonObjectDefinitionCustomization
 
 		const FMounteaJsonDefinitionDeletionReport report = FMounteaJsonDefinitionDeletionCheck::Check(*cfg, key, FMounteaJsonDefinitionDependencyScanner::GetUsages(key));
 
-		if (report.HasBlockers() && FMessageDialog::Open(EAppMsgType::YesNo, FMounteaJsonDefinitionDeletionCheck::Describe(key, report)) != EAppReturnType::Yes)
-			return;
+		if (report.RequiresConfirmation())
+		{
+			const TSharedRef<SMessageDialog> dialog = SNew(SMessageDialog)
+				.Title(LOCTEXT("DeleteDefinitionTitle", "Confirm Definition Deletion"))
+				.Message(FMounteaJsonDefinitionDeletionCheck::Describe(key, report))
+				.UseRichText(false)
+				.Buttons({
+					SMessageDialog::FButton(LOCTEXT("DeleteAnyway", "Delete Anyway")),
+					SMessageDialog::FButton(LOCTEXT("CancelDelete", "Cancel")).SetFocus()
+				});
+
+			if (dialog->ShowModal() != 0)
+				return;
+		}
 
 		// Walk up to the map handle; the child just below it carries the index inside the map.
 		TSharedPtr<IPropertyHandle> child = StructHandle;

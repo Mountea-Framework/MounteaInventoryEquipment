@@ -415,6 +415,17 @@ bool FMounteaJsonDefinitionDeletionCheckTest::RunTest(const FString& Parameters)
 	const FMounteaJsonDefinitionDeletionReport lonelyReport = FMounteaJsonDefinitionDeletionCheck::Check(*config, TEXT("Lonely"), {});
 	TestFalse(TEXT("Unused key can be deleted"), lonelyReport.HasBlockers());
 
+	FMounteaJsonDefinitionDeletionReport unknownReport;
+	TestTrue(TEXT("No scan requires confirmation even without includes"), unknownReport.RequiresConfirmation());
+	const FString unknownDescription = FMounteaJsonDefinitionDeletionCheck::Describe(TEXT("Lonely"), unknownReport).ToString();
+	TestFalse(TEXT("Unknown usages are not described as known usage"), unknownDescription.Contains(TEXT("is still in use")));
+	TestTrue(TEXT("Unknown usages are disclosed"), unknownDescription.Contains(TEXT("usages are unknown")));
+	TestTrue(TEXT("Deletion confirmation is requested"), unknownDescription.Contains(TEXT("Delete anyway?")));
+	unknownReport.bScanned = true;
+	TestFalse(TEXT("Scanned unused definition requires no confirmation"), unknownReport.RequiresConfirmation());
+	unknownReport.IncludedBy.Add(TEXT("Parent"));
+	TestTrue(TEXT("Known includes still require confirmation"), unknownReport.RequiresConfirmation());
+
 	TArray<FMounteaJsonDefinitionUsage> usages;
 	for (int32 index = 0; index < 12; index++)
 	{

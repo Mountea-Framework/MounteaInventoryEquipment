@@ -52,7 +52,10 @@ FText FMounteaJsonDefinitionDeletionCheck::Describe(const FString& Key, const FM
 		lines.Add(FString::Printf(TEXT("%s: %s (x%d)"), *usage.Source, *usage.Path, usage.Count));
 	}
 
-	FString text = FString::Printf(TEXT("'%s' is still in use:\n"), *Key);
+	FString text = lines.IsEmpty()
+		? FString::Printf(TEXT("You are about to delete definition '%s'.\n"), *Key)
+		: FString::Printf(TEXT("'%s' is still in use:\n"), *Key);
+
 	const int32 shown = FMath::Min(lines.Num(), MaxListedEntries);
 	for (int32 index = 0; index < shown; index++)
 	{
