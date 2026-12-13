@@ -55,4 +55,13 @@ public:
 		TArray<UMounteaRecipeTemplate*>& OutRecipes,
 		TArray<UMounteaAdvancedInventoryLoadoutConfig*>& OutLoadouts,
 		FString& OutErrorMessage);
+
+	/**
+	 * Fills the JSON manifest of every item, recipe and loadout that has none.
+	 * Items are serialized from the asset itself; recipes and loadouts take the matching entity JSON
+	 * from their stored source file (matched by GUID). Nothing else on the assets is modified.
+	 *
+	 * @return Number of assets whose JSON was filled and saved.
+	 */
+	static int32 BackfillMissingJson();
 };

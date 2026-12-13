@@ -18,14 +18,17 @@
 #include "Statics/MounteaAdvancedInventoryRecipeEditorStatics.h"
 
 #include "Definitions/MounteaAdvancedInventoryLoadoutConfig.h"
+#include "Definitions/MounteaAdvancedInventoryLoadoutItem.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Logs/MounteaAdvancedInventoryLog.h"
 
 #include "Dom/JsonObject.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 
 bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFile(
 	TArray<UMounteaInventoryItemTemplate*>& OutItems,
@@ -306,3 +309,166 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 		OutItems.Num(), OutRecipes.Num(), OutLoadouts.Num());
 	return true;
 }
+
+int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
+{
+	int32 filled = 0;
+
+	const auto saveFilled = [&filled](UObject* Asset)
+	{
+		FString error;
+		Asset->MarkPackageDirty();
+
+		if (FMounteaInventoryImportHelpers::SaveExistingAssetPackage(Asset, error))
+			++filled;
+		else
+			LOG_ERROR(TEXT("[Json Backfill] Failed to save %s: %s"), *Asset->GetPathName(), *error);
+	};
+
+	// Items carry their own serializer, no source file needed.
+	for (UMounteaInventoryItemTemplate* item : UMounteaAdvancedInventoryItemTemplateEditorStatics::LoadAllExistingTemplates())
+	{
+		if (IsValid(item) && item->GetJson().IsEmpty() && item->CalculateJson())
+			saveFilled(item);
+	}
+
+	// Recipes and loadouts: only their source file holds the original JSON.
+	TMap<FGuid, UMounteaRecipeTemplate*> recipesByGuid;
+	TMap<FGuid, UMounteaAdvancedInventoryLoadoutConfig*> loadoutsByGuid;
+	TSet<FString> sources;
+
+	for (UMounteaRecipeTemplate* recipe : UMounteaAdvancedInventoryRecipeEditorStatics::LoadAllExistingRecipes())
+	{
+		if (IsValid(recipe) && recipe->GetJson().IsEmpty() && !recipe->GetSourceFilePath().IsEmpty())
+		{
+			recipesByGuid.Add(recipe->RecipeGuid, recipe);
+			sources.Add(recipe->GetSourceFilePath());
+		}
+	}
+
+	for (UMounteaAdvancedInventoryLoadoutConfig* loadout : UMounteaAdvancedInventoryLoadoutEditorStatics::LoadAllExistingLoadouts())
+	{
+		const bool missingItemJson = loadout && loadout->Items.ContainsByPredicate([](const UMounteaAdvancedInventoryLoadoutItem* Item)
+		{
+			return Item && Item->GetStoredJson_Implementation().IsEmpty();
+		});
+
+		if (IsValid(loadout) && (loadout->GetJson().IsEmpty() || missingItemJson) && !loadout->GetSourceFilePath().IsEmpty())
+		{
+			loadoutsByGuid.Add(loadout->Guid, loadout);
+			sources.Add(loadout->GetSourceFilePath());
+		}
+	}
+
+	const auto applyEntityJson = [&](const FString& Json)
+	{
+		TSharedPtr<FJsonObject> object;
+
+		if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), object) || !object.IsValid())
+			return;
+
+		FGuid guid;
+		FGuid::Parse(object->GetStringField(TEXT("guid")), guid);
+
+		const FString pretty = FMounteaInventoryImportHelpers::ToPrettyJson(object.ToSharedRef());
+
+		if (pretty.IsEmpty())
+			return;
+
+		// Remove on match so an entity listed twice (or in two sources) is only saved once.
+		UMounteaRecipeTemplate* recipe = nullptr;
+		UMounteaAdvancedInventoryLoadoutConfig* loadout = nullptr;
+
+		if (recipesByGuid.RemoveAndCopyValue(guid, recipe))
+		{
+			recipe->SetJson(pretty);
+			saveFilled(recipe);
+		}
+		else if (loadoutsByGuid.RemoveAndCopyValue(guid, loadout))
+		{
+			loadout->SetJson(pretty);
+
+			// Rows and Items are created in the same order by the importer; a mismatch means the asset was edited, so leave items alone.
+			const TArray<TSharedPtr<FJsonValue>>* rows = nullptr;
+
+			if (object->TryGetArrayField(TEXT("items"), rows) && rows->Num() == loadout->Items.Num())
+			{
+				for (int32 index = 0; index < rows->Num(); ++index)
+				{
+					const TSharedPtr<FJsonObject> row = (*rows)[index]->AsObject();
+
+					if (row.IsValid() && loadout->Items[index] && loadout->Items[index]->GetStoredJson_Implementation().IsEmpty())
+						loadout->Items[index]->SetJson(FMounteaInventoryImportHelpers::ToPrettyJson(row.ToSharedRef()));
+				}
+			}
+
+			saveFilled(loadout);
+		}
+	};
+
+	for (const FString& source : sources)
+	{
+		const FString extension = FPaths::GetExtension(source).ToLower();
+		FString error;
+
+		if (extension == TEXT("mnteainventory"))
+		{
+			TArray<uint8> bytes;
+			TMap<FString, FString> textFiles;
+			TMap<FString, TArray<uint8>> binaryFiles;
+
+			if (FMounteaInventoryZipHelper::LoadFileToBytes(source, bytes) && FMounteaInventoryZipHelper::ExtractEntries(bytes, textFiles, binaryFiles))
+			{
+				for (const TPair<FString, FString>& entry : textFiles)
+				{
+					if (entry.Key.EndsWith(TEXT(".json")) && (entry.Key.StartsWith(TEXT("crafting/")) || entry.Key.StartsWith(TEXT("loadouts/"))))
+						applyEntityJson(entry.Value);
+				}
+			}
+			else
+				LOG_WARNING(TEXT("[Json Backfill] Cannot read source: %s"), *source);
+
+			continue;
+		}
+
+		const bool isRecipe = extension == TEXT("mntearecipe") || extension == TEXT("mntearecipes");
+		const bool isLoadout = extension == TEXT("mntealoadout") || extension == TEXT("mntealoadouts");
+
+		if (!isRecipe && !isLoadout)
+			continue;
+
+		TArray<TArray<uint8>> archives;
+
+		if (!FMounteaInventoryZipHelper::ReadEntityArchives(source, isRecipe ? TEXT("mntearecipe") : TEXT("mntealoadout"),
+			isRecipe ? TEXT("mntearecipes") : TEXT("mntealoadouts"), archives, error))
+		{
+			LOG_WARNING(TEXT("[Json Backfill] Cannot read source %s: %s"), *source, *error);
+			continue;
+		}
+
+		for (const TArray<uint8>& archive : archives)
+		{
+			FString json, station;
+			TArray<FString> bundledItems;
+			const bool parsed = isRecipe
+				? UMounteaAdvancedInventoryRecipeEditorStatics::ParseRecipeFromZip(archive, json, bundledItems, station, error)
+				: UMounteaAdvancedInventoryLoadoutEditorStatics::ParseLoadoutFromZip(archive, json, bundledItems, error);
+
+			if (parsed)
+				applyEntityJson(json);
+		}
+	}
+
+	LOG_INFO(TEXT("[Json Backfill] Filled %d assets; %d recipes and %d loadouts still without JSON (source file missing or moved)"),
+		filled, recipesByGuid.Num(), loadoutsByGuid.Num());
+
+	return filled;
+}
+
+static FAutoConsoleCommand BackfillInventoryJsonCommand(
+	TEXT("Mountea.Inventory.BackfillJson"),
+	TEXT("Fills the JSON manifest of all item templates, recipes and loadouts that are missing it."),
+	FConsoleCommandDelegate::CreateStatic([]()
+	{
+		UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson();
+	}));
