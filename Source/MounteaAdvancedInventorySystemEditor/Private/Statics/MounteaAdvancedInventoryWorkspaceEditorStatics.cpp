@@ -310,6 +310,32 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 	return true;
 }
 
+bool UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillLoadoutText(
+	UMounteaAdvancedInventoryLoadoutConfig& Loadout, const FJsonObject& Json)
+{
+	bool changed = false;
+	FString name;
+
+	if (Loadout.LoadoutName.IsEmpty() && Json.TryGetStringField(TEXT("name"), name) && !name.IsEmpty())
+	{
+		Loadout.LoadoutName = FText::FromString(name);
+		changed = true;
+	}
+
+	const auto* defaults = GetDefault<UMounteaAdvancedInventoryLoadoutConfig>();
+	const bool needsDescription = Loadout.LoadoutDescription.IsEmpty() || Loadout.LoadoutDescription.EqualTo(defaults->LoadoutDescription);
+	FString description;
+
+	if (needsDescription && Json.TryGetStringField(TEXT("desc"), description) &&
+		!Loadout.LoadoutDescription.ToString().Equals(description, ESearchCase::CaseSensitive))
+	{
+		Loadout.LoadoutDescription = FText::FromString(description);
+		changed = true;
+	}
+
+	return changed;
+}
+
 int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 {
 	int32 filled = 0;
@@ -332,9 +358,9 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 			saveFilled(item);
 	}
 
-	// Recipes and loadouts: only their source file holds the original JSON.
 	TMap<FGuid, UMounteaRecipeTemplate*> recipesByGuid;
 	TMap<FGuid, UMounteaAdvancedInventoryLoadoutConfig*> loadoutsByGuid;
+	TSet<UMounteaAdvancedInventoryLoadoutConfig*> changedLoadouts;
 	TSet<FString> sources;
 
 	for (UMounteaRecipeTemplate* recipe : UMounteaAdvancedInventoryRecipeEditorStatics::LoadAllExistingRecipes())
@@ -348,12 +374,24 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 
 	for (UMounteaAdvancedInventoryLoadoutConfig* loadout : UMounteaAdvancedInventoryLoadoutEditorStatics::LoadAllExistingLoadouts())
 	{
-		const bool missingItemJson = loadout && loadout->Items.ContainsByPredicate([](const UMounteaAdvancedInventoryLoadoutItem* Item)
+		if (!IsValid(loadout))
+			continue;
+
+		const FString storedJson = loadout->GetJson();
+		TSharedPtr<FJsonObject> manifest;
+
+		if (!storedJson.IsEmpty() && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(storedJson), manifest) && manifest.IsValid())
+		{
+			if (BackfillLoadoutText(*loadout, *manifest))
+				changedLoadouts.Add(loadout);
+		}
+
+		const bool missingItemJson = loadout->Items.ContainsByPredicate([](const UMounteaAdvancedInventoryLoadoutItem* Item)
 		{
 			return Item && Item->GetStoredJson_Implementation().IsEmpty();
 		});
 
-		if (IsValid(loadout) && (loadout->GetJson().IsEmpty() || missingItemJson) && !loadout->GetSourceFilePath().IsEmpty())
+		if ((!manifest.IsValid() || missingItemJson) && !loadout->GetSourceFilePath().IsEmpty())
 		{
 			loadoutsByGuid.Add(loadout->Guid, loadout);
 			sources.Add(loadout->GetSourceFilePath());
@@ -387,6 +425,7 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 		else if (loadoutsByGuid.RemoveAndCopyValue(guid, loadout))
 		{
 			loadout->SetJson(pretty);
+			BackfillLoadoutText(*loadout, *object);
 
 			// Rows and Items are created in the same order by the importer; a mismatch means the asset was edited, so leave items alone.
 			const TArray<TSharedPtr<FJsonValue>>* rows = nullptr;
@@ -402,7 +441,7 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 				}
 			}
 
-			saveFilled(loadout);
+			changedLoadouts.Add(loadout);
 		}
 	};
 
@@ -459,7 +498,12 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 		}
 	}
 
-	LOG_INFO(TEXT("[Json Backfill] Filled %d assets; %d recipes and %d loadouts still without JSON (source file missing or moved)"),
+	for (UMounteaAdvancedInventoryLoadoutConfig* loadout : changedLoadouts)
+	{
+		saveFilled(loadout);
+	}
+
+	LOG_INFO(TEXT("[Json Backfill] Updated %d assets; %d recipes and %d loadouts still without JSON (source file missing or moved)"),
 		filled, recipesByGuid.Num(), loadoutsByGuid.Num());
 
 	return filled;
@@ -467,7 +511,7 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 
 static FAutoConsoleCommand BackfillInventoryJsonCommand(
 	TEXT("Mountea.Inventory.BackfillJson"),
-	TEXT("Fills the JSON manifest of all item templates, recipes and loadouts that are missing it."),
+	TEXT("Restores missing item, recipe and loadout JSON and fills missing loadout names and descriptions."),
 	FConsoleCommandDelegate::CreateStatic([]()
 	{
 		UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson();

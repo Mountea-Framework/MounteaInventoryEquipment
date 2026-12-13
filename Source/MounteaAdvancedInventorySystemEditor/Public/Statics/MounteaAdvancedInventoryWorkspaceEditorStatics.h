@@ -18,6 +18,7 @@
 class UMounteaInventoryItemTemplate;
 class UMounteaRecipeTemplate;
 class UMounteaAdvancedInventoryLoadoutConfig;
+class FJsonObject;
 
 /**
  * Editor-only static helpers for importing a full-workspace .mnteainventory file.
@@ -57,11 +58,12 @@ public:
 		FString& OutErrorMessage);
 
 	/**
-	 * Fills the JSON manifest of every item, recipe and loadout that has none.
-	 * Items are serialized from the asset itself; recipes and loadouts take the matching entity JSON
-	 * from their stored source file (matched by GUID). Nothing else on the assets is modified.
+	 * Restores missing manifests and fills unset loadout display text from stored or source JSON.
 	 *
-	 * @return Number of assets whose JSON was filled and saved.
+	 * @return Number of assets updated and saved.
 	 */
 	static int32 BackfillMissingJson();
+
+	/** Fills unset loadout text from an entity manifest. Returns true when either property changes. */
+	static bool BackfillLoadoutText(UMounteaAdvancedInventoryLoadoutConfig& Loadout, const FJsonObject& Json);
 };

@@ -27,6 +27,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Statics/MounteaAdvancedInventoryItemTemplateEditorStatics.h"
 #include "Statics/MounteaAdvancedInventoryLoadoutEditorStatics.h"
+#include "Statics/MounteaAdvancedInventoryWorkspaceEditorStatics.h"
 #include "UObject/Package.h"
 
 namespace MounteaLoadoutExchangeTest
@@ -163,6 +164,32 @@ bool FMounteaLoadoutExportRoundTripTest::RunTest(const FString& Parameters)
         }
         TestEqual(TEXT("Every selection has distinct identity"), seen.Num(), selection.Num());
     }
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaLoadoutTextBackfillTest,
+    "Mountea.InventorySystemEditor.LoadoutExchange.BackfillDisplayText",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FMounteaLoadoutTextBackfillTest::RunTest(const FString& Parameters)
+{
+    using FWorkspace = UMounteaAdvancedInventoryWorkspaceEditorStatics;
+    auto* loadout = NewObject<UMounteaAdvancedInventoryLoadoutConfig>();
+    FJsonObject manifest;
+    TestFalse(TEXT("Missing keys preserve defaults"), FWorkspace::BackfillLoadoutText(*loadout, manifest));
+    manifest.SetStringField(TEXT("name"), TEXT("NPC - Frosthold Guard"));
+    manifest.SetStringField(TEXT("desc"), TEXT("A guard on watch."));
+    TestTrue(TEXT("Defaults are eligible for backfill"), FWorkspace::BackfillLoadoutText(*loadout, manifest));
+    TestEqual(TEXT("Manifest name applied"), loadout->LoadoutName.ToString(), FString(TEXT("NPC - Frosthold Guard")));
+    TestEqual(TEXT("Manifest description applied"), loadout->LoadoutDescription.ToString(), FString(TEXT("A guard on watch.")));
+    TestFalse(TEXT("Repeat backfill skips populated fields"), FWorkspace::BackfillLoadoutText(*loadout, manifest));
+    loadout->LoadoutName = FText::FromString(TEXT("Custom name"));
+    loadout->LoadoutDescription = FText::GetEmpty();
+    TestTrue(TEXT("Empty description is filled independently"), FWorkspace::BackfillLoadoutText(*loadout, manifest));
+    TestEqual(TEXT("Authored name preserved"), loadout->LoadoutName.ToString(), FString(TEXT("Custom name")));
+    loadout->LoadoutName = FText::GetEmpty();
+    loadout->LoadoutDescription = FText::FromString(TEXT("Custom description"));
+    TestTrue(TEXT("Empty name is filled independently"), FWorkspace::BackfillLoadoutText(*loadout, manifest));
+    TestEqual(TEXT("Authored description preserved"), loadout->LoadoutDescription.ToString(), FString(TEXT("Custom description")));
     return true;
 }
 
