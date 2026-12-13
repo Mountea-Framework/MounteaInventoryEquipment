@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 #include "UObject/SavePackage.h"
 
 // ---------------------------------------------------------------------------
@@ -294,4 +295,16 @@ bool FMounteaInventoryImportHelpers::SaveExistingAssetPackage(UObject* Asset, FS
 	}
 
 	return true;
+}
+
+FString FMounteaInventoryImportHelpers::ToPrettyJson(const TSharedRef<FJsonObject>& JsonObject)
+{
+	FString json;
+	const TSharedRef<TJsonWriter<TCHAR, TPrettyJsonPrintPolicy<TCHAR>>> writer =
+		TJsonWriterFactory<TCHAR, TPrettyJsonPrintPolicy<TCHAR>>::Create(&json);
+
+	if (!FJsonSerializer::Serialize(JsonObject, writer))
+		return FString();
+
+	return json;
 }

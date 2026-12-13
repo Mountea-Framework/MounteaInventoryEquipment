@@ -352,6 +352,7 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::DeserializeLoadoutFromJson(
 		UMounteaInventoryItemTemplate* itemTemplate = ItemsByGuid.FindChecked(itemGuid);
 		auto* item = NewObject<UMounteaAdvancedInventoryLoadoutItem>(Loadout);
 		item->Guid = itemGuid;
+		item->SetJson(FMounteaInventoryImportHelpers::ToPrettyJson(row.ToSharedRef()));
 		item->ItemTemplate = itemTemplate;
 		item->BaseQuantity = static_cast<int32>(row->GetNumberField(TEXT("qty")));
 		double durability = 1.0;
@@ -379,6 +380,9 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::DeserializeLoadoutFromJson(
 
 	FGuid::Parse(JsonObject->GetStringField(TEXT("guid")), Loadout->Guid);
 	Loadout->Items = MoveTemp(newItems);
+
+	Loadout->SetJson(FMounteaInventoryImportHelpers::ToPrettyJson(JsonObject.ToSharedRef()));
+
 	return true;
 }
 

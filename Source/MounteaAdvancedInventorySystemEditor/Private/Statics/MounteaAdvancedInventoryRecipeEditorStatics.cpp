@@ -513,12 +513,7 @@ bool UMounteaAdvancedInventoryRecipeEditorStatics::DeserializeRecipeFromJson(
 
 	Recipe->RecipeIngredients = MoveTemp(ingredients);
 
-	FString jsonSource;
-	const TSharedRef<TJsonWriter<TCHAR, TPrettyJsonPrintPolicy<TCHAR>>> writer =
-		TJsonWriterFactory<TCHAR, TPrettyJsonPrintPolicy<TCHAR>>::Create(&jsonSource);
-
-	if (FJsonSerializer::Serialize(JsonObject.ToSharedRef(), writer))
-		Recipe->SetJson(jsonSource);
+	Recipe->SetJson(FMounteaInventoryImportHelpers::ToPrettyJson(JsonObject.ToSharedRef()));
 
 	return true;
 }

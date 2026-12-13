@@ -12,6 +12,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Dom/JsonObject.h"
 
 class UMounteaInventoryItemTemplate;
 
@@ -70,4 +71,7 @@ struct FMounteaInventoryImportHelpers
 	 * Calls MarkPackageDirty, SavePackage. Does not call FullyLoad or AssetCreated.
 	 */
 	static bool SaveExistingAssetPackage(UObject* Asset, FString& OutError);
+
+	/** Serializes a JSON object to the pretty-printed form stored in the assets' JsonManifest. Empty on failure. */
+	static FString ToPrettyJson(const TSharedRef<FJsonObject>& JsonObject);
 };
