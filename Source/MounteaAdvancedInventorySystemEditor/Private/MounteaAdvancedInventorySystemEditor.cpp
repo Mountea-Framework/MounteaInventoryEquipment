@@ -204,10 +204,10 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventorySettingsConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryThemeConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction>());
-		this->AssetActions.Add(MakeShared<FMounteaInventoryDropConfig_AssetAction>());
+		AssetActions.Add(MakeShared<FMounteaInventoryDropConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaLootingWidgetConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentSettingsConfig_AssetAction>());
-		this->AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentUIConfig_AssetAction>());
+		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentUIConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryItemTemplate_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryComponent_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryUIComponent_AssetAction>());
