@@ -14,7 +14,12 @@
 #include "Styling/MounteaAdvancedInventoryEditorStyle.h"
 #include "Settings/EditorStyleSettings.h"
 #include "Settings/MounteaAdvancedInventorySettingsEditor.h"
+#include "ContentBrowserModule.h"
+#include "IContentBrowserSingleton.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Widgets/Images/SImage.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/SWindow.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -155,5 +160,122 @@ TSharedRef<SWidget> MounteaInventoryEditorLayout::MakeLayout(TSharedRef<SWidget>
 		[
 			Content
 		];
+}
+
+TSharedRef<SWidget> MounteaInventoryEditorLayout::MakeHelpModal(TWeakPtr<SWidget> Owner, TSharedRef<SWidget> Help, FOnClicked OnClose)
+{
+	auto ownerSize = [Owner]()
+	{
+		const TSharedPtr<SWidget> pinned = Owner.Pin();
+		return pinned.IsValid() ? pinned->GetCachedGeometry().GetLocalSize() * 0.8f : FVector2D::ZeroVector;
+	};
+
+	return SNew(SBox)
+		[
+			SNew(SOverlay)
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Fill)
+			[
+				SNew(SBorder)
+				.BorderImage(FAppStyle::GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f))
+			]
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			[
+				SNew(SBox)
+				.WidthOverride_Lambda([ownerSize]()
+				{
+					return ownerSize().X;
+				})
+				.HeightOverride_Lambda([ownerSize]()
+				{
+					return ownerSize().Y;
+				})
+				[
+					SNew(SBorder)
+					.BorderImage(FAppStyle::GetBrush("ToolPanel.DarkGroupBorder"))
+					.BorderBackgroundColor(FAppStyle::GetSlateColor("DefaultForeground"))
+					.Padding(0)
+					[
+						SNew(SOverlay)
+						+ SOverlay::Slot()
+						[
+							Help
+						]
+						+ SOverlay::Slot()
+						.HAlign(HAlign_Right)
+						.VAlign(VAlign_Top)
+						.Padding(0)
+						[
+							SNew(SButton)
+							.ButtonStyle(FAppStyle::Get(), "SimpleButton")
+							.ContentPadding(FMargin(2))
+							.RenderTransformPivot(FVector2f(1.f, 1.f))
+							.RenderTransform(FSlateRenderTransform(FVector2f(25.f, 0.f)))
+							.OnClicked(OnClose)
+							[
+								SNew(SImage)
+								.Image(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Close"))
+								.ColorAndOpacity(FSlateColor::UseForeground())
+								.DesiredSizeOverride(FVector2D(16, 16))
+							]
+						]
+					]
+				]
+			]
+		];
+}
+
+bool MounteaInventoryEditorLayout::PickImportFolder(const FText& Title, TSharedRef<SWidget> Owner, FString& OutFolder)
+{
+	FString folder = TEXT("/Game");
+	bool accepted = false;
+	TSharedRef<SWindow> window = SNew(SWindow)
+		.Title(Title)
+		.ClientSize(FVector2D(500, 450))
+		.SupportsMinimize(false)
+		.SupportsMaximize(false);
+	TWeakPtr<SWindow> weakWindow = window;
+	FPathPickerConfig config;
+	config.DefaultPath = folder;
+	config.bAllowReadOnlyFolders = false;
+	config.OnPathSelected = FOnPathSelected::CreateLambda([&folder](const FString& Path)
+	{
+		folder = Path;
+	});
+	window->SetContent(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.FillHeight(1.f)
+		[
+			FModuleManager::LoadModuleChecked<FContentBrowserModule>("ContentBrowser").Get().CreatePathPicker(config)
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.HAlign(HAlign_Right)
+		.Padding(8.f)
+		[
+			SNew(SButton)
+			.Text(LOCTEXT("ImportHere", "Import Here"))
+			.OnClicked_Lambda([&accepted, weakWindow]()
+			{
+				accepted = true;
+
+				if (auto pinned = weakWindow.Pin())
+					pinned->RequestDestroyWindow();
+
+				return FReply::Handled();
+			})
+		]
+	);
+	FSlateApplication::Get().AddModalWindow(window, FSlateApplication::Get().FindWidgetWindow(Owner));
+
+	if (accepted)
+		OutFolder = folder;
+
+	return accepted;
 }
 #undef LOCTEXT_NAMESPACE

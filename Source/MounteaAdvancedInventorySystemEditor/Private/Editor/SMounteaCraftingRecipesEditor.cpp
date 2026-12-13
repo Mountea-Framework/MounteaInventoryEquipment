@@ -741,47 +741,9 @@ FReply SMounteaCraftingRecipesEditor::ImportRecipes()
 			return FReply::Handled();
 	}
 
-	FString folder = TEXT("/Game");
-	bool accepted = false;
-	TSharedRef<SWindow> window = SNew(SWindow)
-		.Title(LOCTEXT("ImportFolder", "Choose Recipe Import Folder"))
-		.ClientSize(FVector2D(500, 450))
-		.SupportsMinimize(false)
-		.SupportsMaximize(false);
-	TWeakPtr<SWindow> weakWindow = window;
-	FPathPickerConfig config;
-	config.DefaultPath = folder;
-	config.bAllowReadOnlyFolders = false;
-	config.OnPathSelected = FOnPathSelected::CreateLambda([&folder](const FString& Path)
-	{
-		folder = Path;
-	});
-	window->SetContent(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot()
-		.FillHeight(1.f)
-		[
-			FModuleManager::LoadModuleChecked<FContentBrowserModule>("ContentBrowser").Get().CreatePathPicker(config)
-		]
-		+ SVerticalBox::Slot()
-		.AutoHeight()
-		.HAlign(HAlign_Right)
-		.Padding(8.f)
-		[
-			SNew(SButton)
-			.Text(LOCTEXT("ImportHere", "Import Here"))
-			.OnClicked_Lambda([&accepted, weakWindow]()
-			{
-				accepted = true;
-				if (auto pinned = weakWindow.Pin())
-					pinned->RequestDestroyWindow();
-				return FReply::Handled();
-			})
-		]
-	);
-	FSlateApplication::Get().AddModalWindow(window, FSlateApplication::Get().FindWidgetWindow(AsShared()));
+	FString folder;
 
-	if (!accepted)
+	if (!MounteaInventoryEditorLayout::PickImportFolder(LOCTEXT("ImportFolder", "Choose Recipe Import Folder"), AsShared(), folder))
 		return FReply::Handled();
 
 	TArray<UMounteaRecipeTemplate*> imported;
@@ -868,69 +830,16 @@ FReply SMounteaCraftingRecipesEditor::ShowHelp()
 	if (this->HelpWidget.IsValid())
 		return FReply::Handled();
 
+	SAssignNew(this->HelpWidget, SMounteaItemTemplatesEditorHelp)
+		.Pages(TOptional<TMap<int32, FItemTemplateEditorPageConfig>>(GetDefault<UMounteaAdvancedInventorySettingsEditor>()->EditorRecipePages));
 	this->RootOverlay->AddSlot()
 	.HAlign(HAlign_Fill)
 	.VAlign(VAlign_Fill)
 	[
 		SAssignNew(this->HelpModalContent, SBox)
 		[
-			SNew(SOverlay)
-			+ SOverlay::Slot()
-			.HAlign(HAlign_Fill)
-			.VAlign(VAlign_Fill)
-			[
-				SNew(SBorder)
-				.BorderImage(FAppStyle::GetBrush("WhiteBrush"))
-				.BorderBackgroundColor(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f))
-			]
-			+ SOverlay::Slot()
-			.HAlign(HAlign_Center)
-			.VAlign(VAlign_Center)
-			[
-				SNew(SBox)
-				.WidthOverride_Lambda([this]()
-				{
-					const FVector2D parentSize = this->GetCachedGeometry().GetLocalSize();
-					return parentSize.X * 0.8f;
-				})
-				.HeightOverride_Lambda([this]()
-				{
-					const FVector2D parentSize = this->GetCachedGeometry().GetLocalSize();
-					return parentSize.Y * 0.8f;
-				})
-				[
-					SNew(SBorder)
-					.BorderImage(FAppStyle::GetBrush("ToolPanel.DarkGroupBorder"))
-					.BorderBackgroundColor(FAppStyle::GetSlateColor("DefaultForeground"))
-					.Padding(0)
-					[
-						SNew(SOverlay)
-						+ SOverlay::Slot()
-						[
-							SAssignNew(this->HelpWidget, SMounteaItemTemplatesEditorHelp)
-							.Pages(TOptional<TMap<int32, FItemTemplateEditorPageConfig>>(GetDefault<UMounteaAdvancedInventorySettingsEditor>()->EditorRecipePages))
-						]
-						+ SOverlay::Slot()
-						.HAlign(HAlign_Right)
-						.VAlign(VAlign_Top)
-						.Padding(0)
-						[
-							SNew(SButton)
-							.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-							.ContentPadding(FMargin(2))
-							.RenderTransformPivot(FVector2f(1.f, 1.f))
-							.RenderTransform(FSlateRenderTransform(FVector2f(25.f, 0.f)))
-							.OnClicked(this, &SMounteaCraftingRecipesEditor::OnCloseHelp)
-							[
-								SNew(SImage)
-								.Image(FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Close"))
-								.ColorAndOpacity(FSlateColor::UseForeground())
-								.DesiredSizeOverride(FVector2D(16, 16))
-							]
-						]
-					]
-				]
-			]
+			MounteaInventoryEditorLayout::MakeHelpModal(AsShared(), this->HelpWidget.ToSharedRef(),
+				FOnClicked::CreateSP(this, &SMounteaCraftingRecipesEditor::OnCloseHelp))
 		]
 	];
 

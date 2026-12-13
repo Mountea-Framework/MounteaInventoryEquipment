@@ -29,4 +29,10 @@ namespace MounteaInventoryEditorLayout
 	TSharedRef<SWidget> MakeBrowserDetails(TSharedRef<SWidget> Browser, TSharedRef<SWidget> Details,
 		TAttribute<float> BrowserMinimum, TAttribute<float> DetailsMinimum);
 	TSharedRef<SWidget> MakeLayout(TSharedRef<SWidget> Toolbar, TSharedRef<SWidget> Content);
+
+	/** Full-editor dimmed overlay hosting a tutorial widget at 80% of the owner's size, with a close button. */
+	TSharedRef<SWidget> MakeHelpModal(TWeakPtr<SWidget> Owner, TSharedRef<SWidget> Help, FOnClicked OnClose);
+
+	/** Modal Content Browser folder picker. Returns false when the user dismisses it without choosing. */
+	bool PickImportFolder(const FText& Title, TSharedRef<SWidget> Owner, FString& OutFolder);
 }
