@@ -213,7 +213,7 @@ FText UK2Node_SwitchWidgetCommand::GetToolTipHeading() const
 
 FText UK2Node_SwitchWidgetCommand::GetTooltipText() const
 {
-	return LOCTEXT("SwitchWidgetCommand_ToolTip", "Selects an output based on Widget Command from Project Settings");
+	return LOCTEXT("SwitchWidgetCommand_ToolTip", "Selects an output by widget command. Configure predefined commands in the Global UI Config asset.");
 }
 
 FText UK2Node_SwitchWidgetCommand::GetNodeTitle(ENodeTitleType::Type TitleType) const
