@@ -1185,6 +1185,19 @@ public:
 	static FString SelectInventoryCategory(const FString& CategoryId);
 
 	/**
+	 * Returns the selected sub-category key. The sub-category list is filtered to the selected main category,
+	 * and only main categories which have sub-categories are offered.
+	 *
+	 * @param MainCategory Main category key selected from the inventory settings.
+	 * @param SubCategory Sub-category key of the selected main category.
+	 * @return The selected sub-category key.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
+		meta=(MounteaGetter, MounteaInventoryCategoryPin="SubCategory", MounteaInventoryParentCategoryPin="MainCategory", Keywords="category,sub,key,id,get,select"),
+		DisplayName="Select Inventory Sub Category")
+	static FString SelectInventorySubCategory(const FString& MainCategory, const FString& SubCategory);
+
+	/**
 	 * Associates a UWidget with its owning inventory UI interface.
 	 *
 	 * @param Target The widget to associate with the owning inventory UI.

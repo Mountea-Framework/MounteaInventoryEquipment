@@ -764,6 +764,11 @@ FString UMounteaInventoryUIStatics::SelectInventoryCategory(const FString& Categ
 	return CategoryId;
 }
 
+FString UMounteaInventoryUIStatics::SelectInventorySubCategory(const FString& MainCategory, const FString& SubCategory)
+{
+	return SubCategory;
+}
+
 void UMounteaInventoryUIStatics::SetCategoryOwningInventoryUI(UWidget* Target,
 	const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& OwningInventoryUI)
 {
