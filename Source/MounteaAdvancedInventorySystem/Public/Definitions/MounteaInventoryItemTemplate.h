@@ -15,6 +15,7 @@
 #include "Engine/DataAsset.h"
 
 #include "GameplayTagContainer.h"
+#include "Interfaces/Data/MounteaInventoryJsonDataProvider.h"
 #include "Styling/SlateBrush.h"
 
 #include "MounteaInventoryItemTemplate.generated.h"
@@ -36,7 +37,7 @@ enum class EInventoryItemFlags : uint8;
  */
 UCLASS(ClassGroup=(Mountea), Blueprintable, BlueprintType, 
 	meta=(DisplayName = "Inventory Item Template"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryItemTemplate : public UPrimaryDataAsset
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryItemTemplate : public UPrimaryDataAsset, public IMounteaInventoryJsonDataProvider
 {
 	GENERATED_BODY()
 
@@ -280,6 +281,12 @@ protected:
 
 public:
 
+	// --- Json Data Provider -----
+	virtual FString GetStoredJson_Implementation() const override
+	{
+		return GetJson();
+	}
+	
 	FString GetJson() const;
 	void SetJson(const FString& Json);
 	bool CalculateJson();

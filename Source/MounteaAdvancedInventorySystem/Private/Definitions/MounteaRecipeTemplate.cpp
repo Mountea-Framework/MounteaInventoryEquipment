@@ -51,6 +51,8 @@ void UMounteaRecipeTemplate::PostEditChangeChainProperty(FPropertyChangedChainEv
 	RecipeIngredients[ingredientIndex] = NewObject<UMounteaRecipeIngredient>(this, ingredientClass, NAME_None, RF_Transactional);
 }
 
+#endif
+
 FString UMounteaRecipeTemplate::GetJson() const
 {
 	return JsonManifest;
@@ -60,6 +62,8 @@ void UMounteaRecipeTemplate::SetJson(const FString& Json)
 {
 	JsonManifest = Json;
 }
+
+#if WITH_EDITOR
 
 FString UMounteaRecipeTemplate::GetSourceFilePath() const
 {

@@ -15,6 +15,7 @@
 #include "GameplayTagContainer.h"
 #include "Engine/DataAsset.h"
 #include "Definitions/MounteaRecipeIngredient.h"
+#include "Interfaces/Data/MounteaInventoryJsonDataProvider.h"
 #include "MounteaRecipeTemplate.generated.h"
 
 class UMounteaInventoryItemTemplate;
@@ -25,7 +26,7 @@ class UMounteaInventoryItemTemplate_Recipe;
  */
 UCLASS(ClassGroup=(Mountea), Blueprintable, BlueprintType, 
 	meta=(DisplayName = "Inventory Recipe Entry"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaRecipeTemplate : public UPrimaryDataAsset
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaRecipeTemplate : public UPrimaryDataAsset, public IMounteaInventoryJsonDataProvider
 {
 	GENERATED_BODY()
 	
@@ -80,13 +81,13 @@ public:
 
 protected:
 
-#if WITH_EDITORONLY_DATA
 	// JSON source this recipe was imported from (set automatically by the import pipeline).
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
 		meta=(DisplayAsJson),
 		meta=(NoResetToDefault))
 	FString JsonManifest;
 
+#if WITH_EDITORONLY_DATA
 	// Absolute path to the file this recipe was imported from (set automatically by the import pipeline).
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
 		meta=(NoResetToDefault))
@@ -97,11 +98,17 @@ public:
 
 	virtual void PostDuplicate(EDuplicateMode::Type DuplicateMode) override;
 
-#if WITH_EDITOR
-	virtual void PostEditChangeChainProperty(FPropertyChangedChainEvent& PropertyChangedEvent) override;
+	// --- Json Data Provider -----
+	virtual FString GetStoredJson_Implementation() const override
+	{
+		return GetJson();
+	}
 
 	FString GetJson() const;
 	void SetJson(const FString& Json);
+
+#if WITH_EDITOR
+	virtual void PostEditChangeChainProperty(FPropertyChangedChainEvent& PropertyChangedEvent) override;
 
 	FString GetSourceFilePath() const;
 	void SetSourceFilePath(const FString& InPath);

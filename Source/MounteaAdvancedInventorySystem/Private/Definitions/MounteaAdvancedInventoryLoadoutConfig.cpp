@@ -22,6 +22,16 @@ void UMounteaAdvancedInventoryLoadoutConfig::PostDuplicate(EDuplicateMode::Type 
 		Guid = FGuid::NewGuid();
 }
 
+FString UMounteaAdvancedInventoryLoadoutConfig::GetJson() const
+{
+	return JsonManifest;
+}
+
+void UMounteaAdvancedInventoryLoadoutConfig::SetJson(const FString& Json)
+{
+	JsonManifest = Json;
+}
+
 #if WITH_EDITOR
 
 FString UMounteaAdvancedInventoryLoadoutConfig::GetSourceFilePath() const

@@ -13,6 +13,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Interfaces/Data/MounteaInventoryJsonDataProvider.h"
 #include "MounteaAdvancedInventoryLoadoutConfig.generated.h"
 
 class UMounteaAdvancedInventoryLoadoutItem;
@@ -28,7 +29,7 @@ class UMounteaAdvancedInventoryLoadoutItem;
  */
 UCLASS(ClassGroup=(Mountea), Blueprintable, BlueprintType, 
 	meta=(DisplayName = "Mountea Loadout Configuration"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryLoadoutConfig : public UPrimaryDataAsset
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryLoadoutConfig : public UPrimaryDataAsset, public IMounteaInventoryJsonDataProvider
 {
 	GENERATED_BODY()
 	
@@ -59,6 +60,12 @@ public:
 
 protected:
 
+	// JSON source this loadout was imported from (set automatically by the import pipeline).
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
+		meta=(DisplayAsJson),
+		meta=(NoResetToDefault))
+	FString JsonManifest;
+
 #if WITH_EDITORONLY_DATA
 	// Absolute path to the file this loadout was imported from (set automatically by the import pipeline).
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
@@ -69,6 +76,15 @@ protected:
 public:
 
 	virtual void PostDuplicate(EDuplicateMode::Type DuplicateMode) override;
+
+	// --- Json Data Provider -----
+	virtual FString GetStoredJson_Implementation() const override
+	{
+		return GetJson();
+	}
+
+	FString GetJson() const;
+	void SetJson(const FString& Json);
 
 #if WITH_EDITOR
 	FString GetSourceFilePath() const;

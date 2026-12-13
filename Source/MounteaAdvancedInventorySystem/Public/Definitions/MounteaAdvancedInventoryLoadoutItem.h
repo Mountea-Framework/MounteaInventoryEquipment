@@ -13,6 +13,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
+#include "Interfaces/Data/MounteaInventoryJsonDataProvider.h"
 #include "MounteaAdvancedInventoryLoadoutItem.generated.h"
 
 class UMounteaInventoryItemTemplate;
@@ -30,7 +31,7 @@ UCLASS(ClassGroup=(Mountea), BlueprintType, DefaultToInstanced, EditInlineNew,
 	AutoExpandCategories=("Mountea"),
 	HideCategories=("Cooking","Collision","Private"),
 	meta=(DisplayName="Mountea Inventory Loadout Item"))
-class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryLoadoutItem : public UObject
+class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaAdvancedInventoryLoadoutItem : public UObject, public IMounteaInventoryJsonDataProvider
 {
 	GENERATED_BODY()
 	
@@ -122,8 +123,25 @@ public:
 	FName DisplayName = NAME_None;
 #endif
 	
+	// --- Json Data Provider -----
+	virtual FString GetStoredJson_Implementation() const override
+	{
+		return JsonManifest;
+	}
+
+	void SetJson(const FString& Json)
+	{
+		JsonManifest = Json;
+	}
+
 protected:
-	
+
+	// JSON entry (loadout.json items[] row) this loadout item was imported from.
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Technical Data", AdvancedDisplay,
+		meta=(DisplayAsJson),
+		meta=(NoResetToDefault))
+	FString JsonManifest;
+
 	UFUNCTION()
 	static TArray<FName> GetAvailableSlotNames();
 	
