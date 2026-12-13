@@ -15,7 +15,7 @@
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Input/SButton.h"
 
-/** Common presentation and actions for the item and crafting recipe editors. */
+/** Shared actions for the item, recipe and loadout editors. */
 struct FMounteaInventoryEditorToolbarActions
 {
 	FOnClicked Create, Save, SaveAll, Import, ReimportAll, Export, Close, Help;
@@ -23,9 +23,17 @@ struct FMounteaInventoryEditorToolbarActions
 	TAttribute<bool> CanSaveAll = false;
 };
 
+enum class EMounteaInventoryEditorToolbarContext : uint8
+{
+	Item,
+	Recipe,
+	Loadout
+};
+
 namespace MounteaInventoryEditorLayout
 {
-	TSharedRef<SWidget> MakeToolbar(const FMounteaInventoryEditorToolbarActions& Actions, TSharedRef<SWidget> Search);
+	TSharedRef<SWidget> MakeToolbar(const FMounteaInventoryEditorToolbarActions& Actions, TSharedRef<SWidget> Search,
+		EMounteaInventoryEditorToolbarContext Context);
 	TSharedRef<SWidget> MakeBrowserDetails(TSharedRef<SWidget> Browser, TSharedRef<SWidget> Details,
 		TAttribute<float> BrowserMinimum, TAttribute<float> DetailsMinimum);
 	TSharedRef<SWidget> MakeLayout(TSharedRef<SWidget> Toolbar, TSharedRef<SWidget> Content);

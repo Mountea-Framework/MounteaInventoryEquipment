@@ -14,6 +14,7 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 #include "Editor/SMounteaCraftingRecipesEditor.h"
+#include "Editor/SMounteaLoadoutsEditor.h"
 #include "IDetailsView.h"
 #include "Misc/App.h"
 #include "Editor/MounteaItemTemplatesEditorHelp.h"
@@ -89,7 +90,7 @@ bool FMounteaInventorySharedToolbarTest::RunTest(const FString& Parameters)
 	Actions.Import = Bind(TEXT("Import")); Actions.ReimportAll = Bind(TEXT("ReimportAll")); Actions.Export = Bind(TEXT("Export"));
 	Actions.Close = Bind(TEXT("Close")); Actions.Help = Bind(TEXT("Help"));
 	Actions.CanSave = true; Actions.CanSaveAll = true;
-	const auto Toolbar = MounteaInventoryEditorLayout::MakeToolbar(Actions, SNullWidget::NullWidget);
+	const auto Toolbar = MounteaInventoryEditorLayout::MakeToolbar(Actions, SNullWidget::NullWidget, EMounteaInventoryEditorToolbarContext::Item);
 	const TArray<FString> Labels = {TEXT("New Template"), TEXT("Save Template"), TEXT("Save All Templates"),
 		TEXT("Import Template"), TEXT("Reimport All"), TEXT("Export Item"), TEXT("Close Template"), TEXT("Show Tutorial")};
 	for (const auto& Label : Labels)
@@ -99,9 +100,24 @@ bool FMounteaInventorySharedToolbarTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Every shared toolbar route invokes its own callback"), FString::Join(Invocations, TEXT(",")), FString(TEXT("New,Save,SaveAll,Import,ReimportAll,Export,Close,Help")));
 	Actions.CanSave = false; Actions.CanSaveAll = false;
-	const auto DisabledToolbar = MounteaInventoryEditorLayout::MakeToolbar(Actions, SNullWidget::NullWidget);
+	const auto DisabledToolbar = MounteaInventoryEditorLayout::MakeToolbar(Actions, SNullWidget::NullWidget, EMounteaInventoryEditorToolbarContext::Item);
 	TestFalse(TEXT("Save follows its enabled attribute"), FindButton(DisabledToolbar, TEXT("Save Template"))->IsEnabled());
 	TestFalse(TEXT("Save All follows its enabled attribute"), FindButton(DisabledToolbar, TEXT("Save All Templates"))->IsEnabled());
+	const auto RecipeToolbar = MounteaInventoryEditorLayout::MakeToolbar(Actions, SNullWidget::NullWidget,
+		EMounteaInventoryEditorToolbarContext::Recipe);
+	const TArray<FString> RecipeLabels = {TEXT("New Recipe"), TEXT("Save Recipe"), TEXT("Save All Recipes"),
+		TEXT("Import Recipe"), TEXT("Reimport All"), TEXT("Export Recipe"), TEXT("Close Recipe"), TEXT("Show Tutorial")};
+	for (const auto& Label : RecipeLabels)
+		TestTrue(*FString::Printf(TEXT("Recipe toolbar contains %s"), *Label), FindButton(RecipeToolbar, Label).IsValid());
+
+	const auto LoadoutEditor = SNew(SMounteaLoadoutsEditor);
+	const TArray<FString> LoadoutLabels = {TEXT("New Loadout"), TEXT("Save Loadout"), TEXT("Save All Loadouts"),
+		TEXT("Import Loadout"), TEXT("Reimport All"), TEXT("Export Loadout"), TEXT("Close Loadout"), TEXT("Show Tutorial")};
+	for (const auto& Label : LoadoutLabels)
+	{
+		TestTrue(*FString::Printf(TEXT("Loadouts editor contains %s"), *Label), FindButton(LoadoutEditor, Label).IsValid());
+	}
+
 	const auto Layout = MounteaInventoryEditorLayout::MakeLayout(Toolbar,
 		MounteaInventoryEditorLayout::MakeBrowserDetails(SNullWidget::NullWidget, SNullWidget::NullWidget, 100.f, 200.f));
 	TArray<TSharedRef<SWidget>> Splitters; FindWidgets(Layout, TEXT("SSplitter"), Splitters);
@@ -186,8 +202,8 @@ bool FMounteaCraftingRecipesEditorLifecycleTest::RunTest(const FString& Paramete
 	Editor->SelectionChanged(nullptr, ESelectInfo::Direct);
 	TestTrue(TEXT("Empty browser selection falls back to the hidden draft"), Editor->Current.Get() == StartupDraft.Get());
 	TestTrue(TEXT("Untouched default draft can be closed without prompting"), Editor->CanCloseEditor());
-	const auto SaveButton = FindButton(Editor.ToSharedRef(), TEXT("Save Template"));
-	if (TestTrue(TEXT("Recipe editor provides the shared Save Template button"), SaveButton.IsValid()))
+	const auto SaveButton = FindButton(Editor.ToSharedRef(), TEXT("Save Recipe"));
+	if (TestTrue(TEXT("Recipe editor provides the Save Recipe button"), SaveButton.IsValid()))
 		TestTrue(TEXT("Default draft can be saved before its first edit"), SaveButton->IsEnabled());
 	CollectGarbage(RF_NoFlags);
 	TestTrue(TEXT("Default draft survives garbage collection while its editor is open"), StartupDraft.IsValid());
@@ -216,8 +232,8 @@ bool FMounteaCraftingRecipesEditorLifecycleTest::RunTest(const FString& Paramete
 		TestEqual(TEXT("Closing a saved recipe preserves the saved browser list"), Editor->Recipes.Num(), RecipeCount);
 		Editor->Tree->SetSelection(AssetRow, ESelectInfo::Direct);
 	}
-	const auto NewButton = FindButton(Editor.ToSharedRef(), TEXT("New Template"));
-	if (!TestTrue(TEXT("Recipe editor provides the shared New Template button"), NewButton.IsValid())) return false;
+	const auto NewButton = FindButton(Editor.ToSharedRef(), TEXT("New Recipe"));
+	if (!TestTrue(TEXT("Recipe editor provides the New Recipe button"), NewButton.IsValid())) return false;
 	NewButton->SimulateClick();
 	if (!TestNotNull(TEXT("New toolbar action creates a draft"), Editor->Draft.Get())) return false;
 	TestTrue(TEXT("New replaces the untouched default draft"), Editor->Draft.Get() != StartupDraft.Get());
@@ -244,8 +260,8 @@ bool FMounteaCraftingRecipesEditorLifecycleTest::RunTest(const FString& Paramete
 	TestEqual(TEXT("Duplicating retains recipe data"), Editor->Draft->QuantityPerCreation, OriginalQuantity);
 	Editor->bDraftDirty = false;
 	TWeakObjectPtr<UMounteaRecipeTemplate> ClosedDraft = Editor->Draft.Get();
-	const auto CloseButton = FindButton(Editor.ToSharedRef(), TEXT("Close Template"));
-	if (TestTrue(TEXT("Recipe editor provides the shared Close Template button"), CloseButton.IsValid())) CloseButton->SimulateClick();
+	const auto CloseButton = FindButton(Editor.ToSharedRef(), TEXT("Close Recipe"));
+	if (TestTrue(TEXT("Recipe editor provides the Close Recipe button"), CloseButton.IsValid())) CloseButton->SimulateClick();
 	TestTrue(TEXT("Close retains the unsaved draft like the item editor"), Editor->Draft.Get() == ClosedDraft.Get());
 	TestTrue(TEXT("Close keeps draft details visible"), Editor->Current.Get() == ClosedDraft.Get());
 	TestEqual(TEXT("Close leaves no saved browser selection"), Editor->Tree->GetSelectedItems().Num(), 0);

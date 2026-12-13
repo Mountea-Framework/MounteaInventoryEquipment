@@ -1219,7 +1219,8 @@ TSharedRef<SWidget> SMounteaInventoryTemplateEditor::CreateToolbar()
 	return MounteaInventoryEditorLayout::MakeToolbar(
 	    actions, SAssignNew(SearchFilterWidget, SMounteaInventoryTemplateSearchFilter)
 	        .OnSearchTextChanged(this, &SMounteaInventoryTemplateEditor::OnSearchTextChanged)
-	        .OnFiltersChanged(this, &SMounteaInventoryTemplateEditor::OnFiltersChanged));
+	        .OnFiltersChanged(this, &SMounteaInventoryTemplateEditor::OnFiltersChanged),
+		EMounteaInventoryEditorToolbarContext::Item);
 }
 
 FReply SMounteaInventoryTemplateEditor::ImportTemplateAction()

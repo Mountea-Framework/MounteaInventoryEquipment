@@ -30,8 +30,74 @@
 
 #define LOCTEXT_NAMESPACE "MounteaInventoryEditorLayout"
 
-TSharedRef<SWidget> MounteaInventoryEditorLayout::MakeToolbar(const FMounteaInventoryEditorToolbarActions& Actions, TSharedRef<SWidget> Search)
+TSharedRef<SWidget> MounteaInventoryEditorLayout::MakeToolbar(const FMounteaInventoryEditorToolbarActions& Actions, TSharedRef<SWidget> Search,
+	EMounteaInventoryEditorToolbarContext Context)
 {
+	FText newLabel;
+	FText newTooltip;
+	FText saveLabel;
+	FText saveTooltip;
+	FText saveAllLabel;
+	FText saveAllTooltip;
+	FText importLabel;
+	FText importTooltip;
+	FText reimportTooltip;
+	FText exportLabel;
+	FText exportTooltip;
+	FText closeLabel;
+	FText closeTooltip;
+
+	switch (Context)
+	{
+	case EMounteaInventoryEditorToolbarContext::Item:
+		newLabel = LOCTEXT("New", "New Template");
+		newTooltip = LOCTEXT("NewTip", "Create new empty template");
+		saveLabel = LOCTEXT("Save", "Save Template");
+		saveTooltip = LOCTEXT("SaveTip", "Save the current template");
+		saveAllLabel = LOCTEXT("SaveAll", "Save All Templates");
+		saveAllTooltip = LOCTEXT("SaveAllTip", "Save all unsaved templates.");
+		importLabel = LOCTEXT("Import", "Import Template");
+		importTooltip = LOCTEXT("ImportTip", "Import single or multiple templates from source files.");
+		reimportTooltip = LOCTEXT("ReimportAllTip", "Update all existing templates from their recorded source files, including templates hidden by search or filters.");
+		exportLabel = LOCTEXT("Export", "Export Item");
+		exportTooltip = LOCTEXT("ExportTip", "Export all selected templates to new source files.");
+		closeLabel = LOCTEXT("Close", "Close Template");
+		closeTooltip = LOCTEXT("CloseTip", "Close current template and return to blank canvas.");
+		break;
+
+	case EMounteaInventoryEditorToolbarContext::Recipe:
+		newLabel = LOCTEXT("NewRecipe", "New Recipe");
+		newTooltip = LOCTEXT("NewRecipeTip", "Create a new empty recipe.");
+		saveLabel = LOCTEXT("SaveRecipe", "Save Recipe");
+		saveTooltip = LOCTEXT("SaveRecipeTip", "Save the current recipe.");
+		saveAllLabel = LOCTEXT("SaveAllRecipes", "Save All Recipes");
+		saveAllTooltip = LOCTEXT("SaveAllRecipesTip", "Save all unsaved recipes.");
+		importLabel = LOCTEXT("ImportRecipe", "Import Recipe");
+		importTooltip = LOCTEXT("ImportRecipeTip", "Import recipes from a single recipe file or bundle.");
+		reimportTooltip = LOCTEXT("ReimportAllRecipesTip", "Update all existing recipes from their recorded source files, including recipes hidden by search or filters.");
+		exportLabel = LOCTEXT("ExportRecipe", "Export Recipe");
+		exportTooltip = LOCTEXT("ExportRecipeTip", "Export the selected recipes to a single recipe file or bundle.");
+		closeLabel = LOCTEXT("CloseRecipe", "Close Recipe");
+		closeTooltip = LOCTEXT("CloseRecipeTip", "Close the selected recipe and return to the draft.");
+		break;
+
+	case EMounteaInventoryEditorToolbarContext::Loadout:
+		newLabel = LOCTEXT("NewLoadout", "New Loadout");
+		newTooltip = LOCTEXT("NewLoadoutTip", "Create a new loadout asset.");
+		saveLabel = LOCTEXT("SaveLoadout", "Save Loadout");
+		saveTooltip = LOCTEXT("SaveLoadoutTip", "Save the selected loadouts.");
+		saveAllLabel = LOCTEXT("SaveAllLoadouts", "Save All Loadouts");
+		saveAllTooltip = LOCTEXT("SaveAllLoadoutsTip", "Save all unsaved loadouts.");
+		importLabel = LOCTEXT("ImportLoadout", "Import Loadout");
+		importTooltip = LOCTEXT("ImportLoadoutTip", "Import loadouts from a single loadout file or bundle.");
+		reimportTooltip = LOCTEXT("ReimportAllLoadoutsTip", "Update all existing loadouts from their recorded source files, including loadouts hidden by search or filters.");
+		exportLabel = LOCTEXT("ExportLoadout", "Export Loadout");
+		exportTooltip = LOCTEXT("ExportLoadoutTip", "Export the selected loadouts to a single loadout file or bundle.");
+		closeLabel = LOCTEXT("CloseLoadout", "Close Loadout");
+		closeTooltip = LOCTEXT("CloseLoadoutTip", "Clear the loadout selection and the Details panel.");
+		break;
+	}
+
 	TSharedRef<SHorizontalBox> bar = SNew(SHorizontalBox);
 	auto addButton = [&bar](const FText& Label, const FText& Tooltip, const FSlateBrush* Icon, FOnClicked Click, TAttribute<bool> Enabled)
 	{
@@ -85,15 +151,15 @@ TSharedRef<SWidget> MounteaInventoryEditorLayout::MakeToolbar(const FMounteaInve
 			.Orientation(Orient_Vertical)
 		];
 	};
-	addButton(LOCTEXT("New", "New Template"), LOCTEXT("NewTip", "Create new empty template"), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Add"), Actions.Create, true);
-	addButton(LOCTEXT("Save", "Save Template"), LOCTEXT("SaveTip", "Save the current template"), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Save"), Actions.Save, Actions.CanSave);
-	addButton(LOCTEXT("SaveAll", "Save All Templates"), LOCTEXT("SaveAllTip", "Save all unsaved templates."), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.SaveMultiple"), Actions.SaveAll, Actions.CanSaveAll);
+	addButton(newLabel, newTooltip, FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Add"), Actions.Create, true);
+	addButton(saveLabel, saveTooltip, FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Save"), Actions.Save, Actions.CanSave);
+	addButton(saveAllLabel, saveAllTooltip, FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.SaveMultiple"), Actions.SaveAll, Actions.CanSaveAll);
 	separator();
-	addButton(LOCTEXT("Import", "Import Template"), LOCTEXT("ImportTip", "Import single or multiple templates from source files."), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Import"), Actions.Import, true);
-	addButton(LOCTEXT("ReimportAll", "Reimport All"), LOCTEXT("ReimportAllTip", "Update all existing templates from their recorded source files, including templates hidden by search or filters."), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.ReimportAll"), Actions.ReimportAll, true);
-	addButton(LOCTEXT("Export", "Export Item"), LOCTEXT("ExportTip", "Export all selected templates to new source files."), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Export"), Actions.Export, true);
+	addButton(importLabel, importTooltip, FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Import"), Actions.Import, true);
+	addButton(LOCTEXT("ReimportAll", "Reimport All"), reimportTooltip, FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.ReimportAll"), Actions.ReimportAll, true);
+	addButton(exportLabel, exportTooltip, FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Export"), Actions.Export, true);
 	separator();
-	addButton(LOCTEXT("Close", "Close Template"), LOCTEXT("CloseTip", "Close current template and return to blank canvas."), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Close"), Actions.Close, true);
+	addButton(closeLabel, closeTooltip, FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Close"), Actions.Close, true);
 	separator();
 	addButton(LOCTEXT("Help", "Show Tutorial"), LOCTEXT("HelpTip", "Show a quick tutorial explaining how to work with this editor."), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Tutorial"), Actions.Help, true);
 	separator();

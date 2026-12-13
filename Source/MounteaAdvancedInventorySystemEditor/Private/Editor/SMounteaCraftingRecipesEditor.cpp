@@ -186,7 +186,7 @@ TSharedRef<SWidget> SMounteaCraftingRecipesEditor::CreateToolbar()
 		{
 			SearchText = Text.ToString();
 			RefreshRecipes();
-		}));
+		}), EMounteaInventoryEditorToolbarContext::Recipe);
 }
 
 void SMounteaCraftingRecipesEditor::RefreshRecipes()

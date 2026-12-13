@@ -211,7 +211,7 @@ TSharedRef<SWidget> SMounteaLoadoutsEditor::CreateToolbar()
 		{
 			SearchText = Text.ToString();
 			RefreshLoadouts();
-		}));
+		}), EMounteaInventoryEditorToolbarContext::Loadout);
 }
 
 void SMounteaLoadoutsEditor::RefreshLoadouts()
