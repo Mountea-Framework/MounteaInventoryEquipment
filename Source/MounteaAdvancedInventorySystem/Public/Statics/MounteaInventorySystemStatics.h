@@ -224,6 +224,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintInternalUseOnly,Category = "Mountea|Inventory & Equipment|Payloads",
 		meta=(DefaultToSelf="Target"))
+	static bool SetInt64PropertyValue(UObject* Target, FName PropertyName, int64 Value);
+
+	UFUNCTION(BlueprintCallable, BlueprintInternalUseOnly,Category = "Mountea|Inventory & Equipment|Payloads",
+		meta=(DefaultToSelf="Target"))
 	static bool SetFloatPropertyValue(UObject* Target, FName PropertyName, float Value);
 
 	UFUNCTION(BlueprintCallable, BlueprintInternalUseOnly, Category = "Mountea|Inventory & Equipment|Payloads",

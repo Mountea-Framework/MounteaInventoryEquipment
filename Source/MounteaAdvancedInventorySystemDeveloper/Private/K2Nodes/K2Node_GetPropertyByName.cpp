@@ -77,6 +77,7 @@ bool UK2Node_GetPropertyByName::IsConnectionDisallowed(const UEdGraphPin* MyPin,
 
 		bool bSupported = false;
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Int);
+		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Int64);
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Real);
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Boolean);
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_String);

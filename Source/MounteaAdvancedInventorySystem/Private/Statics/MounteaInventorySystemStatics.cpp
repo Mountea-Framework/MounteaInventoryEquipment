@@ -258,6 +258,11 @@ bool UMounteaInventorySystemStatics::SetIntPropertyValue(UObject* Target, const 
 	return Target ? SetPropertyValueInternal<int32, FIntProperty>(Target, PropertyName, Value) : false;
 }
 
+bool UMounteaInventorySystemStatics::SetInt64PropertyValue(UObject* Target, const FName PropertyName, const int64 Value)
+{
+	return SetPropertyValueInternal<int64, FInt64Property>(Target, PropertyName, Value);
+}
+
 bool UMounteaInventorySystemStatics::SetFloatPropertyValue(UObject* Target, const FName PropertyName, const float Value)
 {
 	return Target ? SetPropertyValueInternal<float, FFloatProperty>(Target, PropertyName, Value) : false;

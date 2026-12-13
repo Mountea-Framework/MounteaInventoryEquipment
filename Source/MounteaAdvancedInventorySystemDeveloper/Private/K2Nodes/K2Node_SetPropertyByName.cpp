@@ -76,6 +76,7 @@ bool UK2Node_SetPropertyByName::IsConnectionDisallowed(const UEdGraphPin* MyPin,
 
 		bool bSupported = false;
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Int);
+		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Int64);
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Real);
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_Boolean);
 		bSupported |= (OtherPin->PinType.PinCategory == UEdGraphSchema_K2::PC_String);
@@ -138,9 +139,12 @@ UFunction* UK2Node_SetPropertyByName::GetTargetFunction(const UEdGraphPin* Value
 	
 	const FEdGraphPinType& effectiveType = GetEffectiveType(ValuePin);
 
-	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Int || 
-		effectiveType.PinCategory == UEdGraphSchema_K2::PC_Int64)
+	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Int)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaInventorySystemStatics, SetIntPropertyValue));
+
+	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Int64)
+		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaInventorySystemStatics, SetInt64PropertyValue));
+
 	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Real)
 		return staticsClass->FindFunctionByName(GET_FUNCTION_NAME_CHECKED(UMounteaInventorySystemStatics, SetFloatPropertyValue));
 	if (effectiveType.PinCategory == UEdGraphSchema_K2::PC_Boolean)
