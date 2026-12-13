@@ -116,7 +116,7 @@ TSharedRef<SWidget> MounteaInventoryTreeRows::MakeAssetContent(const FMounteaInv
 			.OnClicked(Callback)
 			[
 				SNew(SImage)
-				.Image(FAppStyle::GetBrush(Icon))
+				.Image(FMounteaAdvancedInventoryEditorStyle::GetBrush(Icon))
 				.ColorAndOpacity(FSlateColor::UseForeground())
 				.DesiredSizeOverride(FVector2D(16, 16))
 			];
@@ -185,25 +185,25 @@ TSharedRef<SWidget> MounteaInventoryTreeRows::MakeAssetContent(const FMounteaInv
 					.AutoWidth()
 					.Padding(2, 0)
 					[
-						actionButton("Icons.Plus", LOCTEXT("Add", "Add an item"), Presentation.Add)
+						actionButton("MAISStyleSet.Add", LOCTEXT("Add", "Add an item"), Presentation.Add)
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
 					.Padding(2, 0)
 					[
-						actionButton("Icons.FolderOpen", LOCTEXT("Locate", "Navigate to folder in Content Browser"), Presentation.Locate)
+						actionButton("MAISStyleSet.FolderOpen", LOCTEXT("Locate", "Navigate to folder in Content Browser"), Presentation.Locate)
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
 					.Padding(2, 0)
 					[
-						actionButton("Icons.Duplicate", LOCTEXT("Duplicate", "Duplicate this entry"), Presentation.Duplicate)
+						actionButton("MAISStyleSet.Duplicate", LOCTEXT("Duplicate", "Duplicate this entry"), Presentation.Duplicate)
 					]
 					+ SHorizontalBox::Slot()
 					.AutoWidth()
 					.Padding(2, 0)
 					[
-						actionButton("Icons.Delete", LOCTEXT("Delete", "Delete this entry"), Presentation.Delete)
+						actionButton("MAISStyleSet.Delete", LOCTEXT("Delete", "Delete this entry"), Presentation.Delete)
 					]
 				]
 			]

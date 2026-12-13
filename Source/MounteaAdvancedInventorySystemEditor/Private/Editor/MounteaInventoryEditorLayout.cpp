@@ -85,7 +85,7 @@ TSharedRef<SWidget> MounteaInventoryEditorLayout::MakeToolbar(const FMounteaInve
 			.Orientation(Orient_Vertical)
 		];
 	};
-	addButton(LOCTEXT("New", "New Template"), LOCTEXT("NewTip", "Create new empty template"), FAppStyle::GetBrush("Icons.Plus"), Actions.Create, true);
+	addButton(LOCTEXT("New", "New Template"), LOCTEXT("NewTip", "Create new empty template"), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Add"), Actions.Create, true);
 	addButton(LOCTEXT("Save", "Save Template"), LOCTEXT("SaveTip", "Save the current template"), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.Save"), Actions.Save, Actions.CanSave);
 	addButton(LOCTEXT("SaveAll", "Save All Templates"), LOCTEXT("SaveAllTip", "Save all unsaved templates."), FMounteaAdvancedInventoryEditorStyle::GetBrush("MAISStyleSet.SaveMultiple"), Actions.SaveAll, Actions.CanSaveAll);
 	separator();
