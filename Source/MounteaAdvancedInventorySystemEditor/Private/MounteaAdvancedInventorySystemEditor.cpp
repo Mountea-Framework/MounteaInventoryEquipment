@@ -28,6 +28,7 @@
 #include "AssetActions/MounteaAdvancedInventoryGlobalConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction.h"
 #include "AssetActions/MounteaInventoryDropConfig_AssetAction.h"
+#include "AssetActions/MounteaLootingWidgetConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryInteractiveWidgetEnvConfig_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryItemTemplate_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryCraftingUIConfig_AssetAction.h"
@@ -176,6 +177,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 				TEXT("MounteaInventoryScriptableAction"),
 				TEXT("MounteaInventoryUIComponent"),
 				TEXT("MounteaJsonObject"),
+				TEXT("MounteaLootingWidgetConfig"),
 				TEXT("MounteaRecipeIngredient"),
 				TEXT("MounteaRecipeTemplate"),
 				TEXT("MounteaSelectableInventoryItemAction")
@@ -203,6 +205,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryThemeConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryInteractiveWidgetConfig_AssetAction>());
 		this->AssetActions.Add(MakeShared<FMounteaInventoryDropConfig_AssetAction>());
+		AssetActions.Add(MakeShared<FMounteaLootingWidgetConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentSettingsConfig_AssetAction>());
 		this->AssetActions.Add(MakeShared<FMounteaAdvancedEquipmentUIConfig_AssetAction>());
 		AssetActions.Add(MakeShared<FMounteaAdvancedInventoryItemTemplate_AssetAction>());
