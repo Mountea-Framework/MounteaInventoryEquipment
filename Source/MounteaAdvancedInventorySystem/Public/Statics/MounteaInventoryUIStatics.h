@@ -83,7 +83,8 @@ public:
 	 * @return Inventory UI Manager if possible, null otherwise.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory UI Manager")
 	static UObject* GetInventoryUIManager(AActor* FromActor);
 
 
@@ -339,7 +340,8 @@ public:
 	 * @note Cached geometry must be valid (call after first frame/tick).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|UI|Helpers", 
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Center List Item At Index")
 	static void CenterListItemAtIndex(class UPanelWidget* ListWidget, int32 SelectedIndex);
 	
 	/**
@@ -366,7 +368,8 @@ public:
 	 * @param NewSize Size to apply.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|UI|Helpers", 
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Font Size")
 	static FSlateFontInfo SetFontSize(const FSlateFontInfo& Font, const int32 NewSize);
 	
 	/**
@@ -376,7 +379,8 @@ public:
 	 * @param NewTypeface Typeface to apply.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Mountea|Inventory & Equipment|UI|Helpers", 
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Font Typeface")
 	static FSlateFontInfo SetFontTypeface(const FSlateFontInfo& Font, const FName& NewTypeface);
 	
 	/**
@@ -996,7 +1000,8 @@ public:
 	 * @param NewOwningInventoryUI A TScriptInterface reference to the inventory UI interface that owns this widget.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Base",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Owning Inventory UI")
 	static void SetOwningInventoryUI(UWidget* Target, const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& NewOwningInventoryUI);
 	
 #pragma endregion
@@ -1011,7 +1016,8 @@ public:
 	 * @param SelectedCategoryId The identifier of the selected category that needs to be processed by the target.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Inventory",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Category Selected")
 	static void CategorySelected(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target, const FString& SelectedCategoryId);
 
 	/**
@@ -1021,7 +1027,8 @@ public:
 	 * @return The selected category ID as a string. Returns "none" if the target object is invalid or the operation fails.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Inventory|Inventory",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Selected Category Id")
 	static FString GetSelectedCategoryId(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
 
 	/**
@@ -1032,7 +1039,8 @@ public:
 	 * @param ItemGuid A FGuid that uniquely identifies the item being selected within the inventory.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Inventory",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Item Selected")
 	static void ItemSelected(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target, const FGuid& ItemGuid);
 
 	/**
@@ -1042,7 +1050,8 @@ public:
 	 * @return FGuid of the selected item if the interface is valid; otherwise, returns an empty FGuid.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Inventory|Inventory",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Selected Item Guid")
 	static FGuid GetSelectedItemGuid(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
 	
 	/**
@@ -1079,7 +1088,8 @@ public:
 	 * @return The parent inventory interface that manages the items and slots
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Inventory|Inventory",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Parent Inventory")
 	static TScriptInterface<IMounteaAdvancedInventoryInterface> GetParentInventory(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target);
 
 	/**
@@ -1088,7 +1098,8 @@ public:
 	 * @param NewParentInventory The inventory interface to associate with this UI
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Inventory",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Parent Inventory")
 	static void SetParentInventory(const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& Target, const TScriptInterface<IMounteaAdvancedInventoryInterface>& NewParentInventory);
 
 	/**
@@ -1098,7 +1109,8 @@ public:
 	 * @param OwningInventoryUI The owning inventory UI interface implementation to be set on the target widget.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Inventory",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Inventory Owning Inventory UI")
 	static void SetInventoryOwningInventoryUI(UWidget* Target, const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& OwningInventoryUI);
 	
 #pragma endregion
@@ -1113,7 +1125,8 @@ public:
 	 * @param OwningInventoryUI The inventory UI interface to associate with the widget.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Categories Wrapper Owning Inventory UI")
 	static void SetCategoriesWrapperOwningInventoryUI(UWidget* Target, const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& OwningInventoryUI);
 
 	/**
@@ -1124,7 +1137,8 @@ public:
 	 * @param ActiveCategoryId The category ID to set as active.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Active Category Id")
 	static void SetActiveCategoryId(UWidget* Target, const FString& ActiveCategoryId);
 
 	/**
@@ -1138,7 +1152,8 @@ public:
 	 * @return The active category ID as a string if the widget is valid and conforms to the interface, or "none" as a default fallback.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Active Category Id")
 	static FString GetActiveCategoryId(UWidget* Target);
 	
 #pragma endregion
@@ -1158,7 +1173,8 @@ public:
 	 * @param CategoryId The identifier of the inventory category to be assigned to the widget.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Inventory Category Key")
 	static void SetInventoryCategoryKey(UWidget* Target, const FString& CategoryId);
 
 	/**
@@ -1170,7 +1186,8 @@ public:
 	 *         Returns "none" if the Target is invalid or does not implement the interface.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Inventory Category Key")
 	static FString GetInventoryCategoryKey(UWidget* Target);
 
 	/**
@@ -1204,7 +1221,8 @@ public:
 	 * @param OwningInventoryUI The interface of the inventory UI that owns the specified widget.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Category Owning Inventory UI")
 	static void SetCategoryOwningInventoryUI(UWidget* Target, const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& OwningInventoryUI);
 
 	/**
@@ -1214,7 +1232,8 @@ public:
 	 * @param bIsActive  A boolean indicating whether the widget should be set as active (true) or inactive (false).
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Categories",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Active State")
 	static void SetActiveState(UWidget* Target, const bool bIsActive);
 
 #pragma endregion	
@@ -1264,7 +1283,8 @@ public:
 	 * @param OwningInventoryUI The interface that represents the owning inventory UI to be assigned to the widget.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Items",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Item Owning Inventory UI")
 	static void SetItemOwningInventoryUI(UWidget* Target, const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& OwningInventoryUI);
 
 	/**
@@ -1472,7 +1492,8 @@ public:
 	 * @param SlotData The grid slot data to be stored.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|ItemSlots",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Item Slot_Store Grid Slot Data")
 	static void ItemSlot_StoreGridSlotData(UWidget* Target, const FMounteaInventoryGridSlot& SlotData);
 
 	/**
@@ -1537,7 +1558,8 @@ public:
 	 * @param OwningInventoryUI The interface of the advanced inventory UI to be set as the owner.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|ItemSlots",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Item Slots Wrapper Owning Inventory UI")
 	static void SetItemSlotsWrapperOwningInventoryUI(UWidget* Target, const TScriptInterface<IMounteaAdvancedInventoryUIManagerInterface>& OwningInventoryUI);
 
 	/**
@@ -1893,7 +1915,8 @@ public:
 	 * @param TargetData The inventory grid slot providing the data to update the source slot.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|GridSlots",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Set Grid Slot Data")
 	static void SetGridSlotData(UPARAM(ref) FMounteaInventoryGridSlot& SourceData, const FMounteaInventoryGridSlot& TargetData);
 
 	/**
@@ -1905,7 +1928,8 @@ public:
 	 * @param ItemId The unique identifier of the item to be stored in the inventory grid slot.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Store Item")
 	static void StoreItem(UPARAM(ref) FMounteaInventoryGridSlot& SourceData, const FGuid& ItemId);
 
 	/**
@@ -1914,7 +1938,8 @@ public:
 	 * @param SourceData Reference to the inventory grid slot that will be reset.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Inventory|Item",
-		meta=(MounteaSetter))
+		meta=(MounteaSetter),
+		DisplayName="Reset Item")
 	static void ResetItem(UPARAM(ref) FMounteaInventoryGridSlot& SourceData);
 
 	/**
@@ -1936,7 +1961,8 @@ public:
 	 * @return A FVector2D representing the calculated screen position where the actions list should spawn. Returns FVector2D::ZeroVector if the ParentWidget or its world is invalid.
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Helpers",
-		meta=(MounteaGetter))
+		meta=(MounteaGetter),
+		DisplayName="Get Actions List Spawn Location")
 	static FVector2D GetActionsListSpawnLocation(UWidget* ParentWidget);
 	
 #pragma endregion
