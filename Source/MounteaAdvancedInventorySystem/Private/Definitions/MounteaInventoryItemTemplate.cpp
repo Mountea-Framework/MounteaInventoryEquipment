@@ -20,6 +20,11 @@
 #include "Statics/MounteaInventoryPickupStatics.h"
 #include "Statics/MounteaInventoryStatics.h"
 
+#if WITH_EDITOR
+#include "EditorFramework/AssetImportData.h"
+#include "UObject/AssetRegistryTagsContext.h"
+#endif
+
 UMounteaInventoryItemTemplate::UMounteaInventoryItemTemplate():
 	Guid(FGuid::NewGuid()),
 	ItemCategory(TEXT("Miscellaneous")),
@@ -107,6 +112,18 @@ TArray<FString> UMounteaInventoryItemTemplate::GetAllowedRarities()
 }
 
 #if WITH_EDITOR
+
+void UMounteaInventoryItemTemplate::GetAssetRegistryTags(FAssetRegistryTagsContext Context) const
+{
+	Super::GetAssetRegistryTags(Context);
+
+	if (this->SourceFilePath.IsEmpty())
+		return;
+
+	FAssetImportInfo importInfo;
+	importInfo.SourceFiles.Emplace(UAssetImportData::SanitizeImportFilename(this->SourceFilePath, this->GetOutermost()));
+	Context.AddTag(FAssetRegistryTag(SourceFileTagName(), importInfo.ToJson(), FAssetRegistryTag::TT_Hidden));
+}
 
 FString UMounteaInventoryItemTemplate::GetSourceFilePath() const
 {

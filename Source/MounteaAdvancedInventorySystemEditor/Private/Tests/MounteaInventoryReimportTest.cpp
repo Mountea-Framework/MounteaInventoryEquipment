@@ -18,6 +18,10 @@
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "AssetRegistry/AssetRegistryModule.h"
+#include "AssetToolsModule.h"
+#include "IAssetTypeActions.h"
+#include "EditorFramework/AssetImportData.h"
+#include "EditorReimportHandler.h"
 #include "Interfaces/IPluginManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
@@ -34,6 +38,73 @@ namespace
 		bytes.Append(reinterpret_cast<const uint8*>(utf8.Get()), utf8.Length());
 		return bytes;
 	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaNativeItemReimportTest,
+	"Mountea.InventorySystemEditor.Reimport.NativeItem",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FMounteaNativeItemReimportTest::RunTest(const FString& Parameters)
+{
+	const auto plugin = IPluginManager::Get().FindPlugin(TEXT("MounteaAdvancedInventorySystem"));
+	if (!TestTrue(TEXT("Plugin available"), plugin.IsValid()))
+		return false;
+
+	const auto actions = FAssetToolsModule::GetModule().Get().GetAssetTypeActionsForClass(UMounteaInventoryItemTemplate::StaticClass()).Pin();
+	TestTrue(TEXT("Content Browser exposes imported asset actions"), actions.IsValid() && actions->IsImportedAsset());
+
+	const FString examples = FPaths::ConvertRelativePathToFull(plugin->GetBaseDir() / TEXT("Resources/Example"));
+	const FString bundle = examples / TEXT("items.mnteaitems");
+	const FString workspace = examples / TEXT("mountea-workspace.mnteainventory");
+	FMounteaInventoryReimportSource source;
+	if (!TestTrue(TEXT("Read bundled example items"), FMounteaInventoryReimportHelpers::ReadSource(bundle, source) && source.Items.Num() >= 2))
+		return false;
+
+	TArray<FGuid> guids;
+	source.Items.GetKeys(guids);
+	auto* manager = FReimportManager::Instance();
+	auto* package = CreatePackage(*(TEXT("/Game/MounteaNativeReimport_") + FGuid::NewGuid().ToString(EGuidFormats::Digits)));
+	auto* item = NewObject<UMounteaInventoryItemTemplate>(package, TEXT("Selected"), RF_Public | RF_Standalone);
+	auto* other = NewObject<UMounteaInventoryItemTemplate>(package, TEXT("Other"), RF_Public | RF_Standalone);
+	item->Guid = guids[0];
+	other->Guid = guids[1];
+	other->DisplayName = FText::FromString(TEXT("Keep this name"));
+	TArray<FString> paths;
+	TestFalse(TEXT("No recorded source"), manager->CanReimport(item, &paths));
+	item->SetSourceFilePath(bundle);
+	other->SetSourceFilePath(bundle);
+	TestTrue(TEXT("Native manager locates the item source"), manager->CanReimport(item, &paths) && paths.Num() == 1 && paths[0] == bundle);
+	FString tag;
+	TestTrue(TEXT("Content Browser source tag exists"), FAssetData(item).GetTagValue(UObject::SourceFileTagName(), tag));
+	const auto info = FAssetImportInfo::FromJson(tag);
+	TestTrue(TEXT("Content Browser resolves the recorded bundle"), info.IsSet() && info->SourceFiles.Num() == 1 &&
+		FPaths::IsSamePath(UAssetImportData::ResolveImportFilename(info->SourceFiles[0].RelativeFilename, package), bundle));
+
+	TArray<UObject*> selection = {item};
+	manager->ValidateAllSourceFileAndReimport(selection, false, INDEX_NONE, false, true);
+	TestEqual(TEXT("Native reimport retains the selected GUID"), item->Guid, guids[0]);
+	TestFalse(TEXT("Item name populated"), item->DisplayName.IsEmpty());
+	TestEqual(TEXT("Other item in same archive left untouched"), other->DisplayName.ToString(), FString(TEXT("Keep this name")));
+	const FString originalName = item->DisplayName.ToString();
+	manager->UpdateReimportPath(item, workspace, 0);
+	TestEqual(TEXT("Picking a file does not commit its path"), item->GetSourceFilePath(), bundle);
+	TestTrue(TEXT("Native reimport with a replacement workspace"), manager->Reimport(item, false, false, FString(), nullptr, INDEX_NONE, false, true));
+	TestEqual(TEXT("Replacement source retained"), item->GetSourceFilePath(), workspace);
+	TestEqual(TEXT("Other source path retained"), other->GetSourceFilePath(), bundle);
+	item->Guid = FGuid::NewGuid();
+	AddExpectedMessage(TEXT("is missing from"), ELogVerbosity::Warning);
+	TestFalse(TEXT("Reject unrelated replacement"), manager->Reimport(item, false, false, bundle, nullptr, INDEX_NONE, false, true));
+	TestEqual(TEXT("Failed replacement retains old source"), item->GetSourceFilePath(), workspace);
+	TestEqual(TEXT("Failed replacement preserves item data"), item->DisplayName.ToString(), originalName);
+	TestTrue(TEXT("Failed replacement is consumed"), manager->CanReimport(item, &paths) && paths.Num() == 1 && paths[0] == workspace);
+
+	for (auto* object : {item, other})
+	{
+		object->ClearFlags(RF_Public | RF_Standalone);
+		object->MarkAsGarbage();
+	}
+	package->SetDirtyFlag(false);
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaReimportSourcesTest,

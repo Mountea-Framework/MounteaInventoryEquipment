@@ -14,9 +14,14 @@
 
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Helpers/MounteaEditorNotificationHelpers.h"
+#include "Helpers/MounteaInventoryReimportHelpers.h"
+#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Misc/MessageDialog.h"
+#include "Misc/Paths.h"
 #include "Statics/MounteaAdvancedInventoryItemTemplateEditorStatics.h"
 #include "Subsystems/MounteaInventoryTemplateEditorSubsystem.h"
 #include "Utilities/MounteaAdvancedInventoryEditorUtilities.h"
+#include "UObject/Package.h"
 
 
 UMounteaAdvancedInventoryItemTemplate_Factory::UMounteaAdvancedInventoryItemTemplate_Factory()
@@ -60,24 +65,91 @@ bool UMounteaAdvancedInventoryItemTemplate_Factory::FactoryCanImport(const FStri
 
 bool UMounteaAdvancedInventoryItemTemplate_Factory::CanReimport(UObject* Obj, TArray<FString>& OutFilenames)
 {
-	if (Obj == nullptr) return false;
-	UMounteaInventoryItemTemplate* itemTemplate = Cast<UMounteaInventoryItemTemplate>(Obj);
-	if (itemTemplate == nullptr) return false;
-	
+	const auto* item = Cast<UMounteaInventoryItemTemplate>(Obj);
+
+	if (!IsValid(item) || !item->IsAsset() || !item->Guid.IsValid() || item->GetSourceFilePath().IsEmpty())
+		return false;
+
+	const FPendingSource* pending = this->PendingSources.Find(Obj);
+	OutFilenames.Add(FPaths::ConvertRelativePathToFull(pending ? pending->Filename : item->GetSourceFilePath()));
 	return true;
+}
+
+void UMounteaAdvancedInventoryItemTemplate_Factory::SetReimportPaths(UObject* Obj, const TArray<FString>& NewReimportPaths)
+{
+	if (!IsValid(Obj) || !Obj->IsA<UMounteaInventoryItemTemplate>())
+		return;
+
+	if (NewReimportPaths.Num() != 1 || NewReimportPaths[0].IsEmpty())
+	{
+		this->PendingSources.Remove(Obj);
+		return;
+	}
+
+	// UpdateReimportPath marks the package dirty after this call, before Reimport runs.
+	this->PendingSources.Add(Obj, FPendingSource{NewReimportPaths[0], Obj->GetOutermost()->IsDirty()});
 }
 
 EReimportResult::Type UMounteaAdvancedInventoryItemTemplate_Factory::Reimport(UObject* Obj)
 {
-	bool bReimportSuccess = false;
-	return bReimportSuccess ? EReimportResult::Succeeded : EReimportResult::Failed;
+	TArray<FString> filenames;
+
+	if (!this->CanReimport(Obj, filenames))
+		return EReimportResult::Failed;
+
+	auto* item = CastChecked<UMounteaInventoryItemTemplate>(Obj);
+	FPendingSource pending;
+	const bool replacingSource = this->PendingSources.RemoveAndCopyValue(Obj, pending);
+	const bool wasDirty = replacingSource ? pending.bWasDirty : item->GetOutermost()->IsDirty();
+	const FString& filename = filenames[0];
+	FMounteaInventoryReimportSource source;
+
+	if (!FMounteaInventoryReimportHelpers::ReadSource(filename, source))
+	{
+		UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("Cannot reimport %s from %s: %s"),
+			*item->GetPathName(), *filename, *source.Error);
+		return EReimportResult::Failed;
+	}
+
+	const FString* json = source.Items.Find(item->Guid);
+
+	if (!json)
+	{
+		UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("Cannot reimport %s: item GUID %s is missing from %s"),
+			*item->GetPathName(), *item->Guid.ToString(), *filename);
+		return EReimportResult::Failed;
+	}
+
+	if (wasDirty && !this->IsAutomatedReimport())
+	{
+		const FText prompt = FText::Format(NSLOCTEXT("MounteaInventory", "ReimportDirtyItem",
+			"Reimporting {0} will overwrite its unsaved changes. Continue?"), FText::FromString(item->GetName()));
+
+		if (FMessageDialog::Open(EAppMsgType::OkCancel, prompt) != EAppReturnType::Ok)
+			return EReimportResult::Cancelled;
+	}
+
+	FString error;
+	item->Modify();
+
+	if (!UMounteaAdvancedInventoryItemTemplateEditorStatics::ApplyTemplateUpdate(item, *json, filename, error))
+	{
+		UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("Cannot reimport %s from %s: %s"),
+			*item->GetPathName(), *filename, *error);
+		return EReimportResult::Failed;
+	}
+
+	if (auto* subsystem = GEditor->GetEditorSubsystem<UMounteaInventoryTemplateEditorSubsystem>())
+		subsystem->NotifyTemplatesChanged();
+
+	return EReimportResult::Succeeded;
 }
 
 void UMounteaAdvancedInventoryItemTemplate_Factory::PostImportCleanUp()
 {
 	FReimportHandler::PostImportCleanUp();
 	
-	ReimportPaths.Empty();
+	this->PendingSources.Reset();
 }
 
 UObject* UMounteaAdvancedInventoryItemTemplate_Factory::FactoryCreateFile(UClass* InClass, UObject* InParent,

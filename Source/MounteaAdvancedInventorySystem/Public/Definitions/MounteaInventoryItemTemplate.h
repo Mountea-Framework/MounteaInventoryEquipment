@@ -292,6 +292,7 @@ public:
 	bool CalculateJson();
 
 #if WITH_EDITOR
+	virtual void GetAssetRegistryTags(FAssetRegistryTagsContext Context) const override;
 	FString GetSourceFilePath() const;
 	void SetSourceFilePath(const FString& InPath);
 #endif

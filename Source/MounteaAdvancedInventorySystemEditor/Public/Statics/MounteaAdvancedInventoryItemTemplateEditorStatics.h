@@ -37,6 +37,7 @@ public:
 public:
 	static TArray<UMounteaInventoryItemTemplate*> LoadAllExistingTemplates();
 	static UMounteaInventoryItemTemplate* FindTemplateByGuid(const TArray<UMounteaInventoryItemTemplate*>& Templates, const FGuid& Guid);
+	static bool ApplyTemplateUpdate(UMounteaInventoryItemTemplate* Template, const FString& JsonString, const FString& SourceFilePath, FString& OutErrorMessage);
 	static bool UpdateExistingTemplate(UMounteaInventoryItemTemplate* Template, const FString& JsonString, const FString& SourceFilePath, FString& OutErrorMessage);
 	static FGuid ExtractGuidFromJson(const FString& JsonString);
 	static FString ExtractNameFromJson(const FString& JsonString);

@@ -36,6 +36,11 @@ UClass* FMounteaAdvancedInventoryItemTemplate_AssetAction::GetSupportedClass() c
 	return UMounteaInventoryItemTemplate::StaticClass();
 }
 
+bool FMounteaAdvancedInventoryItemTemplate_AssetAction::IsImportedAsset() const
+{
+	return true;
+}
+
 uint32 FMounteaAdvancedInventoryItemTemplate_AssetAction::GetCategories()
 {
 	if (FModuleManager::Get().IsModuleLoaded("AssetTools"))

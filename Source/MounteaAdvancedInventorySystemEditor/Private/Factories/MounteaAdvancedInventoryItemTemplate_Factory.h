@@ -43,8 +43,7 @@ public:
 	
 	//~ Begin FReimportHandler Interface
 	virtual bool CanReimport( UObject* Obj, TArray<FString>& OutFilenames ) override;
-	virtual void SetReimportPaths( UObject* Obj, const TArray<FString>& NewReimportPaths ) override 
-	{ ReimportPaths = NewReimportPaths; };
+	virtual void SetReimportPaths(UObject* Obj, const TArray<FString>& NewReimportPaths) override;
 	virtual EReimportResult::Type Reimport( UObject* Obj ) override;
 	virtual int32 GetPriority() const override { return 1000; };
 	virtual void PostImportCleanUp() override;
@@ -55,5 +54,12 @@ private:
 	UPROPERTY()
 	TSubclassOf<UMounteaInventoryItemTemplate> ParentClass;
 	
-	TArray<FString> ReimportPaths;
+	// Unreal can collect several replacement paths before starting a batch.
+	struct FPendingSource
+	{
+		FString Filename;
+		bool bWasDirty = false;
+	};
+
+	TMap<TWeakObjectPtr<UObject>, FPendingSource> PendingSources;
 };

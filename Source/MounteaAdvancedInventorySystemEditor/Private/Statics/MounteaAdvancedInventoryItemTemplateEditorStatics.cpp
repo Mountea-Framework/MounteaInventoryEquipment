@@ -202,7 +202,7 @@ UMounteaInventoryItemTemplate* UMounteaAdvancedInventoryItemTemplateEditorStatic
     return foundTemplate ? *foundTemplate : nullptr;
 }
 
-bool UMounteaAdvancedInventoryItemTemplateEditorStatics::UpdateExistingTemplate(
+bool UMounteaAdvancedInventoryItemTemplateEditorStatics::ApplyTemplateUpdate(
     UMounteaInventoryItemTemplate* Template,
     const FString& JsonString,
     const FString& SourceFilePath,
@@ -231,7 +231,18 @@ bool UMounteaAdvancedInventoryItemTemplateEditorStatics::UpdateExistingTemplate(
 	}
 
 	Template->SetSourceFilePath(SourceFilePath);
-    
+	return true;
+}
+
+bool UMounteaAdvancedInventoryItemTemplateEditorStatics::UpdateExistingTemplate(
+	UMounteaInventoryItemTemplate* Template,
+	const FString& JsonString,
+	const FString& SourceFilePath,
+	FString& OutErrorMessage)
+{
+	if (!ApplyTemplateUpdate(Template, JsonString, SourceFilePath, OutErrorMessage))
+		return false;
+
     UPackage* templatePackage = Template->GetOutermost();
 
     if (!templatePackage)
