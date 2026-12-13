@@ -48,6 +48,8 @@ public:
 	/**
 	 * Main entry point. Imports every item, recipe, and loadout found in the workspace file,
 	 * auto-sorted under TargetRootFolder/Items, TargetRootFolder/Recipes, TargetRootFolder/Loadouts.
+	 * Returns true if any content was imported. OutErrorMessage includes the summary and any
+	 * skipped entry paths and reasons. OutSkippedCount optionally receives the number skipped.
 	 */
 	static bool ImportWorkspaceFromFilePath(
 		const FString& FilePath,
@@ -55,7 +57,8 @@ public:
 		TArray<UMounteaInventoryItemTemplate*>& OutItems,
 		TArray<UMounteaRecipeTemplate*>& OutRecipes,
 		TArray<UMounteaAdvancedInventoryLoadoutConfig*>& OutLoadouts,
-		FString& OutErrorMessage);
+		FString& OutErrorMessage,
+		int32* OutSkippedCount = nullptr);
 
 	/**
 	 * Restores missing manifests and fills unset loadout display text from stored or source JSON.

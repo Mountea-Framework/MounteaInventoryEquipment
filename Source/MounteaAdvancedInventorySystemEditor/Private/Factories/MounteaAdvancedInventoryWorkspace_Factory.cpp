@@ -43,22 +43,30 @@ UObject* UMounteaAdvancedInventoryWorkspace_Factory::FactoryCreateFile(
 	TArray<UMounteaInventoryItemTemplate*> importedItems;
 	TArray<UMounteaRecipeTemplate*> importedRecipes;
 	TArray<UMounteaAdvancedInventoryLoadoutConfig*> importedLoadouts;
-	FString errorMessage;
+	FString importMessage;
+	int32 skippedCount = 0;
 
 	if (!UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePath(
-		Filename, targetRootFolder, importedItems, importedRecipes, importedLoadouts, errorMessage))
+		Filename, targetRootFolder, importedItems, importedRecipes, importedLoadouts, importMessage, &skippedCount))
 	{
 		if (Warn)
-			Warn->Logf(ELogVerbosity::Error, TEXT("%s"), *errorMessage);
-		FMounteaEditorNotificationHelpers::ShowNotification(errorMessage, EMounteaEditorNotificationType::Error);
+			Warn->Logf(ELogVerbosity::Error, TEXT("%s"), *importMessage);
+
+		const FString message = skippedCount > 0 ? TEXT("Workspace import failed. See the Output Log for details.") : importMessage;
+		FMounteaEditorNotificationHelpers::ShowNotification(message, EMounteaEditorNotificationType::Error);
 		bOutOperationCanceled = true;
 		return nullptr;
 	}
 
-	FMounteaEditorNotificationHelpers::ShowNotification(
-		FString::Printf(TEXT("Workspace import complete: %d items, %d recipes, %d loadouts"),
-			importedItems.Num(), importedRecipes.Num(), importedLoadouts.Num()),
-		EMounteaEditorNotificationType::Success);
+	if (skippedCount > 0)
+	{
+		const FString summary = FString::Printf(TEXT("%d items, %d recipes, %d loadouts, %d skipped. See the Output Log for details."),
+			importedItems.Num(), importedRecipes.Num(), importedLoadouts.Num(), skippedCount);
+		FMounteaEditorNotificationHelpers::ShowNotification(TEXT("Workspace import - Partial Success"),
+			EMounteaEditorNotificationType::Warning, summary);
+	}
+	else
+		FMounteaEditorNotificationHelpers::ShowNotification(importMessage, EMounteaEditorNotificationType::Success);
 
 	if (importedItems.Num() > 0)
 		return importedItems[0];

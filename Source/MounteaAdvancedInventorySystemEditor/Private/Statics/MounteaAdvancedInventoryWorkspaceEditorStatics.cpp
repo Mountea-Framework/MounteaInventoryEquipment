@@ -67,8 +67,16 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 	TArray<UMounteaInventoryItemTemplate*>& OutItems,
 	TArray<UMounteaRecipeTemplate*>& OutRecipes,
 	TArray<UMounteaAdvancedInventoryLoadoutConfig*>& OutLoadouts,
-	FString& OutErrorMessage)
+	FString& OutErrorMessage,
+	int32* OutSkippedCount)
 {
+	OutItems.Reset();
+	OutRecipes.Reset();
+	OutLoadouts.Reset();
+
+	if (OutSkippedCount)
+		*OutSkippedCount = 0;
+
 	TArray<uint8> fileBytes;
 
 	if (!FMounteaInventoryZipHelper::LoadFileToBytes(FilePath, fileBytes))
@@ -145,6 +153,13 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 	if (!FMounteaInventoryImportHelpers::ImportBundledItems(itemJsons, itemsFolder, FilePath, itemsByGuid, OutErrorMessage))
 		return false;
 
+	TArray<FString> skippedEntries;
+	auto recordSkip = [&skippedEntries](const FString& Entry, const FString& Reason)
+	{
+		skippedEntries.Add(FString::Printf(TEXT("Skipped %s: %s"), *Entry,
+			Reason.IsEmpty() ? TEXT("Import failed") : *Reason));
+	};
+
 	for (const FString& itemJson : itemJsons)
 	{
 		const FGuid itemGuid = UMounteaAdvancedInventoryItemTemplateEditorStatics::ExtractGuidFromJson(itemJson);
@@ -152,7 +167,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 		if (UMounteaInventoryItemTemplate* const* found = itemsByGuid.Find(itemGuid))
 			OutItems.AddUnique(*found);
 		else
-			LOG_WARNING(TEXT("[Workspace Import] Item GUID %s could not be resolved"), *itemGuid.ToString());
+			recordSkip(itemGuid.ToString(), TEXT("Item GUID could not be resolved"));
 	}
 
 	TSet<FGuid> knownGuids;
@@ -174,8 +189,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 
 		if (!FJsonSerializer::Deserialize(recipeReader, recipeJson) || !recipeJson.IsValid())
 		{
-			OutErrorMessage += FString::Printf(TEXT("Failed to parse %s\n"), *kv.Key);
-			LOG_ERROR(TEXT("[Workspace Import] Failed to parse %s"), *kv.Key);
+			recordSkip(kv.Key, TEXT("Failed to parse recipe JSON"));
 			continue;
 		}
 
@@ -183,7 +197,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 
 		if (!UMounteaAdvancedInventoryRecipeEditorStatics::ValidateRecipe(recipeJson, knownGuids, validationError))
 		{
-			OutErrorMessage += validationError + TEXT("\n");
+			recordSkip(kv.Key, validationError);
 			continue;
 		}
 
@@ -197,7 +211,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 			if (UMounteaAdvancedInventoryRecipeEditorStatics::UpdateExistingRecipe(recipe, recipeJson, itemsByGuid, stationTagByName, FilePath, updateError))
 				OutRecipes.Add(recipe);
 			else
-				OutErrorMessage += updateError + TEXT("\n");
+				recordSkip(kv.Key, updateError);
 		}
 		else
 		{
@@ -209,7 +223,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 
 			if (!recipe)
 			{
-				OutErrorMessage += createError + TEXT("\n");
+				recordSkip(kv.Key, createError);
 				continue;
 			}
 
@@ -222,10 +236,10 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 				if (UMounteaAdvancedInventoryRecipeEditorStatics::SaveRecipeAsset(recipe, recipe->GetOutermost()->GetName()))
 					OutRecipes.Add(recipe);
 				else
-					OutErrorMessage += FString::Printf(TEXT("Failed to save recipe asset '%s'\n"), *assetName);
+					recordSkip(kv.Key, FString::Printf(TEXT("Failed to save recipe asset '%s'"), *assetName));
 			}
 			else
-				OutErrorMessage += deserError + TEXT("\n");
+				recordSkip(kv.Key, deserError);
 		}
 	}
 
@@ -243,8 +257,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 
 		if (!FJsonSerializer::Deserialize(loadoutReader, loadoutJson) || !loadoutJson.IsValid())
 		{
-			OutErrorMessage += FString::Printf(TEXT("Failed to parse %s\n"), *kv.Key);
-			LOG_ERROR(TEXT("[Workspace Import] Failed to parse %s"), *kv.Key);
+			recordSkip(kv.Key, TEXT("Failed to parse loadout JSON"));
 			continue;
 		}
 
@@ -252,7 +265,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 
 		if (!UMounteaAdvancedInventoryLoadoutEditorStatics::ValidateLoadout(loadoutJson, knownGuids, validationError))
 		{
-			OutErrorMessage += validationError + TEXT("\n");
+			recordSkip(kv.Key, validationError);
 			continue;
 		}
 
@@ -266,7 +279,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 			if (UMounteaAdvancedInventoryLoadoutEditorStatics::UpdateExistingLoadout(loadout, loadoutJson, itemsByGuid, FilePath, updateError))
 				OutLoadouts.Add(loadout);
 			else
-				OutErrorMessage += updateError + TEXT("\n");
+				recordSkip(kv.Key, updateError);
 		}
 		else
 		{
@@ -278,7 +291,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 
 			if (!loadout)
 			{
-				OutErrorMessage += createError + TEXT("\n");
+				recordSkip(kv.Key, createError);
 				continue;
 			}
 
@@ -291,23 +304,43 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 				if (UMounteaAdvancedInventoryLoadoutEditorStatics::SaveLoadoutAsset(loadout, loadout->GetOutermost()->GetName()))
 					OutLoadouts.Add(loadout);
 				else
-					OutErrorMessage += FString::Printf(TEXT("Failed to save loadout asset '%s'\n"), *assetName);
+					recordSkip(kv.Key, FString::Printf(TEXT("Failed to save loadout asset '%s'"), *assetName));
 			}
 			else
-				OutErrorMessage += deserError + TEXT("\n");
+				recordSkip(kv.Key, deserError);
 		}
 	}
 
-	if (OutItems.Num() == 0 && OutRecipes.Num() == 0 && OutLoadouts.Num() == 0)
+	if (OutSkippedCount)
+		*OutSkippedCount = skippedEntries.Num();
+
+	const bool importedAny = !OutItems.IsEmpty() || !OutRecipes.IsEmpty() || !OutLoadouts.IsEmpty();
+
+	if (!importedAny)
 	{
 		OutErrorMessage = TEXT("No workspace content was successfully imported");
-		LOG_ERROR(TEXT("[Workspace Import] %s"), *OutErrorMessage);
-		return false;
+		UE_LOG(LogMounteaAdvancedInventorySystem, Error, TEXT("[Workspace Import] %s"), *OutErrorMessage);
+	}
+	else if (!skippedEntries.IsEmpty())
+	{
+		OutErrorMessage = FString::Printf(TEXT("Workspace import - Partial Success: %d items, %d recipes, %d loadouts, %d skipped"),
+			OutItems.Num(), OutRecipes.Num(), OutLoadouts.Num(), skippedEntries.Num());
+		UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("[Workspace Import] %s"), *OutErrorMessage);
+	}
+	else
+	{
+		OutErrorMessage = FString::Printf(TEXT("Workspace import complete: %d items, %d recipes, %d loadouts"),
+			OutItems.Num(), OutRecipes.Num(), OutLoadouts.Num());
+		return true;
 	}
 
-	OutErrorMessage = FString::Printf(TEXT("Workspace import complete: %d items, %d recipes, %d loadouts"),
-		OutItems.Num(), OutRecipes.Num(), OutLoadouts.Num());
-	return true;
+	for (const FString& entry : skippedEntries)
+	{
+		UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("[Workspace Import] %s"), *entry);
+		OutErrorMessage += TEXT("\n") + entry;
+	}
+
+	return importedAny;
 }
 
 bool UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillLoadoutText(
