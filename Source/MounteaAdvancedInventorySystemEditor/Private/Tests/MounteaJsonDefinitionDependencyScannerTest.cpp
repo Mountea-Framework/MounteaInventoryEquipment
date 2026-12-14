@@ -17,6 +17,7 @@
 #include "Blueprint/UserWidget.h"
 #include "GameplayTagContainer.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
+#include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Dom/JsonObject.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Helpers/MounteaJsonObject.h"
@@ -117,6 +118,9 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	checkField(TEXT("ModalLootDefinition"), TEXT("modalInitiator"), TEXT("object"), UInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("ModalLootDefinition"), TEXT("sourceInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, true);
 
+	checkDefinition(TEXT("ModalItemQuantityDefinition"), 1, 3);
+	checkField(TEXT("ModalItemQuantityDefinition"), TEXT("action"), TEXT("softobject"), UMounteaSelectableInventoryItemAction::StaticClass(), EPinContainerType::None, false);
+
 	checkDefinition(TEXT("InventoryActionSubject"), 2);
 	checkField(TEXT("InventoryActionSubject"), TEXT("owningInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("InventoryActionSubject"), TEXT("itemGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
@@ -209,7 +213,11 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	checkField(TEXT("CraftingNotificationPayload"), TEXT("reason"), TEXT("text"), nullptr, EPinContainerType::None, false);
 	checkField(TEXT("CraftingNotificationPayload"), TEXT("quantity"), TEXT("int"), nullptr, EPinContainerType::None, false);
 
-	for (const FString& definitionKey : { FString(TEXT("ItemAction")), FString(TEXT("ItemSelected_ItemActions")), FString(TEXT("ItemSelected_ItemAction")) })
+	for (const FString& definitionKey : {
+		FString(TEXT("ItemAction")),
+		FString(TEXT("ItemSelected_ItemActions")),
+		FString(TEXT("ItemSelected_ItemAction")),
+		FString(TEXT("ModalItemQuantityDefinition")) })
 	{
 		const FMounteaJsonObjectDefinition& definition = config->JsonObjectDefinitions.FindChecked(definitionKey);
 		UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinition(config, definition);

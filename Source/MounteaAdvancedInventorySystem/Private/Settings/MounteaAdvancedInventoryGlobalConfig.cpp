@@ -140,10 +140,14 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 	));
 
 	// ModalItemQuantityDefinition
-	JsonObjectDefinitions.Add(TEXT("ModalItemQuantityDefinition"), MakeJsonObjectDefinition(
-		TEXT("Request to choose an item quantity. Combines base, item and slider data with the selectable item action."),
+	auto quantityActionField = MakeJsonSoftObjectPtrDefinitionField(TEXT("action"), UMounteaSelectableInventoryItemAction::StaticClass());
+	quantityActionField.bRequired = false;
+	quantityActionField.bOmitIfUnset = true;
+
+	this->JsonObjectDefinitions.Add(TEXT("ModalItemQuantityDefinition"), MakeJsonObjectDefinition(
+		TEXT("Request to choose an item quantity. Optionally links the response to a queued item action."),
 		{
-			MakeJsonSoftObjectPtrDefinitionField(TEXT("action"), UMounteaSelectableInventoryItemAction::StaticClass())
+			quantityActionField
 		},
 		{
 			MakeJsonDefinitionInclude(TEXT("ModalBaseDefinition")),
