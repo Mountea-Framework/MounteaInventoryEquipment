@@ -162,6 +162,19 @@ public:
 	static AActor* GetOwningActor(const UObject* Target);
 
 	/**
+	 * Checks whether the actor represents a local player or belongs to one through its owner chain.
+	 * Locally simulated AI and unpossessed pawns do not count as players.
+	 *
+	 * @param Owner Actor, controller, player state, or pawn to evaluate for local player ownership.
+	 * @return True if the actor resolves to a local player controller.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Actor",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="Owner"),
+		DisplayName="Is Local Player")
+	static bool IsLocalPlayer(const AActor* Owner);
+
+	/**
 	 * Loads all assets of given class.
 	 * 
 	 * @param FilterClass Class to filter by.

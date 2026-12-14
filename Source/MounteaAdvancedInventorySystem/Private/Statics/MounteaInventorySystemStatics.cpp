@@ -15,6 +15,9 @@
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/ActorComponent.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Settings/MounteaAdvancedInventorySettingsConfig.h"
@@ -163,6 +166,43 @@ AActor* UMounteaInventorySystemStatics::GetOwningActor(const UObject* Target)
 		return resolveOwner(actor->GetOwner());
 
 	return resolveOwner(nullptr);
+}
+
+bool UMounteaInventorySystemStatics::IsLocalPlayer(const AActor* Owner)
+{
+	for (const AActor* actor = Owner; IsValid(actor); actor = actor->GetOwner())
+	{
+		if (const auto* controller = Cast<AController>(actor))
+			return controller->IsLocalPlayerController();
+
+		if (const auto* pawn = Cast<APawn>(actor))
+		{
+			const auto* controller = pawn->GetController();
+			return IsValid(controller) && controller->IsLocalPlayerController();
+		}
+
+		const auto* playerState = Cast<APlayerState>(actor);
+
+		if (!playerState || playerState->GetPlayerController())
+			continue;
+
+		const UWorld* world = playerState->GetWorld();
+
+		if (!IsValid(world))
+			return false;
+
+		for (auto it = world->GetPlayerControllerIterator(); it; ++it)
+		{
+			const auto* playerController = it->Get();
+
+			if (IsValid(playerController) && playerController->PlayerState == playerState)
+			{
+				return playerController->IsLocalPlayerController();
+			}
+		}
+	}
+
+	return false;
 }
 
 TArray<UObject*> UMounteaInventorySystemStatics::GetAssets(const TSubclassOf<UObject> FilterClass)
