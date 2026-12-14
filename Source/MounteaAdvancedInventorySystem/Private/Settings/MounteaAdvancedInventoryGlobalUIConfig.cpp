@@ -37,6 +37,7 @@ const TArray<FString>& UMounteaAdvancedInventoryGlobalUIConfig::GetDefaultModalT
 		TEXT("Equipment.UnequipItem"),
 		TEXT("Equipment.ReplaceItem"),
 		TEXT("Pickup.PickupItem"),
+		TEXT("Loot.Open"),
 		TEXT("Loot.TakeItem"),
 		TEXT("Merchant.BuyItem"),
 		TEXT("Merchant.SellItem"),
