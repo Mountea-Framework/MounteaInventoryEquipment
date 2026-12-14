@@ -137,6 +137,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Window - Bind On Modal Content Added"))
 	static bool BindToOnModalContentAddedToModalWindow(
@@ -152,6 +153,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Window - Unbind From On Modal Content Added"))
 	static bool UnbindFromOnModalContentAddedToModalWindow(
@@ -167,6 +169,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Window - Bind On Modal Confirmed"))
 	static bool BindToOnModalConfirmed(
@@ -182,6 +185,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Window - Unbind From On Modal Confirmed"))
 	static bool UnbindFromOnModalConfirmed(
@@ -197,6 +201,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Window - Bind On Modal Cancelled"))
 	static bool BindToOnModalCancelled(
@@ -212,6 +217,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Window - Unbind From On Modal Cancelled"))
 	static bool UnbindFromOnModalCancelled(
@@ -227,6 +233,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Content - Bind On Modal Content Confirmed"))
 	static bool BindToOnModalContentConfirmed(
@@ -242,6 +249,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Content - Unbind From On Modal Content Confirmed"))
 	static bool UnbindFromOnModalContentConfirmed(
@@ -257,6 +265,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Content - Bind On Modal Content Cancelled"))
 	static bool BindToOnModalContentCancelled(
@@ -272,6 +281,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
 		meta=(MounteaBinding),
+		meta=(DefaultToSelf="Target"),
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		meta=(DisplayName="Modal Content - Unbind From On Modal Content Cancelled"))
 	static bool UnbindFromOnModalContentCancelled(
