@@ -37,12 +37,15 @@
 #include "Interfaces/Widgets/MounteaInventorySystemWrapperWidgetInterface.h"
 #include "Misc/App.h"
 #include "Misc/ScopeExit.h"
+#include "MounteaSharedHUDStateTestListener.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Settings/MounteaAdvancedInventoryUIConfig.h"
 #include "Settings/TemplatesConfig/MounteaLootingWidgetConfig.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Statics/MounteaInventoryBaseUIStatics.h"
+#include "Statics/MounteaInventoryGenericWidgetStatics.h"
 #include "Statics/MounteaInventoryModalStatics.h"
 #include "Statics/MounteaInventoryStatics.h"
 #include "Statics/MounteaInventoryUIStatics.h"
@@ -117,6 +120,10 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	if (!TestNotNull(TEXT("Preview modal host"), previewHost))
 		return false;
 	TestTrue(TEXT("The host binds presentation without a player"), previewHost->GetOnModalContentAddedToModalWindowHandle().IsBound());
+	const FGameplayTag modalTag = UMounteaInventoryGenericWidgetStatics::GetWidgetTag(preview);
+	if (!TestTrue(TEXT("V3 modal host declares its widget state"), modalTag.IsValid()))
+		return false;
+	TestTrue(TEXT("V3 Global UI counts the modal as interactive"), ui->InteractiveWidgetStates.HasTagExact(modalTag));
 	UMounteaInventoryModalStatics::CancelModalWindow(preview);
 
 	auto* player = NewObject<ULocalPlayer>(GEngine);
@@ -146,6 +153,13 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 		return false;
 	wrapperProperty->SetObjectPropertyValue_InContainer(hud, wrapper);
 	IMounteaInventorySystemWrapperWidgetInterface::Execute_InitializeWrapperWidget(wrapper, hud);
+
+	auto* listener = NewObject<UMounteaSharedHUDStateTestListener>();
+	FMounteaActiveWidgetStateChangedBinding binding;
+	binding.BindDynamic(listener, &UMounteaSharedHUDStateTestListener::Record);
+	bool active = false;
+	TestTrue(TEXT("Bind to the local HUD"), UMounteaInventoryBaseUIStatics::BindToOnActiveWidgetStateChanged(hud, binding, active));
+	TestFalse(TEXT("No interactive modal before overlap"), active);
 
 	TestNull(TEXT("No modal outside the trigger"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
 	auto* config = Cast<UMounteaLootingWidgetConfig>(UMounteaInventoryUIStatics::GetUITemplateConfig(TEXT("LootModal")));
@@ -181,6 +195,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(modalProperty->GetObjectPropertyValue_InContainer(wrapper));
 	if (!TestNotNull(TEXT("Overlap opens the V3 modal host"), modal))
 		return false;
+	TestTrue(TEXT("Loot alone activates the HUD"), listener->Received == TArray<bool>{true});
 	auto* content = Cast<UMounteaAdvancedInventoryModalContentBaseWidget>(modal->CurrentModalContentWidget);
 	if (!TestNotNull(TEXT("Loot content was mounted"), content))
 		return false;
@@ -393,8 +408,10 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	world->GetTimerManager().Tick(1.f / 60.f);
 	TestEqual(TEXT("The panel refreshes on the next tick without a loot command"), getRows().Num(), 1);
 	TestTrue(TEXT("Queue a second refresh before closing"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1));
+	TestTrue(TEXT("Quantity sliders keep the parent HUD state active"), listener->Received == TArray<bool>{true});
 	UMounteaInventoryModalStatics::CancelModalWindow(modal);
 	TestNull(TEXT("Cancel releases the active modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	TestTrue(TEXT("Dismissing loot deactivates the HUD once"), listener->Received == TArray<bool>{true, false});
 	checkSourceBindings(false);
 	return true;
 }
