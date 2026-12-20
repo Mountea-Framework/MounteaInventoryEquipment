@@ -60,10 +60,19 @@ public:
 	virtual void SetWidgetStates_Implementation(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTagContainer& NewStates) override;
 	virtual bool AddWidgetStateTag_Implementation(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTag& Tag) override;
 	virtual bool RemoveWidgetStateTag_Implementation(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTag& Tag) override;
-	virtual bool HasWidgetStateTag_Implementation(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTag& Tag, 
-		bool bExactMatch) const override;
-	virtual void ClearWidgetStateTags_Implementation() override { WidgetStatesContainer.Reset(); };
+	virtual bool HasWidgetStateTag_Implementation(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTag& Tag, bool bExactMatch) const override;
+	virtual void ClearWidgetStateTags_Implementation() override;
 	virtual bool AppendWidgetStateTags_Implementation(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTagContainer& TagsToAppend) override;
+
+	virtual bool HasActiveWidgetState() const override
+	{
+		return this->bHasActiveWidgetState;
+	}
+
+	virtual FOnActiveWidgetStateChanged& GetOnActiveWidgetStateChangedHandle() override
+	{
+		return this->OnActiveWidgetStateChanged;
+	}
 	
 protected:
 	
@@ -97,6 +106,21 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category="HUD")
 	TObjectPtr<UWidget> HeaderWidget;
 
+	/**
+	 * Global UI configuration used by the shared HUD subsystem.
+	 * Stores the resolved inventory UI configuration that provides the wrapper widget class and related HUD setup data.
+	 * Resolved during wrapper creation or when the first widget state is registered.
+	 */
 	UPROPERTY(BlueprintReadOnly, Category="HUD")
 	TObjectPtr<UMounteaAdvancedInventoryGlobalUIConfig> UIConfig;
+
+private:
+
+	/** Re-evaluates the interactive state once after each change to the tracked tags. */
+	void OnWidgetStateChanged();
+
+	bool bHasActiveWidgetState = false;
+
+	UPROPERTY(Transient)
+	FOnActiveWidgetStateChanged OnActiveWidgetStateChanged;
 };

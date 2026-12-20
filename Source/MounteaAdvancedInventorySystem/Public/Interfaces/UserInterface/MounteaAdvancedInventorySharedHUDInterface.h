@@ -22,6 +22,9 @@ struct FInventoryNotificationData;
 class UWidget;
 class UMounteaInventoryScriptableAction;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnActiveWidgetStateChanged, bool, bIsActive);
+DECLARE_DYNAMIC_DELEGATE_OneParam(FMounteaActiveWidgetStateChangedBinding, bool, bIsActive);
+
 UINTERFACE(MinimalAPI, BlueprintType, Blueprintable)
 class UMounteaAdvancedInventorySharedHUDInterface : public UInterface
 {
@@ -272,4 +275,10 @@ public:
 		DisplayName="Append Widget State Tags")
 	bool AppendWidgetStateTags(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTagContainer& TagsToAppend);
 	virtual bool AppendWidgetStateTags_Implementation(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTagContainer& TagsToAppend) = 0;
+
+	/** Returns whether this HUD currently tracks any configured interactive widget state. */
+	virtual bool HasActiveWidgetState() const = 0;
+
+	/** Fires when the first interactive state appears or the last one disappears. */
+	virtual FOnActiveWidgetStateChanged& GetOnActiveWidgetStateChangedHandle() = 0;
 };

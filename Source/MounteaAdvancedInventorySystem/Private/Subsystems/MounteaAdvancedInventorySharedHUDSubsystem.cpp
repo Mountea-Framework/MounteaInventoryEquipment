@@ -31,6 +31,9 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::Initialize(FSubsystemCollectio
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::Deinitialize()
 {
+	IMounteaAdvancedInventorySharedHUDInterface::Execute_ClearWidgetStateTags(this);
+	this->OnActiveWidgetStateChanged.Clear();
+
 	Super::Deinitialize();
 }
 
@@ -59,7 +62,10 @@ bool UMounteaAdvancedInventorySharedHUDSubsystem::CreateWrapperWidget_Implementa
 		LOG_ERROR(TEXT("[CreateWrapperWidget] Unable to load Global UI Config!"))
 		return false;
 	}
-	UIConfig = globalUIConfig;
+	this->UIConfig = globalUIConfig;
+
+	if (!this->WidgetStatesContainer.IsEmpty())
+		this->OnWidgetStateChanged();
 	
 	auto widgetClass = UIConfig->UserInterfaceWrapperClass.LoadSynchronous();
 	if (!IsValid(widgetClass))
@@ -122,18 +128,20 @@ bool UMounteaAdvancedInventorySharedHUDSubsystem::CreateWrapperWidget_Implementa
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::RemoveWrapperWidget_Implementation()
 {
-	TScriptInterface<IMounteaInventorySystemWrapperWidgetInterface> wrapperInterface = SharedUserInterface;
-	ensure(wrapperInterface.GetObject() != nullptr);
-	
-	wrapperInterface->Execute_RemoveWrapperWidget(SharedUserInterface);
-	
-	if (SharedUserInterface->Implements<UMounteaInventoryGenericWidgetInterface>())
-		IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(SharedUserInterface, InventoryUICommands::Wrapper::Remove, nullptr);
-	else
+	if (IsValid(this->SharedUserInterface))
 	{
-		SharedUserInterface->RemoveFromParent();
-		SharedUserInterface = nullptr;
+		IMounteaInventorySystemWrapperWidgetInterface::Execute_RemoveWrapperWidget(this->SharedUserInterface);
+
+		if (this->SharedUserInterface->Implements<UMounteaInventoryGenericWidgetInterface>())
+			IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(this->SharedUserInterface, InventoryUICommands::Wrapper::Remove, nullptr);
+		else
+		{
+			this->SharedUserInterface->RemoveFromParent();
+			this->SharedUserInterface = nullptr;
+		}
 	}
+
+	IMounteaAdvancedInventorySharedHUDInterface::Execute_ClearWidgetStateTags(this);
 }
 
 UWidget* UMounteaAdvancedInventorySharedHUDSubsystem::GetWrapperHeaderWidget_Implementation() const
@@ -241,21 +249,30 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::ExecuteWidgetCommand_Implement
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::SetWidgetStates_Implementation(const FGameplayTagContainer& NewStates)
 {
-	if (WidgetStatesContainer != NewStates)
-		WidgetStatesContainer = NewStates;
+	if (this->WidgetStatesContainer == NewStates)
+		return;
+
+	this->WidgetStatesContainer = NewStates;
+	this->OnWidgetStateChanged();
 }
 
 bool UMounteaAdvancedInventorySharedHUDSubsystem::AddWidgetStateTag_Implementation(const FGameplayTag& Tag)
 {
-	if (WidgetStatesContainer.HasTag(Tag))
+	if (!Tag.IsValid() || this->WidgetStatesContainer.HasTagExact(Tag))
 		return false;
-	WidgetStatesContainer.AddTag(Tag);
+
+	this->WidgetStatesContainer.AddTag(Tag);
+	this->OnWidgetStateChanged();
 	return true;
 }
 
 bool UMounteaAdvancedInventorySharedHUDSubsystem::RemoveWidgetStateTag_Implementation(const FGameplayTag& Tag)
 {
-	return WidgetStatesContainer.RemoveTag(Tag);
+	if (!this->WidgetStatesContainer.RemoveTag(Tag))
+		return false;
+
+	this->OnWidgetStateChanged();
+	return true;
 }
 
 bool UMounteaAdvancedInventorySharedHUDSubsystem::HasWidgetStateTag_Implementation(const FGameplayTag& Tag, bool bExactMatch) const
@@ -263,8 +280,35 @@ bool UMounteaAdvancedInventorySharedHUDSubsystem::HasWidgetStateTag_Implementati
 	return bExactMatch ? WidgetStatesContainer.HasTagExact(Tag) : WidgetStatesContainer.HasTag(Tag);
 }
 
+void UMounteaAdvancedInventorySharedHUDSubsystem::ClearWidgetStateTags_Implementation()
+{
+	if (this->WidgetStatesContainer.IsEmpty())
+		return;
+
+	this->WidgetStatesContainer.Reset();
+	this->OnWidgetStateChanged();
+}
+
 bool UMounteaAdvancedInventorySharedHUDSubsystem::AppendWidgetStateTags_Implementation(const FGameplayTagContainer& TagsToAppend)
 {
-	WidgetStatesContainer.AppendTags(TagsToAppend);
+	if (this->WidgetStatesContainer.HasAllExact(TagsToAppend))
+		return false;
+
+	this->WidgetStatesContainer.AppendTags(TagsToAppend);
+	this->OnWidgetStateChanged();
 	return true;
+}
+
+void UMounteaAdvancedInventorySharedHUDSubsystem::OnWidgetStateChanged()
+{
+	if (!this->WidgetStatesContainer.IsEmpty() && !IsValid(this->UIConfig))
+		this->UIConfig = UMounteaInventoryBaseUIStatics::GetGlobalUIConfig();
+
+	const bool isActive = IsValid(this->UIConfig) && this->WidgetStatesContainer.HasAnyExact(this->UIConfig->InteractiveWidgetStates);
+
+	if (this->bHasActiveWidgetState == isActive)
+		return;
+
+	this->bHasActiveWidgetState = isActive;
+	this->OnActiveWidgetStateChanged.Broadcast(isActive);
 }
