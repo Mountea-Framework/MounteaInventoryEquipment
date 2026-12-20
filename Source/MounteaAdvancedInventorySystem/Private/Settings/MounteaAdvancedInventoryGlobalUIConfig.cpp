@@ -16,6 +16,12 @@
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 
+#if WITH_EDITOR
+#include "GameplayTagsManager.h"
+#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Misc/ConfigCacheIni.h"
+#endif
+
 UMounteaAdvancedInventoryGlobalUIConfig::UMounteaAdvancedInventoryGlobalUIConfig()
 {
 	ValidateModalTypes();
@@ -126,6 +132,36 @@ const FInventoryNotificationConfig* UMounteaAdvancedInventoryGlobalUIConfig::Fin
 }
 
 #if WITH_EDITOR
+void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultInteractiveWidgetStates()
+{
+	const FString configFile = GConfig->GetConfigFilename(TEXT("MounteaAdvancedInventorySystem"));
+	TArray<FString> stateNames;
+	GConfig->GetArray(*StaticClass()->GetPathName(), TEXT("DefaultInteractiveWidgetStates"), stateNames, configFile);
+
+	const UGameplayTagsManager& tagManager = UGameplayTagsManager::Get();
+	FGameplayTagContainer defaultStates;
+
+	for (const FString& stateName : stateNames)
+	{
+		const FGameplayTag state = tagManager.RequestGameplayTag(FName(*stateName), false);
+
+		if (!state.IsValid())
+		{
+			LOG_WARNING(TEXT("Skipping unregistered interactive widget state '%s'."), *stateName)
+			continue;
+		}
+
+		defaultStates.AddTag(state);
+	}
+
+	if (this->InteractiveWidgetStates.HasAllExact(defaultStates))
+		return;
+
+	this->Modify();
+	this->InteractiveWidgetStates.AppendTags(defaultStates);
+	this->PostEditChange();
+}
+
 void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultNotificationConfig()
 {
 	auto addDefault = [this](const FString& Type, const FText& SubText, float Duration = 3.0f)

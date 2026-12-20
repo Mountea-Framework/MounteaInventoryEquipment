@@ -12,6 +12,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayTagContainer.h"
 #include "Definitions/MounteaAdvancedInventoryNotification.h"
 #include "Definitions/MounteaAdvancedInventoryGlobalUIDataTypes.h"
 #include "Definitions/MounteaInventoryBaseUIDataTypes.h"
@@ -79,6 +80,14 @@ public:
 		meta=(ForceShowPluginContent),
 		meta=(ForceShowEngineContent))
 	TSoftClassPtr<UUserWidget> UserInterfaceWrapperClass;
+
+	/**
+	 * Shared HUD reports active while it tracks at least one of these exact widget state tags.
+	 * Leave empty to disable active state notifications. The player decides how to handle input.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Wrapper",
+		meta=(Categories="Mountea_Inventory.WidgetState,State"))
+	FGameplayTagContainer InteractiveWidgetStates;
 
 	// ---- Item Actions
 
@@ -235,6 +244,12 @@ protected:
 
 #if WITH_EDITOR
 public:
+	/** Adds registered interactive widget states from the plugin configuration while preserving custom states. */
+	UFUNCTION(CallInEditor, Category="Default Values",
+		meta=(MounteaSetter),
+		DisplayName="Setup Default Interactive Widget States")
+	void SetDefaultInteractiveWidgetStates();
+
 	/** Adds missing built-in notification rows while preserving all authored rows and custom keys. */
 	UFUNCTION(CallInEditor, Category="Default Values",
 		meta=(MounteaSetter),
