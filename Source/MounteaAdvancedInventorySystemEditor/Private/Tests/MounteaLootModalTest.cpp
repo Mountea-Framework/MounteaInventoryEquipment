@@ -14,26 +14,42 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetTree.h"
 #include "Components/BoxComponent.h"
+#include "Components/Button.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/MounteaAdvancedInventoryLoadoutComponent.h"
 #include "Components/MounteaInventoryComponent.h"
+#include "Components/Slider.h"
+#include "Components/WidgetComponent.h"
+#include "Components/WidgetInteractionComponent.h"
+#include "Decorations/MounteaInventoryScriptableAction.h"
+#include "Definitions/MounteaInventoryBaseEnums.h"
+#include "Definitions/MounteaInventoryBaseCommands.h"
+#include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Engine/Engine.h"
+#include "Engine/LatentActionManager.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "Helpers/MounteaJsonObject.h"
+#include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Interfaces/Widgets/MounteaInventorySystemWrapperWidgetInterface.h"
+#include "Misc/App.h"
 #include "Misc/ScopeExit.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
 #include "Settings/MounteaAdvancedInventoryUIConfig.h"
+#include "Settings/TemplatesConfig/MounteaLootingWidgetConfig.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Statics/MounteaInventoryModalStatics.h"
+#include "Statics/MounteaInventoryStatics.h"
+#include "Statics/MounteaInventoryUIStatics.h"
 #include "Statics/MounteaInventorySystemStatics.h"
 #include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
 #include "Tests/AutomationCommon.h"
+#include "TimerManager.h"
 #include "Widgets/Modals/MounteaAdvancedInventoryModalBaseWidget.h"
 #include "Widgets/Modals/MounteaAdvancedInventoryModalContentBaseWidget.h"
 
@@ -95,6 +111,14 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 		!TestTrue(TEXT("Begin play"), testWorld.BeginPlayInTestWorld()))
 		return false;
 
+	// A preview has no local player. The host still needs to mount content when the request arrives.
+	auto* preview = UMounteaInventoryModalStatics::CreateModalWindowWidget(world, nullptr);
+	auto* previewHost = Cast<IMounteaAdvancedInventoryModalWidgetInterface>(preview);
+	if (!TestNotNull(TEXT("Preview modal host"), previewHost))
+		return false;
+	TestTrue(TEXT("The host binds presentation without a player"), previewHost->GetOnModalContentAddedToModalWindowHandle().IsBound());
+	UMounteaInventoryModalStatics::CancelModalWindow(preview);
+
 	auto* player = NewObject<ULocalPlayer>(GEngine);
 	player->PlayerAdded(nullptr, player->GetControllerId());
 	ON_SCOPE_EXIT
@@ -124,6 +148,34 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	IMounteaInventorySystemWrapperWidgetInterface::Execute_InitializeWrapperWidget(wrapper, hud);
 
 	TestNull(TEXT("No modal outside the trigger"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	auto* config = Cast<UMounteaLootingWidgetConfig>(UMounteaInventoryUIStatics::GetUITemplateConfig(TEXT("LootModal")));
+	if (!TestNotNull(TEXT("Loot template"), config) || !TestNotNull(TEXT("Configured Take"), config->LootAction.Get()) ||
+		!TestNotNull(TEXT("Configured Take all"), config->LootAllAction.Get()))
+		return false;
+
+	const auto executeAction = GET_FUNCTION_NAME_CHECKED(UMounteaInventoryScriptableAction, ExecuteInventoryAction);
+	for (const auto* action : {config->LootAction.Get(), config->LootAllAction.Get()})
+	{
+		const auto* actionClass = action->GetClass();
+		TestTrue(*FString::Printf(TEXT("%s derives directly from Scriptable Action"), *actionClass->GetName()),
+			actionClass->GetSuperClass() == UMounteaInventoryScriptableAction::StaticClass());
+		TestTrue(*FString::Printf(TEXT("%s implements execution in Blueprint"), *actionClass->GetName()),
+			actionClass->IsFunctionImplementedInScript(executeAction));
+	}
+
+	TGuardValue<bool> allowAll(config->bAllowLootAll, true);
+	auto* stack = NewObject<UMounteaInventoryItemTemplate>();
+	stack->MaxQuantity = 10;
+	stack->ItemFlags = static_cast<uint8>(EInventoryItemFlags::EIIF_Stackable);
+	auto* single = NewObject<UMounteaInventoryItemTemplate>();
+	single->MaxQuantity = 1;
+	auto* extra = NewObject<UMounteaInventoryItemTemplate>();
+	extra->MaxQuantity = 1;
+	if (!TestTrue(TEXT("Add a stack to the corpse"), UMounteaInventoryStatics::AddItemFromTemplate(source, stack, 5)) ||
+		!TestTrue(TEXT("Add a single item to the corpse"), UMounteaInventoryStatics::AddItemFromTemplate(source, single, 1)) ||
+		!TestTrue(TEXT("Add a second stack for Take all"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1)))
+		return false;
+
 	character->SetActorLocation(trigger->GetComponentLocation());
 	TestTrue(TEXT("Player capsule enters the trigger"), trigger->IsOverlappingComponent(character->GetCapsuleComponent()));
 	auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(modalProperty->GetObjectPropertyValue_InContainer(wrapper));
@@ -133,12 +185,217 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	if (!TestNotNull(TEXT("Loot content was mounted"), content))
 		return false;
 	TestTrue(TEXT("Content matches the Global UI route"), content->GetClass() == loot->WidgetClass.LoadSynchronous());
+	TestTrue(TEXT("The loot Blueprint extends the shared modal content base directly"),
+		content->GetClass()->GetSuperClass() == UMounteaAdvancedInventoryModalContentBaseWidget::StaticClass());
+	auto checkSourceBindings = [this, source, corpse, content](bool Expected)
+	{
+		auto* events = CastChecked<IMounteaAdvancedInventoryInterface>(source);
+		TestEqual(TEXT("Loot panel listens for additions while open"), events->GetOnItemAddedEventHandle().GetAllObjects().Contains(content), Expected);
+		TestEqual(TEXT("Loot panel listens for removals while open"), events->GetOnItemRemovedEventHandle().GetAllObjects().Contains(content), Expected);
+		TestEqual(TEXT("Loot panel listens for quantity changes while open"), events->GetOnItemQuantityChangedEventHandle().GetAllObjects().Contains(content), Expected);
+		const auto destroyed = corpse->OnDestroyed.GetShared();
+		TestEqual(TEXT("Loot panel listens for corpse destruction while open"), destroyed && destroyed->GetAllObjects().Contains(content), Expected);
+	};
+	checkSourceBindings(true);
 	TestTrue(TEXT("Player receives the loot"), UMounteaInventoryModalStatics::GetModalInitiator(modal) == inventory);
 	UObject* actualSource = nullptr;
 	TestTrue(TEXT("Corpse supplies the loot"), UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(
 		content->IncomingPayload, TEXT("sourceInventory"), actualSource) && actualSource == source);
+
+	auto press = [this, ui, modal](const FKey& Key)
+	{
+		const auto* mapping = ui->UIActionMappings.FindByPredicate([&Key](const FMounteaWidgetInputActionMapping& Mapping)
+		{
+			return Mapping.Keys.Contains(Key) && Mapping.BlacklistedWidgetStates.IsEmpty();
+		});
+		if (!TestNotNull(*FString::Printf(TEXT("V3 modal key %s"), *Key.ToString()), mapping))
+			return;
+		IMounteaInventoryGenericWidgetInterface::Execute_ConsumeUIInput(modal, mapping->ActionTag, FMounteaWidgetInputPayload{}, 0.f);
+	};
+	auto stackCount = [stack](UMounteaInventoryComponent* Owner)
+	{
+		return UMounteaInventoryStatics::FindItem(Owner, FInventoryItemSearchParams(stack)).GetQuantity();
+	};
+
+	auto* rowClass = config->LootRowWidgetClass.LoadSynchronous();
+	if (!TestNotNull(TEXT("Configured loot row"), rowClass))
+		return false;
+	auto* payloadProperty = FindFProperty<FObjectPropertyBase>(rowClass, TEXT("RowPayload"));
+	if (!TestNotNull(TEXT("V3 loot rows retain their JSON request"), payloadProperty))
+		return false;
+
+	auto getRows = [world, content, rowClass]()
+	{
+		// The panel creates its rows in the async class load callback. The isolated test world does not tick.
+		auto& latentActions = world->GetLatentActionManager();
+		latentActions.BeginFrame();
+		latentActions.ProcessLatentActions(content, 1.f / 60.f);
+
+		TArray<UUserWidget*> rows;
+		content->WidgetTree->ForEachWidget([&rows, rowClass](UWidget* Widget)
+		{
+			if (Widget->IsA(rowClass))
+				rows.Add(CastChecked<UUserWidget>(Widget));
+		});
+		return rows;
+	};
+	auto getRequest = [payloadProperty](UUserWidget* Row)
+	{
+		return Cast<UMounteaJsonObject>(payloadProperty->GetObjectPropertyValue_InContainer(Row));
+	};
+	auto checkSelection = [this, &getRows, &getRequest, source, content](int32 SelectedIndex)
+	{
+		const auto rows = getRows();
+		const auto items = UMounteaInventoryStatics::GetAllItems(source);
+		if (!TestEqual(TEXT("One row per source stack"), rows.Num(), items.Num()))
+			return false;
+		for (int32 index = 0; index < rows.Num(); ++index)
+		{
+			auto* payload = getRequest(rows[index]);
+			UObject* registrar = nullptr;
+			UObject* owner = nullptr;
+			FGuid guid;
+			bool selected = false;
+			if (!TestNotNull(TEXT("CreateWidget supplied row JSON"), payload))
+				return false;
+			TestTrue(TEXT("Row reports selection to this panel"), UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(
+				payload, TEXT("registrarObject"), registrar) && registrar == content);
+			TestTrue(TEXT("Row reads the source inventory"), UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(
+				payload, TEXT("owningInventory"), owner) && owner == source);
+			TestTrue(TEXT("Row identifies the stack in navigation order"), payload->GetGuidField(TEXT("itemGuid"), guid) && guid == items[index].GetGuid());
+			TestTrue(TEXT("Row selection matches navigation"), payload->GetBoolField(TEXT("bSelected"), selected) && selected == (index == SelectedIndex));
+		}
+		return true;
+	};
+
+	if (!checkSelection(0))
+		return false;
+	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(content, InventoryUICommands::General::Create, content->IncomingPayload);
+	if (!checkSelection(0) || !TestEqual(TEXT("Repeated creation retains three rows"), getRows().Num(), 3))
+		return false;
+
+	auto* secondRow = getRows()[1];
+	auto* foreignRequest = UMounteaAdvancedInventoryJsonStatics::ParseJsonObjectFromString(content,
+		UMounteaAdvancedInventoryJsonStatics::JsonObjectToString(getRequest(secondRow)));
+	UMounteaJsonObject* result = nullptr;
+	if (!TestTrue(TEXT("Prepare a request from a different inventory"), foreignRequest &&
+		UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(foreignRequest, TEXT("owningInventory"), inventory, result)))
+		return false;
+	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(content, InventoryUICommands::Items::Selected, foreignRequest);
+	checkSelection(0);
+
+	UButton* rowButton = nullptr;
+	secondRow->WidgetTree->ForEachWidget([&rowButton](UWidget* Widget)
+	{
+		if (auto* button = Cast<UButton>(Widget))
+			rowButton = button;
+	});
+	if (!TestNotNull(TEXT("Row selection button"), rowButton))
+		return false;
+	rowButton->OnClicked.Broadcast();
+	checkSelection(1);
+	press(EKeys::Up);
+	checkSelection(0);
+
+	press(EKeys::E);
+	auto* child = UMounteaInventoryModalStatics::GetChildModalWindow(modal);
+	if (!TestNotNull(TEXT("Take opens a child quantity slider"), child))
+		return false;
+	TestNotNull(TEXT("V3 displays the child in its own modal"), child->GetParent());
+	TestTrue(TEXT("Child reports its parent"), UMounteaInventoryModalStatics::GetParentModalWindow(child) == modal);
+	auto* request = Cast<UMounteaJsonObject>(UMounteaInventoryModalStatics::GetModalMessage(child));
+	TestTrue(TEXT("Slider needs no queued action"), request && !request->HasField(TEXT("action")));
+
+	// Inspect the rendered branch, since input forwarding alone can succeed with an empty child slot.
+	USlider* slider = nullptr;
+	child->WidgetTree->ForEachWidgetAndDescendants([&slider](UWidget* Widget)
+	{
+		if (auto* control = Cast<USlider>(Widget))
+			slider = control;
+	});
+	if (!TestNotNull(TEXT("The mounted child contains a slider"), slider))
+		return false;
+	TestEqual(TEXT("Minimum quantity"), slider->GetMinValue(), 1.f);
+	TestEqual(TEXT("Maximum quantity follows the stack"), slider->GetMaxValue(), 5.f);
+	TestEqual(TEXT("Initial slider quantity"), slider->GetValue(), 1.f);
+
+	if (FApp::CanEverRender())
+	{
+		auto* surface = NewObject<UWidgetComponent>(controller);
+		surface->SetDrawSize(FVector2D(1280, 720));
+		surface->SetPivot(FVector2D::ZeroVector);
+		surface->RegisterComponent();
+		surface->SetWidget(wrapper);
+		surface->TickComponent(1.f / 60.f, LEVELTICK_All, nullptr);
+
+		auto* pointer = NewObject<UWidgetInteractionComponent>(controller);
+		pointer->InteractionSource = EWidgetInteractionSource::Custom;
+		pointer->RegisterComponent();
+		auto movePointer = [pointer, surface, slider](float Fraction)
+		{
+			const FVector2D point = slider->GetCachedGeometry().GetAbsolutePositionAtCoordinates(FVector2f(Fraction, 0.5f));
+			FHitResult hit;
+			hit.bBlockingHit = true;
+			hit.Component = surface;
+			hit.ImpactPoint = surface->GetComponentTransform().TransformPosition(FVector(0, -point.X, -point.Y));
+			pointer->SetCustomHitResult(hit);
+			pointer->TickComponent(1.f / 60.f, LEVELTICK_All, nullptr);
+		};
+		movePointer(0.25f);
+		pointer->PressPointerKey(EKeys::LeftMouseButton);
+		TestEqual(TEXT("Click moves the visible slider"), FMath::RoundToInt(slider->GetValue()), 2);
+		movePointer(0.75f);
+		pointer->ReleasePointerKey(EKeys::LeftMouseButton);
+		TestEqual(TEXT("Drag changes the quantity"), FMath::RoundToInt(slider->GetValue()), 4);
+		pointer->DestroyComponent();
+
+		press(EKeys::Left);
+		TestEqual(TEXT("Keyboard adjustment continues from the dragged quantity"), slider->GetValue(), 3.f);
+	}
+
+	press(EKeys::Escape);
+	TestNull(TEXT("Back releases only the child"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
+	TestEqual(TEXT("Cancel preserves the stack"), stackCount(source), 5);
+	TestTrue(TEXT("Cancel restores the loot content"), content->GetIsEnabled() && modal->CurrentModalContentWidget == content);
+
+	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(modal, InventoryUICommands::Modal::AddChild, request);
+	auto* reopened = UMounteaInventoryModalStatics::GetChildModalWindow(modal);
+	TestTrue(TEXT("The standard child command builds a new slider from the request"), reopened && reopened != child &&
+		UMounteaInventoryModalStatics::GetModalMessage(reopened) == request);
+	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(modal, InventoryUICommands::Modal::RemoveChild, nullptr);
+	TestNull(TEXT("The remove command releases the child"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
+
+	press(EKeys::E);
+	press(EKeys::Right);
+	press(EKeys::Right);
+	press(EKeys::E);
+	TestNull(TEXT("Confirm releases the child"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
+	TestEqual(TEXT("Selected quantity is debited once"), stackCount(source), 2);
+	TestEqual(TEXT("Selected quantity is credited once"), stackCount(inventory), 3);
+
+	config->bAllowLootAll = false;
+	press(EKeys::R);
+	TestEqual(TEXT("Disabled Take all ignores its shortcut"), stackCount(source), 2);
+	press(EKeys::Down);
+	press(EKeys::E);
+	TestNull(TEXT("A single item transfers without a slider"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
+	TestTrue(TEXT("Player receives the single item"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(single)).IsItemValid());
+
+	config->bAllowLootAll = true;
+	press(EKeys::R);
+	TestTrue(TEXT("Take all empties the remaining source"), UMounteaInventoryStatics::GetAllItems(source).IsEmpty());
+	TestEqual(TEXT("Take all clears the final rows"), getRows().Num(), 0);
+	TestEqual(TEXT("Take all merges the remaining units"), stackCount(inventory), 5);
+	TestTrue(TEXT("Take all transfers the next stack after removing the first"),
+		UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(extra)).IsItemValid());
+	TestTrue(TEXT("The root is retained for dismissal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper) == modal);
+	TestTrue(TEXT("Restock the empty corpse externally"), UMounteaInventoryStatics::AddItemFromTemplate(source, single, 1));
+	world->GetTimerManager().Tick(1.f / 60.f);
+	TestEqual(TEXT("The panel refreshes on the next tick without a loot command"), getRows().Num(), 1);
+	TestTrue(TEXT("Queue a second refresh before closing"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1));
 	UMounteaInventoryModalStatics::CancelModalWindow(modal);
 	TestNull(TEXT("Cancel releases the active modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	checkSourceBindings(false);
 	return true;
 }
 
