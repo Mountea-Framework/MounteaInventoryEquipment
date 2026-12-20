@@ -86,36 +86,109 @@ struct FInventoryItemSearchParams
 	{
 	}
 
+	/**
+	 * Enables filtering inventory item search results by a specific item GUID.
+	 *
+	 * When set, the search criteria will use ItemGuid to match an exact inventory item identifier.
+	 * Leave disabled to ignore GUID matching and rely on other enabled search filters.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	uint8 bSearchByGuid : 1;
 
+	/**
+	 * Unique identifier used to match a specific inventory item during search operations.
+	 *
+	 * ItemGuid is evaluated when GUID-based searching is enabled and is compared against
+	 * the stored GUID of inventory items to locate an exact item instance.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	FGuid ItemGuid;
 
+	/**
+	 * Enables filtering inventory item search results by item template.
+	 *
+	 * When set, the search criteria will use the configured template to match inventory items
+	 * created from or associated with that template. Leave disabled to ignore template matching
+	 * and rely on other enabled search filters.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	uint8 bSearchByTemplate : 1;
 
+	/**
+	 * Item template used as the target value for template-based inventory searches.
+	 *
+	 * When template searching is enabled, inventory items are matched against this template pointer
+	 * to locate items created from or associated with the specified item definition.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	TObjectPtr<UMounteaInventoryItemTemplate> Template;
 
+	/**
+	 * Enables filtering inventory item search results by gameplay tags.
+	 *
+	 * When set, the search criteria will use the configured tag container to match inventory items
+	 * with corresponding inventory tags. Tag matching behavior may require any matching tag or all
+	 * specified tags depending on the configured tag requirement flag.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	uint8 bSearchByTags : 1;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
+
+	/**
+	 * Gameplay tags used as criteria for inventory item search filtering.
+	 *
+	 * When tag-based searching is enabled, items are matched against this container using their
+	 * custom inventory data tags. Matching can require either any tag or all tags depending on
+	 * the configured tag requirement flag.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search",
+		meta=(Categories="Mountea_Inventory"))
 	FGameplayTagContainer Tags;
 
+	/**
+	 * Determines whether tag-based inventory searches must match every specified gameplay tag.
+	 *
+	 * When enabled, matching items must contain all tags from the search tag container.
+	 * When disabled, items may match if they contain at least one of the specified tags.
+	 * This option is evaluated only when tag-based searching is enabled.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	uint8 bRequireAllTags : 1;
 
+	/**
+	 * Enables filtering inventory item search results by item category.
+	 *
+	 * When set, the search criteria will use the configured category value to match inventory items
+	 * assigned to that category. Leave disabled to ignore category matching and rely on other enabled
+	 * search filters.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	uint8 bSearchByCategory : 1;
 
+	/**
+	 * Category identifier used as criteria for inventory item search filtering.
+	 *
+	 * When category-based searching is enabled, inventory items are matched against this value
+	 * by comparing it with the category identifier defined by their item template.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	FString CategoryId;
 
+	/**
+	 * Enables filtering inventory item search results by item rarity.
+	 *
+	 * When set, the search criteria will use the configured rarity value to match inventory items
+	 * assigned to that rarity. Leave disabled to ignore rarity matching and rely on other enabled
+	 * search filters.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	uint8 bSearchByRarity : 1;
 
+	/**
+	 * Rarity identifier used as criteria for inventory item search filtering.
+	 *
+	 * When rarity-based searching is enabled, inventory items are matched against this value
+	 * by comparing it with the rarity identifier defined by their item template.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Search")
 	FString RarityId;
 };
