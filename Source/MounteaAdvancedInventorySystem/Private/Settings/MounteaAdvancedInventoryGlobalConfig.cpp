@@ -20,6 +20,7 @@
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
+#include "Interfaces/Widgets/MounteaInventoryGenericWidgetInterface.h"
 #include "UObject/Interface.h"
 #include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
 
@@ -120,6 +121,36 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 		},
 		{
 			MakeJsonDefinitionInclude(TEXT("ModalBaseDefinition"))
+		}
+	));
+
+	this->JsonObjectDefinitions.Add(TEXT("LootRowCreateRequest"), MakeJsonObjectDefinition(
+		TEXT("Creates a loot row for one inventory stack. The registrar receives the row's selection command."),
+		{
+			MakeJsonDefinitionField(TEXT("registrarObject"), TEXT("interface"), UMounteaInventoryGenericWidgetInterface::StaticClass()),
+			MakeJsonBooleanDefinitionField(TEXT("bSelected"))
+		},
+		{
+			MakeJsonDefinitionInclude(TEXT("InventoryActionSubject"))
+		}
+	));
+
+	this->JsonObjectDefinitions.Add(TEXT("LootAllActionDefinition"), MakeJsonObjectDefinition(
+		TEXT("Identifies the inventory to loot and the inventory receiving the items."),
+		{
+			MakeJsonDefinitionField(TEXT("sourceInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass()),
+			MakeJsonDefinitionField(TEXT("destinationInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass())
+		}
+	));
+
+	this->JsonObjectDefinitions.Add(TEXT("LootActionDefinition"), MakeJsonObjectDefinition(
+		TEXT("Requests a quantity from one stack in the source inventory."),
+		{
+			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get()),
+			MakeJsonIntDefinitionField(TEXT("quantity"))
+		},
+		{
+			MakeJsonDefinitionInclude(TEXT("LootAllActionDefinition"))
 		}
 	));
 
