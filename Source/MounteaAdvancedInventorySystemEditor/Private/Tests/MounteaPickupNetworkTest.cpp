@@ -173,6 +173,21 @@ namespace MounteaPickupNetworkTest
 					Finish();
 					return false;
 				}
+
+				// Ordinary loot containers stay relevant after their last stack is taken.
+				for (const auto access : {EInventoryFlags::EIF_Public, EInventoryFlags::EIF_Lootable})
+				{
+					auto* source = server->SpawnActor<AMounteaPickupCollectorTestProbe>();
+					source->FixtureIndex = FirstSharedIndex + SharedSources.Num();
+					source->Inventory->SetInventoryAccess(access);
+					const FMounteaInventoryItem stack(itemTemplate, 5);
+					if (!Test->TestTrue(TEXT("Seed shared inventory"), UMounteaInventoryStatics::AddItem(source->Inventory, stack)))
+					{
+						Finish();
+						return false;
+					}
+					SharedSources.Add({source, stack.GetGuid()});
+				}
 				Advance(2);
 				return false;
 			}
@@ -195,8 +210,20 @@ namespace MounteaPickupNetworkTest
 
 			if (Stage == 3)
 			{
-				if (!AllObserversHaveQuantity(clients, 5) || !FindOwnedCollector(clients[0]) || !FindOwnedCollector(clients[1]))
+				if (!AllObserversHaveQuantity(clients, 5) || !AllSharedInventoriesMatch(clients, 5) ||
+					!FindOwnedCollector(clients[0]) || !FindOwnedCollector(clients[1]))
 					return false;
+				for (const auto& [source, guid] : SharedSources)
+				{
+					for (UWorld* client : clients)
+					{
+						FindCollector(client, source->FixtureIndex)->Inventory->ObserveRemovals();
+					}
+
+					Test->TestTrue(TEXT("Reduce shared stack after initial replication"),
+						UMounteaInventoryStatics::DecreaseItemQuantity(source->Inventory, guid, 2));
+				}
+
 				Test->TestTrue(TEXT("Dedicated server and both clients have real net drivers"),
 					GetServerWorld()->GetNetDriver() && clients[0]->GetNetDriver() && clients[1]->GetNetDriver());
 				for (UWorld* client : clients)
@@ -222,8 +249,14 @@ namespace MounteaPickupNetworkTest
 
 			if (Stage == 4)
 			{
-				if (!AllObserversHaveQuantity(clients, 3) || ServerTotalQuantity() != 2 || OwnerTotalQuantity(clients) != 2)
+				if (!AllObserversHaveQuantity(clients, 3) || !AllSharedInventoriesMatch(clients, 3) ||
+					ServerTotalQuantity() != 2 || OwnerTotalQuantity(clients) != 2)
 					return false;
+				for (const auto& fixture : SharedSources)
+				{
+					UMounteaInventoryStatics::ClearInventory(fixture.Source->Inventory);
+				}
+
 				Test->TestEqual(TEXT("Partial receipt leaves server quantity three"), Subject->PickupInventory->GetStack().GetQuantity(), 3);
 				Test->TestEqual(TEXT("Partial receipt does not deplete"), Subject->DepletedCalls, 0);
 				for (UWorld* client : clients)
@@ -241,8 +274,20 @@ namespace MounteaPickupNetworkTest
 
 			if (Stage == 5)
 			{
-				if (Subject.IsValid() || ServerTotalQuantity() != 5)
+				if (Subject.IsValid() || ServerTotalQuantity() != 5 || !AllSharedInventoriesMatch(clients, 0))
 					return false;
+				for (const auto& [source, guid] : SharedSources)
+				{
+					for (UWorld* client : clients)
+					{
+						const auto* replica = FindCollector(client, source->FixtureIndex);
+						Test->TestEqual(TEXT("Non-owner receives the removed stack GUID"), replica->Inventory->LastObservedRemoval, guid);
+					}
+
+					Test->TestTrue(TEXT("Restock the empty shared inventory"),
+						UMounteaInventoryStatics::AddItemFromTemplate(source->Inventory, FixtureTemplate.Get(), 1));
+				}
+
 				Test->TestEqual(TEXT("Competing production requests accept the remaining three units once"), ServerTotalQuantity() - 2, 3);
 				Test->TestEqual(TEXT("Server conserves all five original units"), ServerTotalQuantity(), 5);
 				Test->TestFalse(TEXT("Winning request destroys depleted authoritative actor"), Subject.IsValid());
@@ -257,7 +302,7 @@ namespace MounteaPickupNetworkTest
 
 			if (Stage == 6)
 			{
-				if (!FindCollector(clients[0], 2) || !FindCollector(clients[1], 2))
+				if (!FindCollector(clients[0], 2) || !FindCollector(clients[1], 2) || !AllSharedInventoriesMatch(clients, 1))
 					return false;
 				int32 ownerTotal = 0;
 				for (UWorld* client : clients)
@@ -294,6 +339,13 @@ namespace MounteaPickupNetworkTest
 			{
 				if (FPlatformTime::Seconds() - StageStarted < 1.0)
 					return false;
+				for (UWorld* client : clients)
+				{
+					const auto* owned = FindOwnedCollector(client);
+					const auto* other = owned ? FindCollector(client, 1 - owned->FixtureIndex) : nullptr;
+					Test->TestTrue(TEXT("Other player's post-initial receipts remain private"),
+						other && UMounteaInventoryStatics::GetAllItems(other->Inventory).IsEmpty());
+				}
 				Test->TestEqual(TEXT("Rejected private requests leave authority stack intact"),
 					UMounteaInventoryStatics::FindItem(PrivateCollector->Inventory, FInventoryItemSearchParams(PrivateGuid)).GetQuantity(), 1);
 				Test->TestEqual(TEXT("Rejected private transfer creates no recipient credit"), ServerTotalQuantity(), 5);
@@ -477,6 +529,26 @@ namespace MounteaPickupNetworkTest
 			return true;
 		}
 
+		bool AllSharedInventoriesMatch(const TArray<UWorld*>& Clients, int32 Quantity) const
+		{
+			for (UWorld* client : Clients)
+			{
+				for (const auto& fixture : SharedSources)
+				{
+					const auto* replica = FindCollector(client, fixture.Source->FixtureIndex);
+					if (!replica)
+						return false;
+
+					const auto stacks = UMounteaInventoryStatics::GetAllItems(replica->Inventory);
+					if (stacks.Num() != (Quantity > 0 ? 1 : 0))
+						return false;
+					if (Quantity > 0 && stacks[0].GetQuantity() != Quantity)
+						return false;
+				}
+			}
+			return true;
+		}
+
 		int32 ServerTotalQuantity() const
 		{
 			int32 total = 0;
@@ -494,6 +566,13 @@ namespace MounteaPickupNetworkTest
 		TStrongObjectPtr<AMounteaPickupTestProbe> DepletionRecorder;
 		TArray<TWeakObjectPtr<AMounteaPickupCollectorTestProbe>> Collectors;
 		TWeakObjectPtr<AMounteaPickupCollectorTestProbe> PrivateCollector;
+		struct FSharedInventory
+		{
+			TWeakObjectPtr<AMounteaPickupCollectorTestProbe> Source;
+			FGuid StackGuid;
+		};
+		static constexpr int32 FirstSharedIndex = 3;
+		TArray<FSharedInventory> SharedSources;
 		TStrongObjectPtr<UMounteaInventoryItemTemplate> FixtureTemplate;
 		TSoftClassPtr<AActor> PreviousSpawnActor;
 		TSoftObjectPtr<UMounteaAdvancedInventorySettingsConfig> PreviousConfig;

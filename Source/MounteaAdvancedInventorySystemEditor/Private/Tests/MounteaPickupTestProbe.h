@@ -205,6 +205,27 @@ public:
 	int32 RemoveCalls = 0;
 	int32 SourceQuantityDuringReceipt = INDEX_NONE;
 	FGuid ReceiptSourceGuid;
+	FGuid LastObservedRemoval;
+
+	void SetInventoryAccess(EInventoryFlags Access)
+	{
+		InventoryTypeFlag = Access;
+	}
+
+	void ObserveRemovals()
+	{
+		OnItemRemoved.AddDynamic(this, &UMounteaPickupInventoryTestProbe::RecordRemoval);
+	}
+
+	/**
+	 * Records the removal event received by a non-owning inventory listener.
+	 * @param Item Stack removed from the replicated inventory.
+	 */
+	UFUNCTION()
+	void RecordRemoval(const FMounteaInventoryItem& Item)
+	{
+		LastObservedRemoval = Item.GetGuid();
+	}
 
 	UPROPERTY()
 	TObjectPtr<UMounteaInventoryComponent> ReceiptSource;
