@@ -66,7 +66,10 @@ class UMounteaActionContextItemProbe : public UMounteaInventoryScriptableAction
 public:
 	const UMounteaJsonObject* GetPayload() const { return ContextPayload; }
 	bool AllowAction = true;
-	void SetBlockingTags(const FGameplayTagContainer& Tags) { ItemActionBlockingTags = Tags; }
+	void SetBlockingTags(const FGameplayTagContainer& Tags)
+	{
+		ItemActionBlockingTags = Tags;
+	}
 	virtual bool InitializeInventoryAction_Implementation(const UMounteaJsonObject* Payload) override
 	{
 		return this->IsAllowed(Payload);

@@ -19,6 +19,16 @@
 
 class UMounteaJsonObject;
 
+enum class EInvocationState : uint8
+{
+	Configured,
+	Initializing,
+	Ready,
+	Executing,
+	Pending,
+	Finished
+};
+
 #define LOCTEXT_NAMESPACE "MounteaInventoryScriptableAction"
 
 /**
@@ -185,7 +195,8 @@ protected:
 	 * List of tags which are disabling the action.
 	 * If Item has `QuestItem` tag (temp. quest item), then `Use` would be disabled to avoid soft-locking of the quest.
 	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration")
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Configuration",
+		meta=(Categories="Mountea_Inventory"))
 	FGameplayTagContainer ItemActionBlockingTags;
 
 	/**
@@ -201,16 +212,6 @@ private:
 	/** Independent snapshot of the selection captured by the provider for this activation. */
 	UPROPERTY(Transient, DuplicateTransient, NonTransactional)
 	TObjectPtr<UMounteaJsonObject> InvocationSubject;
-
-	enum class EInvocationState : uint8
-	{
-		Configured,
-		Initializing,
-		Ready,
-		Executing,
-		Pending,
-		Finished
-	};
 
 	EInvocationState InvocationState = EInvocationState::Configured;
 };
