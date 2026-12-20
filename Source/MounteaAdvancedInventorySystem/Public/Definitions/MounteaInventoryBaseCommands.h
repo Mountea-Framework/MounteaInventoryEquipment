@@ -112,6 +112,10 @@ namespace InventoryUICommands
 		inline const FString Modified(TEXT("ItemModified"));
 
 		inline const FString Selected(TEXT("ItemSelected"));
+		inline const FString Take(TEXT("LootItem"));
+		inline const FString TakeAll(TEXT("LootAll"));
+		inline const FString PreviousLootItem(TEXT("PreviousLootItem"));
+		inline const FString NextLootItem(TEXT("NextLootItem"));
 		inline const FString ShowDetails(TEXT("ShowItemDetails"));
 		inline const FString ToggleFavorite(TEXT("ToggleFavorite"));
 		inline const FString ToggleDetailsPanel(TEXT("ToggleItemDetailsPanel"));
@@ -121,6 +125,10 @@ namespace InventoryUICommands
 			Removed,
 			Modified,
 			Selected,
+			Take,
+			TakeAll,
+			PreviousLootItem,
+			NextLootItem,
 			ShowDetails,
 			ToggleFavorite,
 			ToggleDetailsPanel

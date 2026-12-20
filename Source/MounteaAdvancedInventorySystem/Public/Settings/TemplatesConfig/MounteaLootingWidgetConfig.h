@@ -15,6 +15,7 @@
 #include "Engine/DataAsset.h"
 #include "MounteaLootingWidgetConfig.generated.h"
 
+class UMounteaInventoryScriptableAction;
 class UUserWidget;
 
 /** Configures the loot panel for the active inventory UI's LootModal template. */
@@ -30,7 +31,22 @@ public:
 		meta=(ForceShowPluginContent))
 	TSoftClassPtr<UUserWidget> LootingWidgetClass;
 
+	/** Row used to display a stack from the source inventory. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Looting",
+		meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaInventoryGenericWidgetInterface"),
+		meta=(ForceShowPluginContent))
+	TSoftClassPtr<UUserWidget> LootRowWidgetClass;
+
 	/** Whether the loot panel offers Take All in addition to taking individual stacks. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Looting")
 	bool bAllowLootAll = true;
+
+	/** Action invoked with LootActionDefinition after the player selects a quantity. */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category="Looting")
+	TObjectPtr<UMounteaInventoryScriptableAction> LootAction;
+
+	/** Action invoked with LootAllActionDefinition when the player chooses Take all. */
+	UPROPERTY(EditAnywhere, Instanced, BlueprintReadOnly, Category="Looting",
+		meta=(EditCondition="bAllowLootAll"))
+	TObjectPtr<UMounteaInventoryScriptableAction> LootAllAction;
 };
