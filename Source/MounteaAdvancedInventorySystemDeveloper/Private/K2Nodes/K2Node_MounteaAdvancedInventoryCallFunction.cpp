@@ -288,6 +288,27 @@ bool UK2Node_MounteaAdvancedInventoryCallFunction::ShouldUseModalRowSelector(UEd
 	return Pin->PinName == FName(*modalRowPinName);
 }
 
+bool UK2Node_MounteaAdvancedInventoryCallFunction::ShouldUseTemplateConfigSelector(UEdGraphPin* Pin) const
+{
+	if (!Pin)
+		return false;
+
+	if (Pin->Direction != EGPD_Input)
+		return false;
+
+	if (Pin->PinType.PinCategory != UEdGraphSchema_K2::PC_String)
+		return false;
+
+	const UFunction* targetFunction = GetTargetFunction();
+	if (!targetFunction)
+		return false;
+
+	if (!targetFunction->HasMetaData(TEXT("MounteaTemplateConfig")))
+		return false;
+
+	return Pin->PinName == TEXT("Key");
+}
+
 bool UK2Node_MounteaAdvancedInventoryCallFunction::IsNodePure() const
 {
 	if (const UFunction* localFunction = GetTargetFunction())

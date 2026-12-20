@@ -36,7 +36,8 @@ public:
 	bool ShouldUseModalTypeSelector(UEdGraphPin* Pin) const;
 	bool ShouldUseNotificationTypeSelector(UEdGraphPin* Pin) const;
 	bool ShouldUseModalRowSelector(UEdGraphPin* Pin) const;
-	
+	bool ShouldUseTemplateConfigSelector(UEdGraphPin* Pin) const;
+
 	// UK2Node
 	virtual void GetMenuActions(FBlueprintActionDatabaseRegistrar& actionRegistrar) const override;
 	virtual FText GetKeywords() const override;

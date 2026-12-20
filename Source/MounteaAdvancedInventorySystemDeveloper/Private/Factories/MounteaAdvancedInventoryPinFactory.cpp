@@ -20,6 +20,7 @@
 #include "Slate/SPinTypeModalRowSelector.h"
 #include "Slate/SPinTypeModalTypeSelector.h"
 #include "Slate/SPinTypeNotificationTypeSelector.h"
+#include "Slate/SPinTypeTemplateConfigSelector.h"
 #include "EdGraph/EdGraphPin.h"
 #include "EdGraph/EdGraphNode.h"
 #include "K2Nodes/K2Node_BreakJsonObjectByDefinition.h"
@@ -54,6 +55,9 @@ TSharedPtr<SGraphPin> FMounteaInventoryPinFactory::CreatePin(UEdGraphPin* Pin) c
 
 		if (callFunctionNode->ShouldUseModalRowSelector(Pin))
 			return SNew(SPinTypeModalRowSelector, Pin);
+
+		if (callFunctionNode->ShouldUseTemplateConfigSelector(Pin))
+			return SNew(SPinTypeTemplateConfigSelector, Pin);
 	}
 
 	if (UK2Node_ConstructJsonObjectFromDefinition* constructJsonNode = Cast<UK2Node_ConstructJsonObjectFromDefinition>(Pin->GetOwningNode()))

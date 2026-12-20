@@ -401,6 +401,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Config",
 		meta=(MounteaGetter),
+		meta=(MounteaTemplateConfig),
 		DisplayName="Get UI Template Config")
 	static UPrimaryDataAsset* GetUITemplateConfig(const FString& Key);
 

@@ -255,8 +255,9 @@ public:
 	 * @param Key Identifier to search the config by.
 	 * @return - A pointer to the Configuration Asset or null
 	 */
-	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Config", 
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category = "Mountea|Inventory & Equipment|Config",
 		meta=(MounteaGetter),
+		meta=(MounteaTemplateConfig),
 		DisplayName="Get Template Config")
 	static UPrimaryDataAsset* GetTemplateConfig(const FString& Key);
 
