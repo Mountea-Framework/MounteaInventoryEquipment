@@ -642,6 +642,36 @@ bool UMounteaInventoryBaseUIStatics::HasAnyWidgetStates(const TScriptInterface<I
 	return Target.GetObject() ? !GetManagerWidgetStates(Target).IsEmpty() : false;
 }
 
+bool UMounteaInventoryBaseUIStatics::HasAnyActiveWidgetStates(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target)
+{
+	if (!IsValid(Target.GetObject()) || !Target.GetInterface())
+		return false;
+
+	return Target->HasActiveWidgetState();
+}
+
+bool UMounteaInventoryBaseUIStatics::BindToOnActiveWidgetStateChanged(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, const FMounteaActiveWidgetStateChangedBinding& Binding, bool& bIsActive)
+{
+	bIsActive = false;
+
+	if (!IsValid(Target.GetObject()) || !Target.GetInterface() || !Binding.IsBound())
+		return false;
+
+	Target->GetOnActiveWidgetStateChangedHandle().AddUnique(Binding);
+	bIsActive = Target->HasActiveWidgetState();
+	return true;
+}
+
+bool UMounteaInventoryBaseUIStatics::UnbindFromOnActiveWidgetStateChanged(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target,
+	const FMounteaActiveWidgetStateChangedBinding& Binding)
+{
+	if (!IsValid(Target.GetObject()) || !Target.GetInterface() || !Binding.IsBound())
+		return false;
+
+	Target->GetOnActiveWidgetStateChangedHandle().Remove(Binding);
+	return true;
+}
+
 void UMounteaInventoryBaseUIStatics::InitializeWrapperWidget(UObject* Target, const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Parent)
 {
 	if (IsValidBaseUIHandler(Target))

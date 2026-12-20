@@ -14,6 +14,7 @@
 #include "CoreMinimal.h"
 #include "GameplayTagContainer.h"
 #include "Definitions/MounteaInventoryBaseUIDataTypes.h"
+#include "Interfaces/UserInterface/MounteaAdvancedInventorySharedHUDInterface.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "MounteaInventoryBaseUIStatics.generated.h"
 
@@ -22,7 +23,6 @@ class UMounteaAdvancedInventoryScreenUIConfig;
 class UTexture2D;
 class AActor;
 class APlayerController;
-class IMounteaAdvancedInventorySharedHUDInterface;
 class UCanvasPanel;
 class UMounteaAdvancedInventoryGlobalUIConfig;
 class UMounteaAdvancedInventorySharedHUDSubsystem;
@@ -261,6 +261,53 @@ public:
 		meta=(ExpandBoolAsExecs="ReturnValue"),
 		DisplayName="Has Any Widget States")
 	static bool HasAnyWidgetStates(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
+
+	/**
+	 * Checks whether the local player's HUD tracks any state listed in Interactive Widget States.
+	 *
+	 * @param Target Shared HUD for the local player.
+	 * @return True if at least one configured state is active. False if the target is invalid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaValidate),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Has Any Active Widget States")
+	static bool HasAnyActiveWidgetStates(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
+
+	/**
+	 * Subscribes once to changes in whether the local player's HUD has any interactive widget states.
+	 * Returns the current state separately so binding never triggers a change event.
+	 *
+	 * @param Target Shared HUD for the local player.
+	 * @param Binding Event to call when the first interactive state opens or the last one closes.
+	 * @param bIsActive True if any configured interactive state is present at bind time. False on failure.
+	 * @return True if the binding was added or already registered.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Wrapper|Bindings",
+		meta=(MounteaBinding),
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Bind On Active Widget State Changed")
+	static bool BindToOnActiveWidgetStateChanged(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target,
+		const FMounteaActiveWidgetStateChangedBinding& Binding, bool& bIsActive);
+
+	/**
+	 * Stops sending changes in the shared HUD's interactive state to a single listener.
+	 *
+	 * @param Target Shared HUD for the local player.
+	 * @param Binding Event previously registered with this HUD.
+	 * @return True if the target and binding are valid and the event is no longer registered.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Wrapper|Bindings",
+		meta=(MounteaBinding),
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Unbind From Active Widget State Changed")
+	static bool UnbindFromOnActiveWidgetStateChanged(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target,
+		const FMounteaActiveWidgetStateChangedBinding& Binding);
 
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Manager",
 		meta=(MounteaSetter),
