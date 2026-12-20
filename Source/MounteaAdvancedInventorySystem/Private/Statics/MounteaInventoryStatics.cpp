@@ -57,6 +57,12 @@
 
 #pragma region ItemActions
 
+UMounteaInventoryScriptableAction* UMounteaInventoryStatics::CreateInitializedScriptableAction(UObject* Owner,
+	UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload, const UMounteaJsonObject* Subject)
+{
+	return UMounteaInventoryScriptableAction::CreateInvocation(Owner, ConfiguredAction, Payload, Subject);
+}
+
 UMounteaInventoryScriptableAction* UMounteaInventoryStatics::CreateInitializedItemAction(UObject* Target,
 	UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Subject)
 {

@@ -37,6 +37,20 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryStatics : public UBlue
 public:
 	
 #pragma region ItemActions
+	/**
+	 * Creates an independent invocation from a configured action and an already prepared payload.
+	 * @param Owner Object that owns the runtime invocation.
+	 * @param ConfiguredAction Action whose class and authored settings are copied.
+	 * @param Payload Execution data supplied to initialization and execution.
+	 * @param Subject Optional original selection retained separately for callbacks.
+	 * @return Initialized invocation, or nullptr if creation or initialization failed.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Inventory|Item Actions",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Owner"),
+		DisplayName="Create Initialized Scriptable Action")
+	static UMounteaInventoryScriptableAction* CreateInitializedScriptableAction(UObject* Owner,
+		UMounteaInventoryScriptableAction* ConfiguredAction, const UMounteaJsonObject* Payload, const UMounteaJsonObject* Subject = nullptr);
 	
 	/**
 	 * Creates a fresh action for an activation and initializes it using the provider's subject data.
