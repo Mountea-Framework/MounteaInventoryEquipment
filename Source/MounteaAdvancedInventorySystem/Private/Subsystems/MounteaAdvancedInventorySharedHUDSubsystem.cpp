@@ -160,13 +160,13 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::SetWrapperFooterWidget_Impleme
 
 UWidget* UMounteaAdvancedInventorySharedHUDSubsystem::GetNotificationContainer_Implementation() const
 {
-	return InventoryNotificationContainerWidget;
+	return NotificationContainerWidget;
 }
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::SetNotificationContainer_Implementation(UWidget* NewNotificationContainer)
 {
-	if (InventoryNotificationContainerWidget != NewNotificationContainer)
-		InventoryNotificationContainerWidget = NewNotificationContainer;
+	if (NotificationContainerWidget != NewNotificationContainer)
+		NotificationContainerWidget = NewNotificationContainer;
 }
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Implementation(const FInventoryNotificationData& NotificationData)
@@ -174,8 +174,8 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 	if (NotificationData.bIsSuppressed)
 		return;
 
-	if (!IsValid(this->InventoryNotificationContainerWidget) ||
-		!this->InventoryNotificationContainerWidget->Implements<UMounteaInventoryNotificationContainerWidgetInterface>())
+	if (!IsValid(this->NotificationContainerWidget) ||
+		!this->NotificationContainerWidget->Implements<UMounteaInventoryNotificationContainerWidgetInterface>())
 	{
 		LOG_WARNING(TEXT("[CreateInventoryNotification] Invalid Notification Container!"))
 		return;
@@ -204,7 +204,7 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 		return;
 	}
 
-	auto notificationWidget = CreateWidget(this->InventoryNotificationContainerWidget, notificationClass);
+	auto notificationWidget = CreateWidget(this->NotificationContainerWidget, notificationClass);
 
 	if (!IsValid(notificationWidget))
 	{
@@ -214,23 +214,23 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 
 	UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(notificationWidget, UMounteaInventoryUIStatics::GetThemeConfig());
 
-	IMounteaInventoryNotificationWidgetInterface::Execute_CreateNotification(notificationWidget, NotificationData, this->InventoryNotificationContainerWidget);
+	IMounteaInventoryNotificationWidgetInterface::Execute_CreateNotification(notificationWidget, NotificationData, this->NotificationContainerWidget);
 
-	IMounteaInventoryNotificationContainerWidgetInterface::Execute_AddNotification(this->InventoryNotificationContainerWidget, notificationWidget);
+	IMounteaInventoryNotificationContainerWidgetInterface::Execute_AddNotification(this->NotificationContainerWidget, notificationWidget);
 }
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::RemoveInventoryNotifications_Implementation()
 {
-	if (!IsValid(InventoryNotificationContainerWidget))
+	if (!IsValid(NotificationContainerWidget))
 	{
 		LOG_WARNING(TEXT("[CreateInventoryNotification] Invalid Notification Container!"))
 		return;
 	}
 
-	TScriptInterface<IMounteaInventoryNotificationContainerWidgetInterface> notificationContainerInterface = InventoryNotificationContainerWidget;
+	TScriptInterface<IMounteaInventoryNotificationContainerWidgetInterface> notificationContainerInterface = NotificationContainerWidget;
 	ensure(notificationContainerInterface.GetObject() != nullptr);
 
-	IMounteaInventoryNotificationContainerWidgetInterface::Execute_ClearNotifications(InventoryNotificationContainerWidget);
+	IMounteaInventoryNotificationContainerWidgetInterface::Execute_ClearNotifications(NotificationContainerWidget);
 }
 
 void UMounteaAdvancedInventorySharedHUDSubsystem::ExecuteWidgetCommand_Implementation(const FString& Command, UObject* OptionalPayload)

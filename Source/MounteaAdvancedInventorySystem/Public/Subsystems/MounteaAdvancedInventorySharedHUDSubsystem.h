@@ -75,10 +75,19 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category="HUD",
 		meta=(Categories="Mountea_Inventory.WidgetState,State"))
 	FGameplayTagContainer WidgetStatesContainer;
-	
+
+	/**
+	 * Widget used as the target container for inventory notification widgets.
+	 * Stores the HUD element that receives newly created notifications and manages their presentation through the notification container interface.
+	 */
 	UPROPERTY(BlueprintReadOnly, Category="HUD")
-	TObjectPtr<UWidget> InventoryNotificationContainerWidget;
-	
+	TObjectPtr<UWidget> NotificationContainerWidget;
+
+	/**
+	 * Shared root user interface widget created and managed by this HUD subsystem.
+	 * Stores the active wrapper widget instance used as the central HUD container for inventory and equipment UI elements.
+	 * This widget is created from the configured wrapper class, initialized through the wrapper interface, and returned by the subsystem as the current wrapper widget.
+	 */
 	UPROPERTY(BlueprintReadOnly, Category="HUD")
 	TObjectPtr<UUserWidget> SharedUserInterface;
 	
