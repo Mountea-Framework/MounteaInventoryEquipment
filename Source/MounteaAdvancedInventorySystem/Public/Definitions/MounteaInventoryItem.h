@@ -325,6 +325,9 @@ public:
 	TMap<FGameplayTag,FGuid> AffectorSlots;
 
 private:
+	/** Returns the inventory for clients that receive stack changes without the owner's event RPCs. */
+	IMounteaAdvancedInventoryInterface* GetObserverInventory() const;
+
 	/** Snapshot of the item state before replication changes */
 	UPROPERTY(NotReplicated, Transient, 
 		meta=(DisplayPriority=7))

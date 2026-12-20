@@ -47,14 +47,21 @@ void UMounteaInventoryComponent::BeginPlay()
 void UMounteaInventoryComponent::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
-	DOREPLIFETIME_CONDITION(UMounteaInventoryComponent, InventoryItems, COND_InitialOrOwner);
+	DOREPLIFETIME_CONDITION(UMounteaInventoryComponent, InventoryItems, COND_Dynamic);
 }
 
-void UMounteaInventoryComponent::OnRep_InventoryItems()
+void UMounteaInventoryComponent::GetReplicatedCustomConditionState(FCustomPropertyConditionState& OutActiveState) const
 {
-	// Process replicated Items
-	// TODO refresh UI by sending Command
-	// Do I need to do anything? Maybe I dont
+	Super::GetReplicatedCustomConditionState(OutActiveState);
+
+	// The lifetime layout is shared by every component of this class. Access is configured per inventory.
+	const ELifetimeCondition condition = this->AllowsNonOwnerAccess() ? COND_None : COND_InitialOrOwner;
+	DOREPDYNAMICCONDITION_INITCONDITION_FAST(UMounteaInventoryComponent, InventoryItems, condition);
+}
+
+bool UMounteaInventoryComponent::AllowsNonOwnerAccess() const
+{
+	return this->InventoryTypeFlag == EInventoryFlags::EIF_Public || this->InventoryTypeFlag == EInventoryFlags::EIF_Lootable;
 }
 
 AActor* UMounteaInventoryComponent::GetOwningActor_Implementation() const
@@ -149,10 +156,10 @@ bool UMounteaInventoryComponent::AddItem_Implementation(const FMounteaInventoryI
 		if (AmountToAdd != Item.GetQuantity())
 			newItem.Quantity += AmountToAdd;
 
-		InventoryItems.Items.Add(newItem);
-		InventoryItems.Items.Last().SetOwningInventory(this);
-		InventoryItems.MarkArrayDirty();
-		
+		auto& storedItem = this->InventoryItems.Items.Add_GetRef(newItem);
+		storedItem.SetOwningInventory(this);
+		this->InventoryItems.MarkItemDirty(storedItem);
+
 		OnItemAdded.Broadcast(newItem);
 		PostItemAdded_Client(newItem);
 		return true;
@@ -469,7 +476,9 @@ void UMounteaInventoryComponent::ClearInventory_Implementation()
 	{
 		OnItemRemoved.Broadcast(Item);
 	}
-	InventoryItems.Items.Empty();
+
+	this->InventoryItems.Items.Empty();
+	this->InventoryItems.MarkArrayDirty();
 }
 
 bool UMounteaInventoryComponent::HasItem_Implementation(const FInventoryItemSearchParams& SearchParams) const
@@ -677,7 +686,7 @@ void UMounteaInventoryComponent::TransferItem_Server_Implementation(const TScrip
 		if (!inventory && other == otherOwner)
 			inventory = otherOwner->FindComponentByClass<UMounteaInventoryComponent>();
 
-		if (!inventory || (inventory->InventoryTypeFlag != EInventoryFlags::EIF_Public && inventory->InventoryTypeFlag != EInventoryFlags::EIF_Lootable))
+		if (!inventory || !inventory->AllowsNonOwnerAccess())
 			return;
 	}
 

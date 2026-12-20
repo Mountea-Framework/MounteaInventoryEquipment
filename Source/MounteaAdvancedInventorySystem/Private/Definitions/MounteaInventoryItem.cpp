@@ -14,6 +14,7 @@
 
 #include "Definitions/MounteaInventoryBaseEnums.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
+#include "GameFramework/Actor.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Statics/MounteaInventoryStatics.h"
 
@@ -301,12 +302,26 @@ bool FMounteaInventoryItem::NetSerialize(FArchive& Ar, class UPackageMap* Map, b
 	return true;
 }
 
+IMounteaAdvancedInventoryInterface* FMounteaInventoryItem::GetObserverInventory() const
+{
+	const auto* owner = UMounteaInventoryStatics::GetOwningActor(this->OwningInventory);
+
+	if (!IsValid(owner) || owner->HasAuthority() || owner->HasLocalNetOwner())
+		return nullptr;
+
+	return this->OwningInventory.GetInterface();
+}
+
 void FMounteaInventoryItem::PostReplicatedAdd(const FInventoryItemArray& InArraySerializer)
 {
 	if (!IsValid(this->OwningInventory.GetObject()))
 		return;
 
 	this->CapturePreReplicationSnapshot();
+
+	if (auto* inventory = this->GetObserverInventory())
+		inventory->GetOnItemAddedEventHandle().Broadcast(*this);
+
 	IMounteaAdvancedInventoryInterface::Execute_ProcessInventoryNotification(this->OwningInventory.GetObject(),
 		UMounteaInventoryStatics::CreateNotificationDataFromItem(MounteaInventoryNotificationBaseTypes::ItemAdded,
 			this->OwningInventory, *this, this->Quantity));
@@ -326,6 +341,10 @@ void FMounteaInventoryItem::PostReplicatedChange(const FInventoryItemArray& InAr
 	if (this->PreReplicationSnapshot.HasQuantityChanged(*this))
 	{
 		const int32 quantityDelta = this->PreReplicationSnapshot.GetQuantityDelta(*this);
+
+		if (auto* inventory = this->GetObserverInventory())
+			inventory->GetOnItemQuantityChangedEventHandle().Broadcast(*this, this->Quantity - quantityDelta, this->Quantity);
+
 		const FString notificationType = quantityDelta > 0
 			? MounteaInventoryNotificationBaseTypes::ItemAdded
 			: MounteaInventoryNotificationBaseTypes::ItemRemoved;
@@ -371,6 +390,9 @@ void FMounteaInventoryItem::PreReplicatedRemove(const FInventoryItemArray& InArr
 {
 	if (!IsValid(this->OwningInventory.GetObject()))
 		return;
+
+	if (auto* inventory = this->GetObserverInventory())
+		inventory->GetOnItemRemovedEventHandle().Broadcast(*this);
 
 	IMounteaAdvancedInventoryInterface::Execute_ProcessInventoryNotification(this->OwningInventory.GetObject(),
 		UMounteaInventoryStatics::CreateNotificationDataFromItem(MounteaInventoryNotificationBaseTypes::ItemRemoved,

@@ -45,6 +45,7 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void GetReplicatedCustomConditionState(FCustomPropertyConditionState& OutActiveState) const override;
 
 	// --- Interface Functions ------------------------------
 protected:
@@ -91,9 +92,6 @@ protected:
 	UFUNCTION(Server, Reliable)
 	void TransferItem_Server(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Source, const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target, const FGuid& ItemGuid, int32 Quantity);
 
-	UFUNCTION()
-	void OnRep_InventoryItems();
-
 	UFUNCTION(Client, Unreliable)
 	void ProcessInventoryNotification_Client(const FText& Text, const FText& SubText, const bool bFireAndForget, const float ExpireDuration, const FString& PayloadJson, const TSoftClassPtr<UUserWidget>& WidgetClassOverride);
 	UFUNCTION(Client, Unreliable)
@@ -123,14 +121,14 @@ protected:
 	/**
 	 * Replicated collection of inventory items owned by this component.
 	 * Stores the current inventory state for saving, Blueprint inspection, and multiplayer synchronization.
-	 * Uses fast array replication and triggers OnRep_InventoryItems when replicated changes are received.
+	 * Public and lootable inventories send stack changes to all relevant clients.
+	 * Other inventories send subsequent changes only to their owner.
 	 *
 	 * @see FInventoryItemArray
 	 * @see FMounteaInventoryItem
-	 * @see OnRep_InventoryItems
 	 */
 	UPROPERTY(SaveGame, VisibleAnywhere, BlueprintReadOnly,
-		ReplicatedUsing=OnRep_InventoryItems, Category="Inventory",
+		Replicated, Category="Inventory",
 		meta=(AllowPrivateAccess),
 		meta=(DisplayPriority=0))
 	FInventoryItemArray InventoryItems;
@@ -193,4 +191,7 @@ protected:
 	*/
 	UPROPERTY(BlueprintAssignable, Category="Mountea|Inventory & Equipment|Inventory|Events")
 	FOnNotificationProcessed OnNotificationProcessed;
+
+private:
+	bool AllowsNonOwnerAccess() const;
 };
