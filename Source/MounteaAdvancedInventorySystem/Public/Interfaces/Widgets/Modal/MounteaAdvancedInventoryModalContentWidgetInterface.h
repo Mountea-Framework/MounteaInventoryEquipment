@@ -16,6 +16,7 @@
 #include "MounteaAdvancedInventoryModalContentWidgetInterface.generated.h"
 
 class UMounteaJsonObject;
+class UUserWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnModalContentConfirmed, UObject*, Payload);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnModalContentCancelled);
@@ -36,6 +37,22 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API IMounteaAdvancedInventoryModalContentWi
 	GENERATED_BODY()
 
 public:
+
+	/** Returns the modal host that currently owns this content.
+	 * @return Owning modal window, or nullptr when the content has been released.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal|Content",
+		DisplayName="Get Modal Host")
+	UUserWidget* GetModalHost() const;
+	virtual UUserWidget* GetModalHost_Implementation() const = 0;
+
+	/** Records ownership independently of a mounted or rendered widget tree.
+	 * @param Host Modal window owning this content, or nullptr when released.
+	 */
+	UFUNCTION(BlueprintNativeEvent, Category="Mountea|Inventory & Equipment|UI|Modal|Content",
+		DisplayName="Set Modal Host")
+	void SetModalHost(UUserWidget* Host);
+	virtual void SetModalHost_Implementation(UUserWidget* Host) = 0;
 
 	/**
 	 * Initializes the modal content from the data supplied by the caller opening the window.

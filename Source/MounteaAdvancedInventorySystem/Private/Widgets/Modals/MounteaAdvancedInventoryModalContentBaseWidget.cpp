@@ -11,6 +11,19 @@
 
 #include "Widgets/Modals/MounteaAdvancedInventoryModalContentBaseWidget.h"
 
+UUserWidget* UMounteaAdvancedInventoryModalContentBaseWidget::GetModalHost_Implementation() const
+{
+	return this->ModalHost.Get();
+}
+
+void UMounteaAdvancedInventoryModalContentBaseWidget::SetModalHost_Implementation(UUserWidget* Host)
+{
+	this->ModalHost = Host;
+
+	if (!IsValid(Host) && this->GetWorld())
+		this->GetWorld()->GetTimerManager().ClearTimer(this->ModalContentExpiryTimerHandle);
+}
+
 void UMounteaAdvancedInventoryModalContentBaseWidget::OnModalExpired()
 {
 	ModalContentExpiryTimerHandle.Invalidate();

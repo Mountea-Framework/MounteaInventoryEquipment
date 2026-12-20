@@ -34,6 +34,126 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API UMounteaInventoryModalStatics : public 
 
 public:
 
+	/** Resolves the modal owning a content widget, or returns the supplied modal itself.
+	 * @param Target Modal host or modal content whose host is needed.
+	 * @return Owning modal window, or nullptr when the object has no modal host.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaGetter),
+		DisplayName="Modal Window - Get Host")
+	static UUserWidget* GetModalHost(UObject* Target);
+
+	/** Creates configured modal content and mounts its new window as a direct child of the target host.
+	 * @param Target Parent modal window, or modal content whose host should own the child.
+	 * @param ModalType Configured modal content type to create.
+	 * @param Payload Request forwarded to the child host and content.
+	 * @return Mounted child window, or nullptr when creation or mounting fails.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaSetter),
+		meta=(MounteaModalType),
+		meta=(MounteaModalTypePin="ModalType"),
+		DisplayName="Modal Window - Open Child")
+	static UUserWidget* OpenChildModalWindow(UObject* Target, const FString& ModalType, UMounteaJsonObject* Payload);
+
+	/** Returns the direct child modal owned by the target.
+	 * @param Target Modal window to query.
+	 * @return Direct child modal, or nullptr when none is mounted.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaGetter),
+		DisplayName="Modal Window - Get Child")
+	static UUserWidget* GetChildModalWindow(UObject* Target);
+
+	/** Returns the modal that owns the target child.
+	 * @param Target Modal window to query.
+	 * @return Parent modal, or nullptr for a root window.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaGetter),
+		DisplayName="Modal Window - Get Parent")
+	static UUserWidget* GetParentModalWindow(UObject* Target);
+
+	/** Checks whether a modal owns a direct child window.
+	 * @param Target Modal window to query.
+	 * @return True when a direct child is mounted.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaValidate),
+		DisplayName="Modal Window - Has Child")
+	static bool HasChildModalWindow(UObject* Target);
+
+	/** Mounts an unmounted child modal in the target host and suspends the parent's content.
+	 * @param Target Parent modal window.
+	 * @param ChildModalWindow Child window to mount.
+	 * @return True when the child was mounted successfully.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaSetter),
+		DisplayName="Modal Window - Add Child")
+	static bool AddChildModalWindow(UObject* Target, UUserWidget* ChildModalWindow);
+
+	/** Cancels and removes a host's direct child, closing descendants first.
+	 * @param Target Parent modal window.
+	 * @return True when a child was present and removal was requested.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal",
+		meta=(MounteaSetter),
+		DisplayName="Modal Window - Remove Child")
+	static bool RemoveChildModalWindow(UObject* Target);
+
+	/** Binds a delegate to direct child attachment.
+	 * @param Target Modal host whose child lifecycle is observed.
+	 * @param Binding Delegate receiving the child window.
+	 * @return True when the valid delegate was added.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
+		meta=(MounteaBinding),
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Modal Window - Bind On Child Modal Window Added")
+	static bool BindToOnChildModalWindowAdded(UObject* Target, const FMounteaChildModalWindowBinding& Binding);
+
+	/** Removes a delegate from direct child attachment.
+	 * @param Target Modal host whose child lifecycle is observed.
+	 * @param Binding Delegate receiving the child window.
+	 * @return True when the valid delegate was removed.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
+		meta=(MounteaBinding),
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Modal Window - Unbind On Child Modal Window Added")
+	static bool UnbindFromOnChildModalWindowAdded(UObject* Target, const FMounteaChildModalWindowBinding& Binding);
+
+	/** Binds a delegate to direct child removal.
+	 * @param Target Modal host whose child lifecycle is observed.
+	 * @param Binding Delegate receiving the child window.
+	 * @return True when the valid delegate was added.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
+		meta=(MounteaBinding),
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Modal Window - Bind On Child Modal Window Removed")
+	static bool BindToOnChildModalWindowRemoved(UObject* Target, const FMounteaChildModalWindowBinding& Binding);
+
+	/** Removes a delegate from direct child removal.
+	 * @param Target Modal host whose child lifecycle is observed.
+	 * @param Binding Delegate receiving the child window.
+	 * @return True when the valid delegate was removed.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal|Bindings",
+		meta=(MounteaBinding),
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Modal Window - Unbind On Child Modal Window Removed")
+	static bool UnbindFromOnChildModalWindowRemoved(UObject* Target, const FMounteaChildModalWindowBinding& Binding);
+
 	/**
 	 * Creates a modal window widget using the configured global UI settings.
 	 *
@@ -50,10 +170,10 @@ public:
 	static UUserWidget* CreateModalWindowWidget(UObject* Context, UObject* OptionalPayload);
 
 	/**
-	 * Returns the original message supplied when creating a native modal window, including non-JSON messages.
+	 * Returns the original message supplied when creating a modal window, including non-JSON messages.
 	 *
 	 * @param Target Modal window whose captured origin is queried.
-	 * @return Original message object, or nullptr if the window has no message or does not use the native modal base.
+	 * @return Original message object, or nullptr if the window has no message or does not implement the modal interface.
 	 */
 	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Modal",
 		meta=(MounteaGetter),
@@ -72,10 +192,10 @@ public:
 	static UObject* GetModalInitiator(UObject* Target);
 
 	/**
-	 * Cancels a native modal window through its cancellation event, closes it and cancels an optional captured queued action.
+	 * Cancels a modal window through its cancellation event, closes it and cancels an optional captured queued action.
 	 *
 	 * @param Target Modal window to cancel, without requiring a reference to its content widget.
-	 * @return True when the target uses the native modal base and the cancellation request was delivered.
+	 * @return True when the modal interface accepted cancellation of an active window.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Modal",
 		meta=(MounteaSetter),

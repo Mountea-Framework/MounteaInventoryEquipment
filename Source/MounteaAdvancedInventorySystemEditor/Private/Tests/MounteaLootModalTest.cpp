@@ -133,11 +133,11 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	if (!TestNotNull(TEXT("Loot content was mounted"), content))
 		return false;
 	TestTrue(TEXT("Content matches the Global UI route"), content->GetClass() == loot->WidgetClass.LoadSynchronous());
-	TestTrue(TEXT("Player receives the loot"), modal->GetModalInitiator() == inventory);
+	TestTrue(TEXT("Player receives the loot"), UMounteaInventoryModalStatics::GetModalInitiator(modal) == inventory);
 	UObject* actualSource = nullptr;
 	TestTrue(TEXT("Corpse supplies the loot"), UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(
 		content->IncomingPayload, TEXT("sourceInventory"), actualSource) && actualSource == source);
-	modal->RequestModalCancellation();
+	UMounteaInventoryModalStatics::CancelModalWindow(modal);
 	TestNull(TEXT("Cancel releases the active modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
 	return true;
 }

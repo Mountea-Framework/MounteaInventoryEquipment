@@ -34,6 +34,8 @@ protected:
 	void OnModalExpired();
 
 public:
+	virtual UUserWidget* GetModalHost_Implementation() const override;
+	virtual void SetModalHost_Implementation(UUserWidget* Host) override;
 
 	virtual void ConstructModalContent_Implementation(UMounteaJsonObject* InPayload) override;
 	virtual FOnModalContentConfirmed& GetOnModalContentConfirmedHandle() override
@@ -80,4 +82,8 @@ public:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Primary Data")
 	FTimerHandle ModalContentExpiryTimerHandle;
+
+private:
+	UPROPERTY(Transient)
+	TWeakObjectPtr<UUserWidget> ModalHost;
 };

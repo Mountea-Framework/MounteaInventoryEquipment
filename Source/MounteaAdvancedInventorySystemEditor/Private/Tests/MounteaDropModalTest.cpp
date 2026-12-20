@@ -197,9 +197,9 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 	auto* content = Cast<UMounteaAdvancedInventoryModalContentBaseWidget>(modal->CurrentModalContentWidget);
 	if (!TestNotNull(TEXT("Authored quantity content is created"), content))
 		return false;
-	TestTrue(TEXT("Host and content receive the identical JSON object"), modal->GetModalMessage() == content->IncomingPayload);
-	TestTrue(TEXT("Modal retains the initiating inventory"), modal->GetModalInitiator() == inventory);
-	auto* request = Cast<UMounteaJsonObject>(modal->GetModalMessage());
+	TestTrue(TEXT("Host and content receive the identical JSON object"), IMounteaAdvancedInventoryModalWidgetInterface::Execute_GetModalMessage(modal) == content->IncomingPayload);
+	TestTrue(TEXT("Modal retains the initiating inventory"), IMounteaAdvancedInventoryModalWidgetInterface::Execute_GetModalInitiator(modal) == inventory);
+	auto* request = Cast<UMounteaJsonObject>(IMounteaAdvancedInventoryModalWidgetInterface::Execute_GetModalMessage(modal));
 	if (!TestNotNull(TEXT("Drop request remains JSON through wrapper dispatch"), request))
 		return false;
 	TSoftObjectPtr<UObject> capturedAction;
@@ -303,7 +303,7 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Consume presentation queues one invocation"), pendingCount(), 1);
 	TestTrue(TEXT("Presented Consume invocation remains pending"), cancelledConsume->IsPendingInvocation());
 	TestEqual(TEXT("Consume presentation preserves quantity"), quantity(), 7);
-	auto* consumeRequest = Cast<UMounteaJsonObject>(activeModal()->GetModalMessage());
+	auto* consumeRequest = Cast<UMounteaJsonObject>(IMounteaAdvancedInventoryModalWidgetInterface::Execute_GetModalMessage(activeModal()));
 	if (!TestNotNull(TEXT("Consume request remains JSON through dispatch"), consumeRequest))
 		return false;
 	TestTrue(TEXT("Consume request retains modal type field"), consumeRequest->GetStringField(TEXT("modalType"), capturedType));
@@ -323,7 +323,7 @@ bool FMounteaDropModalTest::RunTest(const FString& Parameters)
 	auto* consumeContent = Cast<UMounteaAdvancedInventoryModalContentBaseWidget>(activeModal()->CurrentModalContentWidget);
 	if (!TestNotNull(TEXT("Consume uses authored quantity content"), consumeContent))
 		return false;
-	TestTrue(TEXT("Consume host and content share the exact request"), activeModal()->GetModalMessage() == consumeContent->IncomingPayload);
+	TestTrue(TEXT("Consume host and content share the exact request"), IMounteaAdvancedInventoryModalWidgetInterface::Execute_GetModalMessage(activeModal()) == consumeContent->IncomingPayload);
 	TestEqual(TEXT("Consume confirmation waits in queue"), pendingCount(), 1);
 	TestEqual(TEXT("Reopening Consume preserves quantity"), quantity(), 7);
 	selectedQuantity->SetPropertyValue_InContainer(consumeContent, 2);

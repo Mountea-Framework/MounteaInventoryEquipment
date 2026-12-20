@@ -27,6 +27,7 @@
 #include "Settings/MounteaAdvancedInventoryThemeConfig.h"
 #include "Widgets/MounteaInventoryWidgetThemeExtension.h"
 #include "Widgets/MounteaInventoryWidgetTagsComponent.h"
+#include "Interfaces/Widgets/Modal/MounteaAdvancedInventoryModalWidgetInterface.h"
 #include "Extensions/UIComponentUserWidgetExtension.h"
 
 #include "Components/ActorComponent.h"
@@ -655,7 +656,15 @@ void UMounteaInventoryBaseUIStatics::RemoveBaseWrapperWidget(UObject* Target)
 
 bool UMounteaInventoryBaseUIStatics::AddModalWindow(UObject* Target, UUserWidget* ModalWindow)
 {
-	return IsValidBaseUIHandler(Target) ? IMounteaInventorySystemWrapperWidgetInterface::Execute_AddModalWindow(Target, ModalWindow) : false;
+	if (!IsValidBaseUIHandler(Target) || !IsValid(ModalWindow))
+		return false;
+
+	const bool added = IMounteaInventorySystemWrapperWidgetInterface::Execute_AddModalWindow(Target, ModalWindow);
+
+	if (added && ModalWindow->Implements<UMounteaAdvancedInventoryModalWidgetInterface>())
+		IMounteaAdvancedInventoryModalWidgetInterface::Execute_SetModalOwner(ModalWindow, Target);
+
+	return added;
 }
 
 bool UMounteaInventoryBaseUIStatics::CleanupModalWindow(UObject* Target)
