@@ -95,7 +95,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Open uses the V3 loot panel"), loot->WidgetClass.ToSoftObjectPath().GetAssetName(), FString(TEXT("WBP_V3_ModalContent_Loot_C")));
 	TestTrue(TEXT("Take uses the quantity slider"), ui->Modals.FindRef(TEXT("Loot.TakeItem")).WidgetClass.ToSoftObjectPath().GetAssetName() == TEXT("WBP_V3_ModalContent_QuantitySlider_C"));
 	FMounteaModalsConfig row{};
-	TestTrue(TEXT("Loot window stays open"), UMounteaInventoryModalStatics::GetModalConfigFromDataTables(TEXT("LootOpen"), row) && !row.bAutoClose && !row.Title.IsEmpty());
+	TestTrue(TEXT("Loot window has a title and no automatic timeout"), UMounteaInventoryModalStatics::GetModalConfigFromDataTables(TEXT("LootOpen"), row) && !row.bAutoClose && !row.Title.IsEmpty());
 	TestTrue(TEXT("Quantity dialog has a row"), UMounteaInventoryModalStatics::GetModalConfigFromDataTables(TEXT("LootTakeItem"), row));
 
 	auto* world = testWorld.GetTestWorld();
@@ -186,13 +186,25 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	auto* extra = NewObject<UMounteaInventoryItemTemplate>();
 	extra->MaxQuantity = 1;
 	if (!TestTrue(TEXT("Add a stack to the corpse"), UMounteaInventoryStatics::AddItemFromTemplate(source, stack, 5)) ||
-		!TestTrue(TEXT("Add a single item to the corpse"), UMounteaInventoryStatics::AddItemFromTemplate(source, single, 1)) ||
-		!TestTrue(TEXT("Add a second stack for Take all"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1)))
+		!TestTrue(TEXT("Add a single item to the corpse"), UMounteaInventoryStatics::AddItemFromTemplate(source, single, 1)))
 		return false;
+
+	const FVector outside = character->GetActorLocation();
+	auto reenter = [this, character, trigger, outside]()
+	{
+		character->SetActorLocation(outside);
+		TestFalse(TEXT("Player leaves the corpse trigger"), trigger->IsOverlappingComponent(character->GetCapsuleComponent()));
+		character->SetActorLocation(trigger->GetComponentLocation());
+		TestTrue(TEXT("Player re-enters the corpse trigger"), trigger->IsOverlappingComponent(character->GetCapsuleComponent()));
+	};
+	auto currentModal = [wrapper, modalProperty]()
+	{
+		return Cast<UMounteaAdvancedInventoryModalBaseWidget>(modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	};
 
 	character->SetActorLocation(trigger->GetComponentLocation());
 	TestTrue(TEXT("Player capsule enters the trigger"), trigger->IsOverlappingComponent(character->GetCapsuleComponent()));
-	auto* modal = Cast<UMounteaAdvancedInventoryModalBaseWidget>(modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	auto* modal = currentModal();
 	if (!TestNotNull(TEXT("Overlap opens the V3 modal host"), modal))
 		return false;
 	TestTrue(TEXT("Loot alone activates the HUD"), listener->Received == TArray<bool>{true});
@@ -217,15 +229,19 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Corpse supplies the loot"), UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(
 		content->IncomingPayload, TEXT("sourceInventory"), actualSource) && actualSource == source);
 
-	auto press = [this, ui, modal](const FKey& Key)
+	auto press = [this, ui, currentModal](const FKey& Key)
 	{
+		auto* activeModal = currentModal();
+		if (!TestNotNull(TEXT("Modal receives player input"), activeModal))
+			return;
+
 		const auto* mapping = ui->UIActionMappings.FindByPredicate([&Key](const FMounteaWidgetInputActionMapping& Mapping)
 		{
 			return Mapping.Keys.Contains(Key) && Mapping.BlacklistedWidgetStates.IsEmpty();
 		});
 		if (!TestNotNull(*FString::Printf(TEXT("V3 modal key %s"), *Key.ToString()), mapping))
 			return;
-		IMounteaInventoryGenericWidgetInterface::Execute_ConsumeUIInput(modal, mapping->ActionTag, FMounteaWidgetInputPayload{}, 0.f);
+		IMounteaInventoryGenericWidgetInterface::Execute_ConsumeUIInput(activeModal, mapping->ActionTag, FMounteaWidgetInputPayload{}, 0.f);
 	};
 	auto stackCount = [stack](UMounteaInventoryComponent* Owner)
 	{
@@ -285,6 +301,12 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 
 	if (!checkSelection(0))
 		return false;
+	if (!TestTrue(TEXT("Restock while the loot panel is open"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1)))
+		return false;
+	world->GetTimerManager().Tick(1.f / 60.f);
+	if (!TestEqual(TEXT("An external addition refreshes the panel on the next tick"), getRows().Num(), 3) || !checkSelection(0))
+		return false;
+
 	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(content, InventoryUICommands::General::Create, content->IncomingPayload);
 	if (!checkSelection(0) || !TestEqual(TEXT("Repeated creation retains three rows"), getRows().Num(), 3))
 		return false;
@@ -387,6 +409,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	TestNull(TEXT("Confirm releases the child"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
 	TestEqual(TEXT("Selected quantity is debited once"), stackCount(source), 2);
 	TestEqual(TEXT("Selected quantity is credited once"), stackCount(inventory), 3);
+	TestTrue(TEXT("A partial transfer keeps the loot modal open"), currentModal() == modal);
 
 	config->bAllowLootAll = false;
 	press(EKeys::R);
@@ -395,24 +418,42 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	press(EKeys::E);
 	TestNull(TEXT("A single item transfers without a slider"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
 	TestTrue(TEXT("Player receives the single item"), UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(single)).IsItemValid());
+	TestTrue(TEXT("The HUD stays active while loot remains"), listener->Received == TArray<bool>{true});
 
 	config->bAllowLootAll = true;
 	press(EKeys::R);
-	TestTrue(TEXT("Take all empties the remaining source"), UMounteaInventoryStatics::GetAllItems(source).IsEmpty());
-	TestEqual(TEXT("Take all clears the final rows"), getRows().Num(), 0);
+	TestTrue(TEXT("Take all empties the remaining source"), UMounteaInventoryStatics::IsInventoryEmpty(source));
 	TestEqual(TEXT("Take all merges the remaining units"), stackCount(inventory), 5);
 	TestTrue(TEXT("Take all transfers the next stack after removing the first"),
 		UMounteaInventoryStatics::FindItem(inventory, FInventoryItemSearchParams(extra)).IsItemValid());
-	TestTrue(TEXT("The root is retained for dismissal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper) == modal);
-	TestTrue(TEXT("Restock the empty corpse externally"), UMounteaInventoryStatics::AddItemFromTemplate(source, single, 1));
-	world->GetTimerManager().Tick(1.f / 60.f);
-	TestEqual(TEXT("The panel refreshes on the next tick without a loot command"), getRows().Num(), 1);
-	TestTrue(TEXT("Queue a second refresh before closing"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1));
-	TestTrue(TEXT("Quantity sliders keep the parent HUD state active"), listener->Received == TArray<bool>{true});
-	UMounteaInventoryModalStatics::CancelModalWindow(modal);
-	TestNull(TEXT("Cancel releases the active modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
-	TestTrue(TEXT("Dismissing loot deactivates the HUD once"), listener->Received == TArray<bool>{true, false});
+	TestNull(TEXT("Take all releases the loot content"), modal->CurrentModalContentWidget.Get());
+	TestNull(TEXT("Take all clears the wrapper's modal slot"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	TestTrue(TEXT("Take all deactivates the HUD once"), listener->Received == TArray<bool>{true, false});
 	checkSourceBindings(false);
+
+	listener->Received.Reset();
+	reenter();
+	TestNull(TEXT("An empty corpse does not open a modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	TestTrue(TEXT("An empty overlap does not toggle the HUD"), listener->Received.IsEmpty());
+
+	if (!TestTrue(TEXT("Restock one unit"), UMounteaInventoryStatics::AddItemFromTemplate(source, stack, 1)))
+		return false;
+	reenter();
+	TestTrue(TEXT("Revisiting the restocked corpse activates the HUD"), listener->Received == TArray<bool>{true});
+	press(EKeys::E);
+	TestTrue(TEXT("Taking the last item empties the corpse"), UMounteaInventoryStatics::IsInventoryEmpty(source));
+	TestEqual(TEXT("The player receives the final unit"), stackCount(inventory), 6);
+	TestNull(TEXT("Taking the final item closes the modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	TestTrue(TEXT("Taking the final item deactivates the HUD once"), listener->Received == TArray<bool>{true, false});
+
+	listener->Received.Reset();
+	if (!TestTrue(TEXT("Restock for manual dismissal"), UMounteaInventoryStatics::AddItemFromTemplate(source, single, 1)))
+		return false;
+	reenter();
+	TestTrue(TEXT("Queue a refresh before closing"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1));
+	TestTrue(TEXT("Cancel the open loot modal"), UMounteaInventoryModalStatics::CancelModalWindow(currentModal()));
+	TestNull(TEXT("Cancel releases the active modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
+	TestTrue(TEXT("Manual dismissal deactivates the HUD once"), listener->Received == TArray<bool>{true, false});
 	return true;
 }
 
