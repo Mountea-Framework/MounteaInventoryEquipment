@@ -447,6 +447,11 @@ TArray<FMounteaInventoryItem> UMounteaInventoryStatics::GetAllItems(const TScrip
 	return Target.GetObject() ? Target->Execute_GetAllItems(Target.GetObject()) : TArray<FMounteaInventoryItem>();
 }
 
+bool UMounteaInventoryStatics::IsInventoryEmpty(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target)
+{
+	return Target.GetObject() ? GetAllItems(Target).IsEmpty() : false;
+}
+
 void UMounteaInventoryStatics::ClearInventory(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target)
 {
 	if (Target.GetObject())

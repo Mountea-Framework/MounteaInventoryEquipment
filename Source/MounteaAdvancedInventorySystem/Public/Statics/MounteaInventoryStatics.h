@@ -478,6 +478,17 @@ public:
 	static TArray<FMounteaInventoryItem> GetAllItems(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target);
 
 	/**
+	 * Checks if the inventory is empty.
+	 *
+	 * @param Target The inventory interface to execute on
+	 * @return True if the target object exists and the inventory contains no items, false otherwise
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintPure, Category="Mountea|Inventory & Equipment|Inventory|Management",
+		meta=(MounteaValidate),
+		DisplayName="Is Empty")
+	static bool IsInventoryEmpty(const TScriptInterface<IMounteaAdvancedInventoryInterface>& Target);
+
+	/**
 	 * Clears all items from inventory
 	 * @param Target The inventory interface to execute on
 	 */
