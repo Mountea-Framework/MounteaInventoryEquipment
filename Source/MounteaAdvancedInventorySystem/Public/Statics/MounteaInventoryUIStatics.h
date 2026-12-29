@@ -538,6 +538,22 @@ public:
 	static bool FindUIActionMappingsFromMouseEvent(const FPointerEvent& MouseEvent, const FGameplayTagContainer& WidgetStates,
 		const TArray<FMounteaWidgetInputActionMapping>& Mappings, TArray<FMounteaWidgetInputActionMapping>& OutMappings);
 	
+	/**
+	 * Resolves the platform's virtual accept key after CommonUI converts it to a pointer click.
+	 * Call this only after the widget has identified a gamepad click.
+	 *
+	 * @param MouseEvent Pointer event supplying the modifier keys for the lookup.
+	 * @param WidgetStates Current widget states used to exclude blacklisted mappings.
+	 * @param Mappings Configured UI action mappings to search.
+	 * @param OutMappings Matching actions in descending priority order, empty if none match.
+	 * @return True if at least one mapping is available in the current widget states.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Input",
+		meta=(MounteaGetter),
+		DisplayName="Find UI Input Mappings (Virtual Accept)")
+	static bool FindUIActionMappingsFromVirtualAccept(const FPointerEvent& MouseEvent, const FGameplayTagContainer& WidgetStates,
+		const TArray<FMounteaWidgetInputActionMapping>& Mappings, TArray<FMounteaWidgetInputActionMapping>& OutMappings);
+
 	static bool FindUIActionMappingByKey(const FKey& PressedKey, const FModifierKeysState& Modifiers,
 		const FGameplayTagContainer& WidgetStates, const TArray<FMounteaWidgetInputActionMapping>& Mappings, FMounteaWidgetInputActionMapping& OutMapping);
 	static bool FindUIActionMappingsByKey(const FKey& PressedKey, const FModifierKeysState& Modifiers,

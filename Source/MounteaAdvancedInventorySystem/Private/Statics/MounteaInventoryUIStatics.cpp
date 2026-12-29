@@ -535,6 +535,12 @@ bool UMounteaInventoryUIStatics::FindUIActionMappingsFromMouseEvent(const FPoint
 	return FindUIActionMappingsByKey(PressedKey, MouseEvent.GetModifierKeys(), WidgetStates, Mappings, OutMappings);
 }
 
+bool UMounteaInventoryUIStatics::FindUIActionMappingsFromVirtualAccept(const FPointerEvent& MouseEvent, const FGameplayTagContainer& WidgetStates,
+	const TArray<FMounteaWidgetInputActionMapping>& Mappings, TArray<FMounteaWidgetInputActionMapping>& OutMappings)
+{
+	return FindUIActionMappingsByKey(EKeys::Virtual_Accept, MouseEvent.GetModifierKeys(), WidgetStates, Mappings, OutMappings);
+}
+
 bool UMounteaInventoryUIStatics::FindUIActionMappingByKey(const FKey& PressedKey, const FModifierKeysState& Modifiers,
 	const FGameplayTagContainer& WidgetStates, const TArray<FMounteaWidgetInputActionMapping>& Mappings, FMounteaWidgetInputActionMapping& OutMapping)
 {
