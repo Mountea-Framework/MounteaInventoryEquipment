@@ -123,8 +123,17 @@ void AMounteaAdvancedInventoryItemPreviewRenderer::ClearMesh()
 
 void AMounteaAdvancedInventoryItemPreviewRenderer::SetCameraRotation(const float Yaw, const float Pitch) const
 {
-	const float clampedPitch = FMath::Clamp(Pitch, -80.0f, 80.0f);
+	const float clampedPitch = FMath::Clamp(Pitch, -MaxPreviewPitch, MaxPreviewPitch);
 	PreviewPivotComponent->SetRelativeRotation(FRotator(clampedPitch, Yaw, 0.0f));
+}
+
+FRotator AMounteaAdvancedInventoryItemPreviewRenderer::AddViewRotation(float YawDelta, float PitchDelta) const
+{
+	// Unreal's positive pitch turns about negative Y. Keep both axes fixed to the capture view.
+	const FVector rotationVector = this->SceneCaptureComponent->GetUpVector() * FMath::DegreesToRadians(YawDelta)
+		- this->SceneCaptureComponent->GetRightVector() * FMath::DegreesToRadians(PitchDelta);
+	this->PreviewPivotComponent->AddWorldRotation(FQuat::MakeFromRotationVector(rotationVector));
+	return this->PreviewPivotComponent->GetRelativeRotation();
 }
 
 void AMounteaAdvancedInventoryItemPreviewRenderer::SetCameraDistance(const float ZoomLevel)

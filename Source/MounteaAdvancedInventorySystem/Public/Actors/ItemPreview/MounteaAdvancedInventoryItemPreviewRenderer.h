@@ -50,12 +50,16 @@ class MOUNTEAADVANCEDINVENTORYSYSTEM_API AMounteaAdvancedInventoryItemPreviewRen
 
 public:
 	AMounteaAdvancedInventoryItemPreviewRenderer();
+
+	static constexpr float MaxPreviewPitch = 80.f;
 	
 	void SetRenderTarget(UTextureRenderTarget2D* NewRT) const;
 	void SetStaticMesh(UStaticMesh* Mesh);
 	void SetSkeletalMesh(USkeletalMesh* Mesh);
 	void ClearMesh();
 	void SetCameraRotation(const float Yaw, const float Pitch) const;
+	/** Applies a rotation in the capture camera's frame and returns the resulting pivot orientation. */
+	FRotator AddViewRotation(float YawDelta, float PitchDelta) const;
 	void SetCameraDistance(const float ZoomLevel);
 	void SetCameraHeight(const float ZOffset) const;
 	void ResetToDefaults();

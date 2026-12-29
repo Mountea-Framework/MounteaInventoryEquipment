@@ -209,6 +209,7 @@ void UMounteaAdvancedInventoryInteractableObjectWidget::ResetCameraToDefaults()
 	this->CurrentCameraHeight = currentValues.Y;
 	this->CurrentYaw = currentValues.Z;
 	this->CurrentPitch = currentValues.W;
+	this->ViewPitch = this->CurrentPitch;
 
 	OnPreviewReset();
 }
@@ -220,13 +221,22 @@ bool UMounteaAdvancedInventoryInteractableObjectWidget::CanConsumeNativeInput() 
 
 void UMounteaAdvancedInventoryInteractableObjectWidget::ProcessRotationInput(const FVector2f& Delta)
 {
-	if (!RendererActor || !ControlSettings.bAllowRotation) return;
-	
-	CurrentYaw += Delta.X * ControlSettings.CameraRotationSensitivity;
-	CurrentPitch = FMath::Clamp(CurrentPitch - Delta.Y * ControlSettings.CameraRotationSensitivity, -ControlSettings.RotationLimits.Y, ControlSettings.RotationLimits.Y);
-	
-	RendererActor->SetCameraRotation(CurrentYaw, CurrentPitch);
-	UpdateLastInteractionAndStartPreview();
+	this->ApplyViewRotation(Delta * this->ControlSettings.CameraRotationSensitivity);
+}
+
+void UMounteaAdvancedInventoryInteractableObjectWidget::ApplyViewRotation(const FVector2f& DeltaDegrees)
+{
+	if (!this->RendererActor || !this->ControlSettings.bAllowRotation)
+		return;
+
+	const float pitchLimit = FMath::Min(this->ControlSettings.RotationLimits.Y, AMounteaAdvancedInventoryItemPreviewRenderer::MaxPreviewPitch);
+	const float nextPitch = FMath::Clamp(this->ViewPitch - DeltaDegrees.Y, -pitchLimit, pitchLimit);
+	const FRotator rotation = this->RendererActor->AddViewRotation(DeltaDegrees.X, nextPitch - this->ViewPitch);
+	this->ViewPitch = nextPitch;
+	this->CurrentYaw = rotation.Yaw;
+	this->CurrentPitch = rotation.Pitch;
+
+	this->UpdateLastInteractionAndStartPreview();
 }
 
 void UMounteaAdvancedInventoryInteractableObjectWidget::ProcessHeightInput(const FVector2f& Delta)
@@ -257,16 +267,8 @@ void UMounteaAdvancedInventoryInteractableObjectWidget::ProcessZoomInput(const f
 
 void UMounteaAdvancedInventoryInteractableObjectWidget::ProcessAnalogRotation(const FVector2f& AnalogInput, const float DeltaTime)
 {
-	if (!RendererActor || !ControlSettings.bAllowRotation) return;
-	
-	const float rotationSpeed = ControlSettings.RotationLimits.Y;
-	const float adjustedSpeed = rotationSpeed / FMath::Max(CurrentZoom, SMALL_NUMBER);
-	
-	CurrentYaw += AnalogInput.X * adjustedSpeed * DeltaTime;
-	CurrentPitch = FMath::Clamp(CurrentPitch - AnalogInput.Y * adjustedSpeed * DeltaTime, -ControlSettings.RotationLimits.Y, ControlSettings.RotationLimits.Y);
-	
-	RendererActor->SetCameraRotation(CurrentYaw, CurrentPitch);
-	UpdateLastInteractionAndStartPreview();
+	const float adjustedSpeed = this->ControlSettings.RotationLimits.Y / FMath::Max(this->CurrentZoom, SMALL_NUMBER);
+	this->ApplyViewRotation(AnalogInput * (adjustedSpeed * DeltaTime));
 }
 
 void UMounteaAdvancedInventoryInteractableObjectWidget::ProcessAnalogHeight(const float AnalogInput, const float DeltaTime)
@@ -298,13 +300,17 @@ void UMounteaAdvancedInventoryInteractableObjectWidget::ProcessAnalogZoom(const 
 
 void UMounteaAdvancedInventoryInteractableObjectWidget::SetCameraRotationAbsolute(const float YawNormalized, const float PitchNormalized)
 {
-	if (!RendererActor) return;
-	
-	CurrentYaw = FMath::Lerp(-ControlSettings.RotationLimits.Y, ControlSettings.RotationLimits.Y, YawNormalized);
-	CurrentPitch = FMath::Lerp(-ControlSettings.RotationLimits.Y, ControlSettings.RotationLimits.Y, PitchNormalized);
-	
-	RendererActor->SetCameraRotation(CurrentYaw, CurrentPitch);
-	UpdateLastInteractionAndStartPreview();
+	if (!this->RendererActor)
+		return;
+
+	const float rotationLimit = this->ControlSettings.RotationLimits.Y;
+	const float pitchLimit = AMounteaAdvancedInventoryItemPreviewRenderer::MaxPreviewPitch;
+	this->CurrentYaw = FMath::Lerp(-rotationLimit, rotationLimit, YawNormalized);
+	this->CurrentPitch = FMath::Clamp(FMath::Lerp(-rotationLimit, rotationLimit, PitchNormalized), -pitchLimit, pitchLimit);
+	this->ViewPitch = this->CurrentPitch;
+
+	this->RendererActor->SetCameraRotation(this->CurrentYaw, this->CurrentPitch);
+	this->UpdateLastInteractionAndStartPreview();
 }
 
 void UMounteaAdvancedInventoryInteractableObjectWidget::SetCameraHeightAbsolute(const float HeightNormalized)

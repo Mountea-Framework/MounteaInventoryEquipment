@@ -128,6 +128,11 @@ protected:
 	TSubclassOf<AMounteaAdvancedInventoryItemPreviewRenderer> RendererActorClass;
 
 private:
+	void ApplyViewRotation(const FVector2f& DeltaDegrees);
+
+	// Vertical input travel is independent of the model's Euler pitch after a turn.
+	float ViewPitch = 0.f;
+
 	UPROPERTY()
 	TObjectPtr<AMounteaAdvancedInventoryPreviewEnvironment> EnvironmentActor = nullptr;
 	UPROPERTY()
