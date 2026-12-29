@@ -33,6 +33,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "Helpers/MounteaJsonObject.h"
+#include "Input/Events.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Interfaces/Widgets/MounteaInventorySystemWrapperWidgetInterface.h"
 #include "Misc/App.h"
@@ -125,6 +126,41 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 		return false;
 	TestTrue(TEXT("V3 Global UI counts the modal as interactive"), ui->InteractiveWidgetStates.HasTagExact(modalTag));
 	UMounteaInventoryModalStatics::CancelModalWindow(preview);
+
+	// A simulated click should resolve the platform key even when the pointer has a separate binding.
+	{
+		const FGameplayTagContainer modalStates(modalTag);
+		const TSet<FKey> pressedButtons;
+		const FPointerEvent click(0, FVector2D::ZeroVector, FVector2D::ZeroVector, pressedButtons, EKeys::LeftMouseButton, 0.f, FModifierKeysState());
+		FMounteaWidgetInputActionMapping takeAll;
+		FMounteaWidgetInputActionMapping back;
+		if (!TestTrue(TEXT("Resolve Take All for remapping"), UMounteaInventoryUIStatics::FindUIActionMappingByKey(
+			EKeys::R, FModifierKeysState(), modalStates, ui->UIActionMappings, takeAll)) ||
+			!TestTrue(TEXT("Resolve Back for remapping"), UMounteaInventoryUIStatics::FindUIActionMappingByKey(
+			EKeys::Escape, FModifierKeysState(), modalStates, ui->UIActionMappings, back)))
+			return false;
+
+		takeAll.Keys.Reset();
+		takeAll.Keys.Add(EKeys::Virtual_Accept);
+		back.Keys.Reset();
+		back.Keys.Add(EKeys::Virtual_Accept);
+		back.InputPriority = takeAll.InputPriority + 1;
+		FMounteaWidgetInputActionMapping mouseOnly;
+		mouseOnly.Keys.Add(EKeys::LeftMouseButton);
+
+		TArray<FMounteaWidgetInputActionMapping> matches;
+		auto resolve = [&]()
+		{
+			return UMounteaInventoryUIStatics::FindUIActionMappingsFromVirtualAccept(click, modalStates, {takeAll, back, mouseOnly}, matches);
+		};
+		TestTrue(TEXT("Virtual accept returns all matches in priority order"), resolve() && matches.Num() == 2 &&
+			matches[0].ActionTag == back.ActionTag && matches[1].ActionTag == takeAll.ActionTag);
+		back.BlacklistedWidgetStates.AddTag(modalTag);
+		TestTrue(TEXT("Modal blacklist excludes Back"), resolve() && matches.Num() == 1 && matches[0].ActionTag == takeAll.ActionTag);
+		takeAll.Keys.Reset();
+		TestFalse(TEXT("Unbound virtual accept ignores the mouse binding"), resolve());
+		TestTrue(TEXT("Unbound virtual accept clears previous matches"), matches.IsEmpty());
+	}
 
 	auto* player = NewObject<ULocalPlayer>(GEngine);
 	player->PlayerAdded(nullptr, player->GetControllerId());
@@ -229,19 +265,19 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Corpse supplies the loot"), UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(
 		content->IncomingPayload, TEXT("sourceInventory"), actualSource) && actualSource == source);
 
-	auto press = [this, ui, currentModal](const FKey& Key)
+	// Exercise the wrapper's configured bindings and modal routing, including state filtering.
+	auto press = [this, wrapper](const FKey& Key)
 	{
-		auto* activeModal = currentModal();
-		if (!TestNotNull(TEXT("Modal receives player input"), activeModal))
-			return;
-
-		const auto* mapping = ui->UIActionMappings.FindByPredicate([&Key](const FMounteaWidgetInputActionMapping& Mapping)
+		const FKeyEvent event(Key, FModifierKeysState(), 0, false, 0, 0);
+		TestTrue(*FString::Printf(TEXT("Wrapper handles %s"), *Key.ToString()), wrapper->OnKeyDown(FGeometry(), event).NativeReply.IsEventHandled());
+	};
+	auto moveStick = [this, wrapper](const FKey& Axis)
+	{
+		for (const float value : {1.f, 0.f, -1.f, 0.f})
 		{
-			return Mapping.Keys.Contains(Key) && Mapping.BlacklistedWidgetStates.IsEmpty();
-		});
-		if (!TestNotNull(*FString::Printf(TEXT("V3 modal key %s"), *Key.ToString()), mapping))
-			return;
-		IMounteaInventoryGenericWidgetInterface::Execute_ConsumeUIInput(activeModal, mapping->ActionTag, FMounteaWidgetInputPayload{}, 0.f);
+			const FAnalogInputEvent event(Axis, FModifierKeysState(), 0, false, 0, 0, value);
+			TestTrue(TEXT("Left stick cannot trigger default Slate navigation"), wrapper->OnAnalogValueChanged(FGeometry(), event).NativeReply.IsEventHandled());
+		}
 	};
 	auto stackCount = [stack](UMounteaInventoryComponent* Owner)
 	{
@@ -334,7 +370,13 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	press(EKeys::Up);
 	checkSelection(0);
 
-	press(EKeys::E);
+	moveStick(EKeys::Gamepad_LeftY);
+	checkSelection(0);
+	press(EKeys::Gamepad_DPad_Down);
+	checkSelection(1);
+	press(EKeys::Gamepad_DPad_Up);
+	checkSelection(0);
+	press(EKeys::Gamepad_FaceButton_Bottom);
 	auto* child = UMounteaInventoryModalStatics::GetChildModalWindow(modal);
 	if (!TestNotNull(TEXT("Take opens a child quantity slider"), child))
 		return false;
@@ -355,6 +397,19 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Minimum quantity"), slider->GetMinValue(), 1.f);
 	TestEqual(TEXT("Maximum quantity follows the stack"), slider->GetMaxValue(), 5.f);
 	TestEqual(TEXT("Initial slider quantity"), slider->GetValue(), 1.f);
+
+	moveStick(EKeys::Gamepad_LeftX);
+	TestEqual(TEXT("Left stick cannot change quantity"), slider->GetValue(), 1.f);
+	press(EKeys::Gamepad_DPad_Right);
+	TestEqual(TEXT("Right increases quantity once"), slider->GetValue(), 2.f);
+	press(EKeys::Gamepad_DPad_Left);
+	TestEqual(TEXT("Left decreases quantity once"), slider->GetValue(), 1.f);
+	press(EKeys::Gamepad_DPad_Down);
+	press(EKeys::Gamepad_FaceButton_Left);
+	if (!TestTrue(TEXT("Take all cannot bypass the slider"), UMounteaInventoryModalStatics::GetChildModalWindow(modal) == child))
+		return false;
+	TestEqual(TEXT("The parent stack stays intact"), stackCount(source), 5);
+	checkSelection(0);
 
 	if (FApp::CanEverRender())
 	{
@@ -390,7 +445,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Keyboard adjustment continues from the dragged quantity"), slider->GetValue(), 3.f);
 	}
 
-	press(EKeys::Escape);
+	press(EKeys::Gamepad_FaceButton_Right);
 	TestNull(TEXT("Back releases only the child"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
 	TestEqual(TEXT("Cancel preserves the stack"), stackCount(source), 5);
 	TestTrue(TEXT("Cancel restores the loot content"), content->GetIsEnabled() && modal->CurrentModalContentWidget == content);
@@ -405,7 +460,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	press(EKeys::E);
 	press(EKeys::Right);
 	press(EKeys::Right);
-	press(EKeys::E);
+	press(EKeys::Gamepad_FaceButton_Bottom);
 	TestNull(TEXT("Confirm releases the child"), UMounteaInventoryModalStatics::GetChildModalWindow(modal));
 	TestEqual(TEXT("Selected quantity is debited once"), stackCount(source), 2);
 	TestEqual(TEXT("Selected quantity is credited once"), stackCount(inventory), 3);
@@ -413,6 +468,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 
 	config->bAllowLootAll = false;
 	press(EKeys::R);
+	press(EKeys::Gamepad_FaceButton_Left);
 	TestEqual(TEXT("Disabled Take all ignores its shortcut"), stackCount(source), 2);
 	press(EKeys::Down);
 	press(EKeys::E);
@@ -421,7 +477,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The HUD stays active while loot remains"), listener->Received == TArray<bool>{true});
 
 	config->bAllowLootAll = true;
-	press(EKeys::R);
+	press(EKeys::Gamepad_FaceButton_Left);
 	TestTrue(TEXT("Take all empties the remaining source"), UMounteaInventoryStatics::IsInventoryEmpty(source));
 	TestEqual(TEXT("Take all merges the remaining units"), stackCount(inventory), 5);
 	TestTrue(TEXT("Take all transfers the next stack after removing the first"),
@@ -451,7 +507,7 @@ bool FMounteaLootModalTest::RunTest(const FString& Parameters)
 		return false;
 	reenter();
 	TestTrue(TEXT("Queue a refresh before closing"), UMounteaInventoryStatics::AddItemFromTemplate(source, extra, 1));
-	TestTrue(TEXT("Cancel the open loot modal"), UMounteaInventoryModalStatics::CancelModalWindow(currentModal()));
+	press(EKeys::Escape);
 	TestNull(TEXT("Cancel releases the active modal"), modalProperty->GetObjectPropertyValue_InContainer(wrapper));
 	TestTrue(TEXT("Manual dismissal deactivates the HUD once"), listener->Received == TArray<bool>{true, false});
 	return true;
