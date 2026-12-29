@@ -153,11 +153,11 @@ void UMounteaAdvancedInventoryInteractableObjectWidget::StartPreview()
 		);
 
 		FVector4 currentValues;
-		RendererActor->GetCurrentValues(currentValues);
-		CurrentZoom = (ControlSettings.ZoomLimits.Y + ControlSettings.ZoomLimits.X) / 2;
-		CurrentCameraHeight = currentValues.Y;
-		CurrentPitch = currentValues.Z;
-		CurrentYaw = currentValues.W;
+		this->RendererActor->GetCurrentValues(currentValues);
+		this->CurrentZoom = currentValues.X;
+		this->CurrentCameraHeight = currentValues.Y;
+		this->CurrentYaw = currentValues.Z;
+		this->CurrentPitch = currentValues.W;
 	}
 }
 
@@ -204,11 +204,11 @@ void UMounteaAdvancedInventoryInteractableObjectWidget::ResetCameraToDefaults()
 	}
 
 	FVector4 currentValues;
-	RendererActor->GetCurrentValues(currentValues);
-	CurrentZoom = currentValues.X;
-	CurrentCameraHeight = currentValues.Y;
-	CurrentPitch = currentValues.Z;
-	CurrentYaw = currentValues.W;
+	this->RendererActor->GetCurrentValues(currentValues);
+	this->CurrentZoom = currentValues.X;
+	this->CurrentCameraHeight = currentValues.Y;
+	this->CurrentYaw = currentValues.Z;
+	this->CurrentPitch = currentValues.W;
 
 	OnPreviewReset();
 }
