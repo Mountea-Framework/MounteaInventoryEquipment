@@ -82,14 +82,14 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 	if (!FMounteaInventoryZipHelper::LoadFileToBytes(FilePath, fileBytes))
 	{
 		OutErrorMessage = FString::Printf(TEXT("Failed to read file: %s"), *FilePath);
-		LOG_ERROR(TEXT("[Workspace Import] %s"), *OutErrorMessage);
+		LOG_ERROR(TEXT("[MAI-IMP-015] [Workspace Import] %s"), *OutErrorMessage);
 		return false;
 	}
 
 	if (!FMounteaInventoryZipHelper::IsZipFile(fileBytes))
 	{
 		OutErrorMessage = TEXT("File is not a valid ZIP archive");
-		LOG_ERROR(TEXT("[Workspace Import] %s"), *OutErrorMessage);
+		LOG_ERROR(TEXT("[MAI-IMP-016] [Workspace Import] %s"), *OutErrorMessage);
 		return false;
 	}
 
@@ -99,7 +99,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 	if (!FMounteaInventoryZipHelper::ExtractEntries(fileBytes, textFiles, binaryFiles))
 	{
 		OutErrorMessage = TEXT("Failed to extract ZIP entries");
-		LOG_ERROR(TEXT("[Workspace Import] %s"), *OutErrorMessage);
+		LOG_ERROR(TEXT("[MAI-IMP-017] [Workspace Import] %s"), *OutErrorMessage);
 		return false;
 	}
 
@@ -113,7 +113,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 			FString schemaVersion, exportedAt;
 			manifestObj->TryGetStringField(TEXT("schemaVersion"), schemaVersion);
 			manifestObj->TryGetStringField(TEXT("exportedAt"), exportedAt);
-			LOG_INFO(TEXT("[Workspace Import] Importing workspace (schema %s, exported %s)"), *schemaVersion, *exportedAt);
+			LOG_INFO(TEXT("[MAI-IMP-018] [Workspace Import] Importing workspace (schema %s, exported %s)"), *schemaVersion, *exportedAt);
 		}
 	}
 
@@ -133,7 +133,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 				stationTagByName = UMounteaAdvancedInventoryRecipeEditorStatics::ParseStationTagMap(*craftingStations);
 		}
 		else
-			LOG_WARNING(TEXT("[Workspace Import] Failed to parse taxonomy.json"));
+			LOG_WARNING(TEXT("[MAI-IMP-019] [Workspace Import] Failed to parse taxonomy.json"));
 	}
 
 	const FString itemsFolder = FPaths::Combine(TargetRootFolder, TEXT("Items"));
@@ -319,13 +319,13 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 	if (!importedAny)
 	{
 		OutErrorMessage = TEXT("No workspace content was successfully imported");
-		UE_LOG(LogMounteaAdvancedInventorySystem, Error, TEXT("[Workspace Import] %s"), *OutErrorMessage);
+		LOG_ERROR(TEXT("[MAI-IMP-027] [Workspace Import] %s"), *OutErrorMessage)
 	}
 	else if (!skippedEntries.IsEmpty())
 	{
 		OutErrorMessage = FString::Printf(TEXT("Workspace import - Partial Success: %d items, %d recipes, %d loadouts, %d skipped"),
 			OutItems.Num(), OutRecipes.Num(), OutLoadouts.Num(), skippedEntries.Num());
-		UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("[Workspace Import] %s"), *OutErrorMessage);
+		LOG_WARNING(TEXT("[MAI-IMP-028] [Workspace Import] %s"), *OutErrorMessage)
 	}
 	else
 	{
@@ -336,7 +336,7 @@ bool UMounteaAdvancedInventoryWorkspaceEditorStatics::ImportWorkspaceFromFilePat
 
 	for (const FString& entry : skippedEntries)
 	{
-		UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("[Workspace Import] %s"), *entry);
+		LOG_WARNING(TEXT("[MAI-IMP-029] [Workspace Import] %s"), *entry)
 		OutErrorMessage += TEXT("\n") + entry;
 	}
 
@@ -381,7 +381,7 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 		if (FMounteaInventoryImportHelpers::SaveExistingAssetPackage(Asset, error))
 			++filled;
 		else
-			LOG_ERROR(TEXT("[Json Backfill] Failed to save %s: %s"), *Asset->GetPathName(), *error);
+			LOG_ERROR(TEXT("[MAI-IMP-020] [Json Backfill] Failed to save %s: %s"), *Asset->GetPathName(), *error);
 	};
 
 	// Items carry their own serializer, no source file needed.
@@ -498,7 +498,7 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 				}
 			}
 			else
-				LOG_WARNING(TEXT("[Json Backfill] Cannot read source: %s"), *source);
+				LOG_WARNING(TEXT("[MAI-IMP-021] [Json Backfill] Cannot read source: %s"), *source);
 
 			continue;
 		}
@@ -514,7 +514,7 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 		if (!FMounteaInventoryZipHelper::ReadEntityArchives(source, isRecipe ? TEXT("mntearecipe") : TEXT("mntealoadout"),
 			isRecipe ? TEXT("mntearecipes") : TEXT("mntealoadouts"), archives, error))
 		{
-			LOG_WARNING(TEXT("[Json Backfill] Cannot read source %s: %s"), *source, *error);
+			LOG_WARNING(TEXT("[MAI-IMP-022] [Json Backfill] Cannot read source %s: %s"), *source, *error);
 			continue;
 		}
 
@@ -536,7 +536,7 @@ int32 UMounteaAdvancedInventoryWorkspaceEditorStatics::BackfillMissingJson()
 		saveFilled(loadout);
 	}
 
-	LOG_INFO(TEXT("[Json Backfill] Updated %d assets; %d recipes and %d loadouts still without JSON (source file missing or moved)"),
+	LOG_INFO(TEXT("[MAI-IMP-023] [Json Backfill] Updated %d assets; %d recipes and %d loadouts still without JSON (source file missing or moved)"),
 		filled, recipesByGuid.Num(), loadoutsByGuid.Num());
 
 	return filled;

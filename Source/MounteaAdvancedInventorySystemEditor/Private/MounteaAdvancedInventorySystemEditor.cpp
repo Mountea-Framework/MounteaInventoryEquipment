@@ -107,7 +107,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 	// (normally done by the WebBrowserWidget plugin, which we do not want to require)
 	{
 		if (!IWebBrowserModule::Get().IsWebModuleAvailable())
-			UE_LOG(LogMounteaAdvancedInventorySystem, Warning, TEXT("[MounteaAdvancedInventorySystemEditor] Web browser module is not available, HTML pages will not render."));
+			LOG_WARNING(TEXT("[MAI-EDT-002] [StartupModule] Web browser module is not available, HTML pages will not render."))
 	}
 
 	// Register Style

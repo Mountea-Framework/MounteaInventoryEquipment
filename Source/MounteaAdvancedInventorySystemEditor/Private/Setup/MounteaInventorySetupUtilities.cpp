@@ -94,7 +94,7 @@ namespace MounteaInventorySetupDefaults
 				PropertyName,
 				FString::Printf(TEXT("Missing default asset: %s."), ObjectPath)
 			));
-			LOG_WARNING(TEXT("[Setup Defaults] Missing default asset for '%s': %s"), PropertyName, ObjectPath);
+			LOG_WARNING(TEXT("[MAI-SET-001] [Setup Defaults] Missing default asset for '%s': %s"), PropertyName, ObjectPath);
 			return false;
 		}
 
@@ -106,7 +106,7 @@ namespace MounteaInventorySetupDefaults
 				PropertyName,
 				FString::Printf(TEXT("Default asset has incompatible type: %s."), ObjectPath)
 			));
-			LOG_WARNING(TEXT("[Setup Defaults] Asset type mismatch for '%s': %s"), PropertyName, ObjectPath);
+			LOG_WARNING(TEXT("[MAI-SET-002] [Setup Defaults] Asset type mismatch for '%s': %s"), PropertyName, ObjectPath);
 			return false;
 		}
 
@@ -117,7 +117,7 @@ namespace MounteaInventorySetupDefaults
 			PropertyName,
 			FString::Printf(TEXT("Assigned %s."), ObjectPath)
 		));
-		LOG_INFO(TEXT("[Setup Defaults] Applied default '%s' from %s"), PropertyName, ObjectPath);
+		LOG_INFO(TEXT("[MAI-SET-003] [Setup Defaults] Applied default '%s' from %s"), PropertyName, ObjectPath);
 		return true;
 	}
 
@@ -281,7 +281,7 @@ void FMounteaInventorySetupUtilities::ApplySettingsDefaults(FMAISSetupDefaultsRe
 			TEXT("Mountea Advanced Inventory Settings"),
 			TEXT("Failed to access inventory settings.")
 		));
-		LOG_ERROR(TEXT("[Setup Defaults] Failed to access inventory settings."));
+		LOG_ERROR(TEXT("[MAI-SET-004] [Setup Defaults] Failed to access inventory settings."));
 		return;
 	}
 
@@ -299,7 +299,7 @@ void FMounteaInventorySetupUtilities::ApplySettingsDefaults(FMAISSetupDefaultsRe
 	{
 		settings->SaveConfig();
 		Report.bSettingsSaved = true;
-		LOG_INFO(TEXT("[Setup Defaults] Saved updated inventory defaults to config."));
+		LOG_INFO(TEXT("[MAI-SET-005] [Setup Defaults] Saved updated inventory defaults to config."));
 	}
 }
 

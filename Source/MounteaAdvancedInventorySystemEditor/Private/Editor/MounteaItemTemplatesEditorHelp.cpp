@@ -30,6 +30,7 @@
 #include "Settings/MounteaAdvancedInventorySettingsEditor.h"
 #include "Statics/MounteaAdvancedInventorySystemEditorStatics.h"
 #include "Statics/MounteaInventoryWebPageStatics.h"
+#include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Styling/MounteaAdvancedInventoryEditorStyle.h"
 
 #define LOCTEXT_NAMESPACE "MounteaAdvancedInventorySystemEditorHelp"
@@ -227,7 +228,7 @@ void SMounteaItemTemplatesEditorHelp::SwitchToPage(const int32 PageId)
 	}
 	else
 	{
-		UE_LOG(LogTemp, Error, TEXT("Failed to load: %s"), *filePath);
+		LOG_ERROR(TEXT("[MAI-EDT-001] [Tutorial Page] Failed to load: %s"), *filePath)
 		this->WebBrowser->LoadString(TEXT("<html><body><h1>Tutorial page unavailable</h1><p>Check the tutorial page path in Mountea Inventory System (Editor) settings.</p></body></html>"), TEXT("about:blank"));
 	}
 }
