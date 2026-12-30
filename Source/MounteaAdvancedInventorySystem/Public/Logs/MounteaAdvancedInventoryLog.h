@@ -18,6 +18,41 @@ MOUNTEAADVANCEDINVENTORYSYSTEM_API DECLARE_LOG_CATEGORY_EXTERN(LogMounteaAdvance
 
 MOUNTEAADVANCEDINVENTORYSYSTEM_API void PrintLog(const ELogVerbosity::Type Verbosity, const FString& Message, FLinearColor Color, float Duration);
 
+// Log message convention
+//
+// Every LOG_INFO / LOG_WARNING / LOG_ERROR message starts with a contextual code:
+//
+//   [MAI-<AREA>-<NNN>] [<Scope>] <Message>
+//
+// - MAI: fixed prefix for this plugin.
+// - AREA: the feature that owns the code path (table below). Pick it by feature, not by the file the call happens to live in.
+// - NNN: three-digit number, unique within its AREA. Assign the next free number once and never reuse it. A removed message retires its number.
+// - Scope: optional bracketed function or operation name, e.g. [ProcessItemAdded]. Keep it equal to the function that emits the message.
+// - Message: states what happened and, for a failure, what the system did instead.
+//
+// Severity:
+// - LOG_INFO: normal state change or early return that is worth seeing.
+// - LOG_WARNING: something was skipped, ignored or fell back; the feature still runs.
+// - LOG_ERROR: the feature cannot run as configured, or an invariant is broken.
+//
+// Areas:
+// - ATT: attachments (slots, containers)
+// - EQP: equipment
+// - LDT: loadouts
+// - CRF: crafting
+// - UIM: inventory UI managers, widgets and their statics
+// - HUD: shared HUD and notifications
+// - ITM: items and item templates
+// - CFG: global configuration
+// - SYS: system statics and utilities
+// - PRV: item preview
+// - IMP: import and factories
+// - EDT: editor tooling, module lifecycle, editor tests (help pages, editor module UI)
+// - SET: setup utilities
+//
+// Example:
+// LOG_WARNING(TEXT("[MAI-EQP-001] [Equip Item]: Item Data not valid. No equipment will happen."));
+
 // Logging macro definitions
 #define LOG_INFO(Format, ...) \
 { \
