@@ -147,7 +147,7 @@ void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultInteractiveWidgetStates(
 
 		if (!state.IsValid())
 		{
-			LOG_WARNING(TEXT("Skipping unregistered interactive widget state '%s'."), *stateName)
+			LOG_WARNING(TEXT("[MAI-CFG-001] Skipping unregistered interactive widget state '%s'."), *stateName)
 			continue;
 		}
 

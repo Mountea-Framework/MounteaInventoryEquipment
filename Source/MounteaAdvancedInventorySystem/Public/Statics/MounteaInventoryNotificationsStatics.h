@@ -95,7 +95,7 @@ public:
 	{
 		if (!IsValid(Target))
 		{
-			LOG_ERROR(TEXT("[%s] Invalid Target provided!"), FunctionName);
+			LOG_ERROR(TEXT("[MAI-HUD-017] [%s] Invalid Target provided!"), FunctionName);
 			if constexpr (!std::is_void_v<ReturnType>)
 				return ReturnType{};
 			else return;
@@ -111,7 +111,7 @@ public:
 			return Function(Target, Forward<Args>(args)...);
 		}
 
-		LOG_ERROR(TEXT("[%s] Target does not implement 'MounteaInventoryNotificationWidgetInterface'!"), FunctionName);
+		LOG_ERROR(TEXT("[MAI-HUD-018] [%s] Target does not implement 'MounteaInventoryNotificationWidgetInterface'!"), FunctionName);
 		if constexpr (!std::is_void_v<ReturnType>)
 			return ReturnType{};
 		else return;

@@ -194,7 +194,7 @@ void UMounteaInventoryItemTemplate::PostEditChangeProperty(struct FPropertyChang
 	if (propertyName == GET_MEMBER_NAME_CHECKED(UMounteaInventoryItemTemplate, SpawnActor)
 		&& !this->SpawnActor.IsNull() && !UMounteaInventoryPickupStatics::IsValidPickupClass(this->SpawnActor))
 	{
-		LOG_WARNING(TEXT("Clearing SpawnActor '%s'. Select an actor class that implements IMounteaInventoryPickup or has a default component that does."),
+		LOG_WARNING(TEXT("[MAI-ITM-002] Clearing SpawnActor '%s'. Select an actor class that implements IMounteaInventoryPickup or has a default component that does."),
 			*this->SpawnActor.ToSoftObjectPath().ToString());
 		this->SpawnActor.Reset();
 	}

@@ -31,18 +31,18 @@ void UMounteaAdvancedCraftingUISubsystem::RegisterCraftingUIManager(UObject* New
 {
 	if (!NewCraftingUIManager)
 	{
-		LOG_WARNING(TEXT("[RegisterCraftingUIManager] Attempted to register null object"))
+		LOG_WARNING(TEXT("[MAI-CRF-017] [RegisterCraftingUIManager] Attempted to register null object"))
 		return;
 	}
 
 	if (!NewCraftingUIManager->Implements<UMounteaAdvancedCraftingParticipantUIInterface>())
 	{
-		LOG_ERROR(TEXT("[RegisterCraftingUIManager] Object does not implement IMounteaAdvancedCraftingParticipantUIInterface"))
+		LOG_ERROR(TEXT("[MAI-CRF-018] [RegisterCraftingUIManager] Object does not implement IMounteaAdvancedCraftingParticipantUIInterface"))
 		return;
 	}
 
 	if (CraftingUIManager.GetObject())
-		LOG_WARNING(TEXT("[RegisterCraftingUIManager] Overwriting existing manager reference"))
+		LOG_WARNING(TEXT("[MAI-CRF-019] [RegisterCraftingUIManager] Overwriting existing manager reference"))
 
 	CraftingUIManager.SetObject(NewCraftingUIManager);
 	CraftingUIManager.SetInterface(Cast<IMounteaAdvancedCraftingParticipantUIInterface>(NewCraftingUIManager));

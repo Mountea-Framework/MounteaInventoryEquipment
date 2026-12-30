@@ -173,7 +173,7 @@ FInventoryNotificationData UMounteaInventoryNotificationsStatics::BuildNotificat
 		TArray<FString> errors;
 
 		if (!UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinitionKey(Payload, entry->PayloadDefinitionKey, errors))
-			LOG_WARNING(TEXT("Notification '%s' payload: %s"), *Type, *FString::Join(errors, TEXT(", ")))
+			LOG_WARNING(TEXT("[MAI-HUD-001] Notification '%s' payload: %s"), *Type, *FString::Join(errors, TEXT(", ")))
 	}
 
 	auto format = [&arguments](const FText& Pattern)

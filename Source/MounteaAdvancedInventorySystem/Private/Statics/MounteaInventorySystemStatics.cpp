@@ -211,7 +211,7 @@ TArray<UObject*> UMounteaInventorySystemStatics::GetAssets(const TSubclassOf<UOb
 
 	if (!FilterClass)
 	{
-		LOG_WARNING(TEXT("GetAssets: FilterClass is null"))
+		LOG_WARNING(TEXT("[MAI-SYS-003] GetAssets: FilterClass is null"))
 		return returnValue;
 	}
 
@@ -226,13 +226,13 @@ TArray<UObject*> UMounteaInventorySystemStatics::GetAssets(const TSubclassOf<UOb
 	searchFilter.ClassPaths.Add(FilterClass->GetClassPathName());
 	
 	if (searchFilter.IsEmpty())
-		LOG_ERROR(TEXT("GetAssets: searchFilter is empty"));
+		LOG_ERROR(TEXT("[MAI-SYS-004] GetAssets: searchFilter is empty"));
 
 	TArray<FAssetData> assetDataList;
 	assetRegistry.GetAssets(searchFilter, assetDataList);
 	
 	if (assetDataList.IsEmpty())
-		LOG_ERROR(TEXT("GetAssets: assetDataList is empty"));
+		LOG_ERROR(TEXT("[MAI-SYS-005] GetAssets: assetDataList is empty"));
 
 	for (const FAssetData& assetData : assetDataList)
 	{

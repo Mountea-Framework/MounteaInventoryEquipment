@@ -47,34 +47,34 @@ bool UMounteaEquipmentComponent::ValidateEquipRequest(const FMounteaInventoryIte
 {
 	if (!ItemDefinition.IsItemValid())
 	{
-		LOG_WARNING(TEXT("[Equip Item]: Item Data not valid. No equipment will happen."))
+		LOG_WARNING(TEXT("[MAI-EQP-001] [Equip Item]: Item Data not valid. No equipment will happen."))
 		return false;
 	}
 
 	const UMounteaInventoryItemTemplate* templateAsset = ItemDefinition.GetTemplate();
 	if (!IsValid(templateAsset))
 	{
-		LOG_WARNING(TEXT("[Equip Item]: Item Template not valid. No equipment will happen."))
+		LOG_WARNING(TEXT("[MAI-EQP-002] [Equip Item]: Item Template not valid. No equipment will happen."))
 		return false;
 	}
 	
 	const auto spawnActorClass = templateAsset->SpawnActor;
 	if (spawnActorClass.IsNull())
 	{
-		LOG_WARNING(TEXT("[Equip Item]: Spawn Actor not valid. No equipment will happen."))
+		LOG_WARNING(TEXT("[MAI-EQP-003] [Equip Item]: Spawn Actor not valid. No equipment will happen."))
 		return false;
 	}
 
 	UClass* spawnClass = spawnActorClass.LoadSynchronous();
 	if (!IsValid(spawnClass))
 	{
-		LOG_WARNING(TEXT("[Equip Item]: Spawn Actor class failed to load. No equipment will happen."))
+		LOG_WARNING(TEXT("[MAI-EQP-004] [Equip Item]: Spawn Actor class failed to load. No equipment will happen."))
 		return false;
 	}
 
 	if (!UMounteaEquipmentStatics::IsTargetClassValid(spawnClass))
 	{
-		LOG_WARNING(TEXT("[Equip Item]: Spawn Actor '%s' is not a valid equipment item class."), *spawnClass->GetName());
+		LOG_WARNING(TEXT("[MAI-EQP-005] [Equip Item]: Spawn Actor '%s' is not a valid equipment item class."), *spawnClass->GetName());
 		return false;
 	}
 
@@ -241,7 +241,7 @@ bool UMounteaEquipmentComponent::UnequipItemFromSlot_Implementation(const FName&
 				return true;
 			}
 
-			LOG_WARNING(TEXT("[Unequip Item From Slot]: Failed to switch slots. Falling back to detaching from current slot."));
+			LOG_WARNING(TEXT("[MAI-EQP-006] [Unequip Item From Slot]: Failed to switch slots. Falling back to detaching from current slot."));
 		}
 	}
 
@@ -277,7 +277,7 @@ bool UMounteaEquipmentComponent::ActivateQuickUseItem_Implementation(const FName
 	FMounteaInventoryItem quickUseItemDefinition;
 	if (!UMounteaEquipmentStatics::TryResolveInventoryItemByGuid(this, itemGuid, quickUseItemDefinition))
 	{
-		LOG_WARNING(TEXT("[Activate Quick Use Item]: Failed to resolve inventory item definition for equipped item guid '%s'."),
+		LOG_WARNING(TEXT("[MAI-EQP-007] [Activate Quick Use Item]: Failed to resolve inventory item definition for equipped item guid '%s'."),
 			*itemGuid.ToString());
 		return false;
 	}
@@ -296,7 +296,7 @@ bool UMounteaEquipmentComponent::ActivateQuickUseItem_Implementation(const FName
 
 	if (IsValid(quickUsePlaceholderActor) && !bRegisteredQuickUsePlaceholder)
 	{
-		LOG_WARNING(TEXT("[Activate Quick Use Item]: Failed to register quick-use placeholder actor for '%s'. Actor will be kept alive temporarily."),
+		LOG_WARNING(TEXT("[MAI-EQP-008] [Activate Quick Use Item]: Failed to register quick-use placeholder actor for '%s'. Actor will be kept alive temporarily."),
 			*itemGuid.ToString());
 		quickUsePlaceholderActor->SetLifeSpan(3.0f);
 	}
@@ -637,7 +637,7 @@ bool UMounteaEquipmentComponent::ExecuteItemTransitionRequest(const FMounteaInve
 		const TCHAR* transitionLabel = TransitionType == EEquipmentTransitionType::EET_Activate
 			? TEXT("Activate Equipment Item")
 			: TEXT("Deactivate Equipment Item");
-		LOG_WARNING(TEXT("[%s]: Failed to play transition montage. Falling back to immediate transition."), transitionLabel)
+		LOG_WARNING(TEXT("[MAI-EQP-009] [%s]: Failed to play transition montage. Falling back to immediate transition."), transitionLabel)
 	}
 
 	if (!IsAuthority())
@@ -754,7 +754,7 @@ bool UMounteaEquipmentComponent::RegisterQuickUsePlaceholderActor(const FGuid& I
 
 	if (QuickUsePlaceholderActor.IsValid() && QuickUsePlaceholderActor.Get() != PlaceholderActor)
 	{
-		LOG_WARNING(TEXT("[Register Quick Use Placeholder Actor]: Replacing existing quick use placeholder actor."))
+		LOG_WARNING(TEXT("[MAI-EQP-010] [Register Quick Use Placeholder Actor]: Replacing existing quick use placeholder actor."))
 		if (AActor* existingPlaceholder = QuickUsePlaceholderActor.Get(); IsValid(existingPlaceholder))
 			existingPlaceholder->Destroy();
 	}

@@ -27,7 +27,7 @@ void FMounteaCategoryWidgetEventHelpers::SendCategorySelectedCommand(UObject* Wi
 
 	if (!IsValid(payload) || !payload->SetStringField(TEXT("CategoryId"), CategoryId, result))
 	{
-		LOG_WARNING(TEXT("Cannot send CategorySelected to %s: failed to build CategorySelectedResponse."), *Widget->GetName());
+		LOG_WARNING(TEXT("[MAI-UIM-020] Cannot send CategorySelected to %s: failed to build CategorySelectedResponse."), *Widget->GetName());
 		return;
 	}
 

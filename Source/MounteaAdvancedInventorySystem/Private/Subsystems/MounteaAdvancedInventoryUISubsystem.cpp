@@ -31,19 +31,19 @@ void UMounteaAdvancedInventoryUISubsystem::RegisterInventoryUIManager(UObject* N
 {
 	if (!NewInventoryUIManager)
 	{
-		LOG_WARNING(TEXT("[RegisterInventoryUIManager] Attempted to register null object"))
+		LOG_WARNING(TEXT("[MAI-UIM-039] [RegisterInventoryUIManager] Attempted to register null object"))
 		return;
 	}
 
 	if (!NewInventoryUIManager->Implements<UMounteaAdvancedInventoryUIManagerInterface>())
 	{
-		LOG_ERROR(TEXT("[RegisterInventoryUIManager] Object does not implement IMounteaAdvancedInventoryUIManagerInterface"))
+		LOG_ERROR(TEXT("[MAI-UIM-040] [RegisterInventoryUIManager] Object does not implement IMounteaAdvancedInventoryUIManagerInterface"))
 		return;
 	}
 
 	if (InventoryUIManager.GetObject())
 	{
-		LOG_WARNING(TEXT("[RegisterInventoryUIManager] Overwriting existing manager reference"))
+		LOG_WARNING(TEXT("[MAI-UIM-041] [RegisterInventoryUIManager] Overwriting existing manager reference"))
 	}
 
 	InventoryUIManager.SetObject(NewInventoryUIManager);

@@ -41,25 +41,25 @@ bool UMounteaAdvancedInventorySharedHUDSubsystem::CreateWrapperWidget_Implementa
 {
 	if (!IsValid(GetWorld()))
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Invalid World!"))
+		LOG_ERROR(TEXT("[MAI-HUD-002] [CreateWrapperWidget] Invalid World!"))
 		return false;
 	}	
 	if (!IsValid(GetLocalPlayer()))
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Invalid Local Player!"))
+		LOG_ERROR(TEXT("[MAI-HUD-003] [CreateWrapperWidget] Invalid Local Player!"))
 		return false;
 	}
 	
 	const auto localPlayerController = GetLocalPlayer()->GetPlayerController(GetWorld());
 	if (!IsValid(localPlayerController))
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Invalid Player Controller!"))
+		LOG_ERROR(TEXT("[MAI-HUD-004] [CreateWrapperWidget] Invalid Player Controller!"))
 		return false;
 	}
 	UMounteaAdvancedInventoryGlobalUIConfig* globalUIConfig = UMounteaInventoryBaseUIStatics::GetGlobalUIConfig();
 	if (!globalUIConfig)
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Unable to load Global UI Config!"))
+		LOG_ERROR(TEXT("[MAI-HUD-005] [CreateWrapperWidget] Unable to load Global UI Config!"))
 		return false;
 	}
 	this->UIConfig = globalUIConfig;
@@ -70,12 +70,12 @@ bool UMounteaAdvancedInventorySharedHUDSubsystem::CreateWrapperWidget_Implementa
 	auto widgetClass = UIConfig->UserInterfaceWrapperClass.LoadSynchronous();
 	if (!IsValid(widgetClass))
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Unable to load UI Wrapper Class from Config!"))
+		LOG_ERROR(TEXT("[MAI-HUD-006] [CreateWrapperWidget] Unable to load UI Wrapper Class from Config!"))
 		return false;
 	}
 	if (!widgetClass->ImplementsInterface(UMounteaInventorySystemWrapperWidgetInterface::StaticClass()))
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Base UI Wrapper Class must implement `MounteaInventorySystemBaseWidgetInterface`!"))
+		LOG_ERROR(TEXT("[MAI-HUD-007] [CreateWrapperWidget] Base UI Wrapper Class must implement `MounteaInventorySystemBaseWidgetInterface`!"))
 		return false;
 	}
 
@@ -91,25 +91,25 @@ bool UMounteaAdvancedInventorySharedHUDSubsystem::CreateWrapperWidget_Implementa
 	}
 	if (!bSuccess)
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Failed to find Player Controller. Message:\n%s"), *returnMessage)
+		LOG_ERROR(TEXT("[MAI-HUD-008] [CreateWrapperWidget] Failed to find Player Controller. Message:\n%s"), *returnMessage)
 		return false;
 	}
 
 	if (!playerController->IsLocalController())
 	{
-		LOG_WARNING(TEXT("[CreateWrapperWidget] UI Wrapper Can be created for Local Players only!"))
+		LOG_WARNING(TEXT("[MAI-HUD-009] [CreateWrapperWidget] UI Wrapper Can be created for Local Players only!"))
 		return false;
 	}
 
 	auto newWidget = CreateWidget<UUserWidget>(localPlayerController, widgetClass);
 	if (!newWidget)
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Failed to create Wrapper Widget!"))
+		LOG_ERROR(TEXT("[MAI-HUD-010] [CreateWrapperWidget] Failed to create Wrapper Widget!"))
 		return false;
 	}
 	if (!newWidget->Implements<UMounteaInventorySystemWrapperWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[CreateWrapperWidget] Base UI wrapper must implement `MounteaInventorySystemBaseWidgetInterface`!"))
+		LOG_ERROR(TEXT("[MAI-HUD-011] [CreateWrapperWidget] Base UI wrapper must implement `MounteaInventorySystemBaseWidgetInterface`!"))
 		return false;
 	}
 
@@ -185,13 +185,13 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 	if (!IsValid(this->NotificationContainerWidget) ||
 		!this->NotificationContainerWidget->Implements<UMounteaInventoryNotificationContainerWidgetInterface>())
 	{
-		LOG_WARNING(TEXT("[CreateInventoryNotification] Invalid Notification Container!"))
+		LOG_WARNING(TEXT("[MAI-HUD-012] [CreateInventoryNotification] Invalid Notification Container!"))
 		return;
 	}
 
 	if (!this->UIConfig)
 	{
-		LOG_ERROR(TEXT("[CreateInventoryNotification] Unable to load Global UI Config!"))
+		LOG_ERROR(TEXT("[MAI-HUD-013] [CreateInventoryNotification] Unable to load Global UI Config!"))
 		return;
 	}
 
@@ -208,7 +208,7 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 
 	if (!canCreateCard(notificationClass))
 	{
-		LOG_ERROR(TEXT("[CreateInventoryNotification] Unable to load `NotificationWidgetClass` from Config!"))
+		LOG_ERROR(TEXT("[MAI-HUD-014] [CreateInventoryNotification] Unable to load `NotificationWidgetClass` from Config!"))
 		return;
 	}
 
@@ -216,7 +216,7 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::CreateInventoryNotification_Im
 
 	if (!IsValid(notificationWidget))
 	{
-		LOG_ERROR(TEXT("[CreateInventoryNotification] Failed to Create Inventory Notification!"))
+		LOG_ERROR(TEXT("[MAI-HUD-015] [CreateInventoryNotification] Failed to Create Inventory Notification!"))
 		return;
 	}
 
@@ -231,7 +231,7 @@ void UMounteaAdvancedInventorySharedHUDSubsystem::RemoveInventoryNotifications_I
 {
 	if (!IsValid(NotificationContainerWidget))
 	{
-		LOG_WARNING(TEXT("[CreateInventoryNotification] Invalid Notification Container!"))
+		LOG_WARNING(TEXT("[MAI-HUD-016] [CreateInventoryNotification] Invalid Notification Container!"))
 		return;
 	}
 

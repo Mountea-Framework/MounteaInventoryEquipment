@@ -88,13 +88,13 @@ void UMounteaInventoryUIStatics::SetOwningInventoryUIInternal(UWidget* Target,
 {
 	if (!IsValid(Target))
 	{
-		LOG_ERROR(TEXT("[SetOwningInventoryUI] Failed to set Owning Inventory UI. Reason: Target is null."));
+		LOG_ERROR(TEXT("[MAI-UIM-021] [SetOwningInventoryUI] Failed to set Owning Inventory UI. Reason: Target is null."));
 		return;
 	}
 
 	if (!Target->Implements<UMounteaAdvancedBaseInventoryWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[SetOwningInventoryUI] Failed to set Owning Inventory UI for %s. Reason: Target does not implement IMounteaAdvancedBaseInventoryWidgetInterface."),
+		LOG_ERROR(TEXT("[MAI-UIM-022] [SetOwningInventoryUI] Failed to set Owning Inventory UI for %s. Reason: Target does not implement IMounteaAdvancedBaseInventoryWidgetInterface."),
 			*Target->GetName());
 		return;
 	}
@@ -407,7 +407,7 @@ UMounteaAdvancedInventoryThemeConfig* UMounteaInventoryUIStatics::GetThemeConfig
 		if (IsValid(theme))
 			return theme;
 
-		LOG_WARNING(TEXT("[GetThemeConfig] Screen config '%s' could not load theme override '%s'; using the global theme."),
+		LOG_WARNING(TEXT("[MAI-UIM-023] [GetThemeConfig] Screen config '%s' could not load theme override '%s'; using the global theme."),
 			*OptionalUIConfig->GetPathName(), *OptionalUIConfig->ThemeOverride.ToSoftObjectPath().ToString());
 	}
 
@@ -420,7 +420,7 @@ UMounteaAdvancedInventoryThemeConfig* UMounteaInventoryUIStatics::GetThemeConfig
 
 	if (!IsValid(theme))
 	{
-		LOG_WARNING(TEXT("[GetThemeConfig] Global UI config '%s' could not load base theme '%s'."),
+		LOG_WARNING(TEXT("[MAI-UIM-024] [GetThemeConfig] Global UI config '%s' could not load base theme '%s'."),
 			*globalConfig->GetPathName(), *globalConfig->BaseTheme.ToSoftObjectPath().ToString());
 	}
 
@@ -632,13 +632,13 @@ FVector2D UMounteaInventoryUIStatics::GetActionsListSpawnLocation(UWidget* Paren
 {
 	if (!IsValid(ParentWidget))
 	{
-		LOG_ERROR(TEXT("[GetActionsListSpawnLocation] Invalid Parent Widget!"));
+		LOG_ERROR(TEXT("[MAI-UIM-025] [GetActionsListSpawnLocation] Invalid Parent Widget!"));
 		return FVector2D::ZeroVector;
 	}
 
 	if (!IsValid(ParentWidget->GetWorld()))
 	{
-		LOG_ERROR(TEXT("[GetActionsListSpawnLocation] Invalid World!"));
+		LOG_ERROR(TEXT("[MAI-UIM-026] [GetActionsListSpawnLocation] Invalid World!"));
 		return FVector2D::ZeroVector;
 	}
 	const auto Geometry = ParentWidget->GetCachedGeometry();
@@ -868,7 +868,7 @@ void UMounteaInventoryUIStatics::ItemAction_InitializeInventoryAction(UWidget* T
 	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryItemActionWidgetInterface>())
 		IMounteaAdvancedInventoryItemActionWidgetInterface::Execute_InitializeInventoryAction(Target, Payload);
 	else
-		LOG_ERROR(TEXT("[InitializeInventoryAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
+		LOG_ERROR(TEXT("[MAI-UIM-027] [InitializeInventoryAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
 }
 
 bool UMounteaInventoryUIStatics::ItemAction_IsActionEnabled(UWidget* Target)
@@ -890,20 +890,20 @@ void UMounteaInventoryUIStatics::ItemAction_ExecuteItemAction(UWidget* Target)
 	if (IsValid(Target) && Target->Implements<UMounteaAdvancedInventoryItemActionWidgetInterface>())
 		IMounteaAdvancedInventoryItemActionWidgetInterface::Execute_ExecuteItemAction(Target);
 	else
-		LOG_ERROR(TEXT("[ExecuteItemAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
+		LOG_ERROR(TEXT("[MAI-UIM-028] [ExecuteItemAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
 }
 
 UMounteaInventoryScriptableAction* UMounteaInventoryUIStatics::ItemAction_GetItemAction(UWidget* Target)
 {
 	if (!IsValid(Target))
 	{
-		LOG_ERROR(TEXT("[GetItemAction] Target is not valid!"));
+		LOG_ERROR(TEXT("[MAI-UIM-029] [GetItemAction] Target is not valid!"));
 		return nullptr;
 	}
 
 	if (!Target->Implements<UMounteaAdvancedInventoryItemActionWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[GetItemAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
+		LOG_ERROR(TEXT("[MAI-UIM-030] [GetItemAction] Target does not implement IMounteaAdvancedInventoryItemActionWidgetInterface!"));
 		return nullptr;
 	}
 
@@ -935,13 +935,13 @@ void UMounteaInventoryUIStatics::ItemActionsContainer_RemoveItemActionFromContai
 {
 	if (!IsValid(Target) || !Target->Implements<UMounteaAdvancedInventoryItemActionsContainerWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[RemoveItemActionFromContainer] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
+		LOG_ERROR(TEXT("[MAI-UIM-031] [RemoveItemActionFromContainer] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
 		return;
 	}
 
 	if (!IsValid(ItemActionWidget))
 	{
-		LOG_WARNING(TEXT("[RemoveItemActionFromContainer] ItemActionWidget is invalid!"));
+		LOG_WARNING(TEXT("[MAI-UIM-032] [RemoveItemActionFromContainer] ItemActionWidget is invalid!"));
 		return;
 	}
 
@@ -952,7 +952,7 @@ void UMounteaInventoryUIStatics::ItemActionsContainer_ClearItemActionsContainer(
 {
 	if (!IsValid(Target) || !Target->Implements<UMounteaAdvancedInventoryItemActionsContainerWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[ClearItemActionsContainer] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
+		LOG_ERROR(TEXT("[MAI-UIM-033] [ClearItemActionsContainer] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
 		return;
 	}
 
@@ -963,13 +963,13 @@ void UMounteaInventoryUIStatics::ItemActionsContainer_SelectItemAction(UWidget* 
 {
 	if (!IsValid(Target) || !Target->Implements<UMounteaAdvancedInventoryItemActionsContainerWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[SelectItemAction] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
+		LOG_ERROR(TEXT("[MAI-UIM-034] [SelectItemAction] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
 		return;
 	}
 
 	if (!IsValid(ItemActionWidget))
 	{
-		LOG_WARNING(TEXT("[SelectItemAction] ItemActionWidget is invalid!"));
+		LOG_WARNING(TEXT("[MAI-UIM-035] [SelectItemAction] ItemActionWidget is invalid!"));
 		return;
 	}
 
@@ -980,7 +980,7 @@ TArray<UWidget*> UMounteaInventoryUIStatics::ItemActionsContainer_GetItemActions
 {
 	if (!IsValid(Target) || !Target->Implements<UMounteaAdvancedInventoryItemActionsContainerWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[GetItemActionsInContainer] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
+		LOG_ERROR(TEXT("[MAI-UIM-036] [GetItemActionsInContainer] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
 		return {};
 	}
 
@@ -991,14 +991,14 @@ void UMounteaInventoryUIStatics::ItemActionsContainer_SelectItemActionByIndex(UW
 {
 	if (!IsValid(Target) || !Target->Implements<UMounteaAdvancedInventoryItemActionsContainerWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[SelectItemActionByIndex] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
+		LOG_ERROR(TEXT("[MAI-UIM-037] [SelectItemActionByIndex] Target does not implement IMounteaAdvancedInventoryItemActionsContainerWidgetInterface or is invalid!"));
 		return;
 	}
 
 	const auto itemActions = ItemActionsContainer_GetItemActionsInContainer(Target);
 	if (itemActions.Num() == 0 || ItemActionIndex < 0 || ItemActionIndex >= itemActions.Num() || !itemActions.IsValidIndex(ItemActionIndex))
 	{
-		LOG_WARNING(TEXT("[SelectItemActionByIndex] Invalid ItemActionIndex or no actions in container!"));
+		LOG_WARNING(TEXT("[MAI-UIM-038] [SelectItemActionByIndex] Invalid ItemActionIndex or no actions in container!"));
 		return;
 	}
 

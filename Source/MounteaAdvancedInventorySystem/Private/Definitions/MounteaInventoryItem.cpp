@@ -334,7 +334,7 @@ void FMounteaInventoryItem::PostReplicatedChange(const FInventoryItemArray& InAr
 
 	if (!IsValid(this->Template))
 	{
-		LOG_ERROR(TEXT("[Inventory Item Client Update] Invalid Template! Aborting!"))
+		LOG_ERROR(TEXT("[MAI-ITM-001] [Inventory Item Client Update] Invalid Template! Aborting!"))
 		return;
 	}
 

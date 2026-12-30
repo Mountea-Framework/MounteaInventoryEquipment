@@ -132,7 +132,7 @@ void UMounteaAdvancedInventoryInteractableObjectWidget::StartPreview()
 {
 	if (!PreviewScene.IsValid() || !IsValid(RendererActor))
 	{
-		LOG_ERROR(TEXT("Preview scene or renderer actor is invalid!"));
+		LOG_ERROR(TEXT("[MAI-PRV-001] Preview scene or renderer actor is invalid!"));
 		return;
 	}
 	const UWorld* contextWorld = GetWorld();

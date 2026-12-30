@@ -17,13 +17,13 @@ bool UMounteaCustomItemsMapStatics::ValidateTarget(const UObject* Target, const 
 {
 	if (!IsValid(Target))
 	{
-		LOG_WARNING(TEXT("[%s] Target is invalid."), CallingFunction)
+		LOG_WARNING(TEXT("[MAI-SYS-001] [%s] Target is invalid."), CallingFunction)
 		return false;
 	}
 
 	if (!Target->Implements<UMounteaAdvancedCustomItemsMapInterface>())
 	{
-		LOG_WARNING(TEXT("[%s] Target '%s' does not implement IMounteaAdvancedCustomItemsMapInterface."), CallingFunction, *Target->GetName())
+		LOG_WARNING(TEXT("[MAI-SYS-002] [%s] Target '%s' does not implement IMounteaAdvancedCustomItemsMapInterface."), CallingFunction, *Target->GetName())
 		return false;
 	}
 

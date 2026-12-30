@@ -123,21 +123,21 @@ bool UMounteaEquipmentStatics::ValidateSlotItemTypeCompatibility(
 
 	if (allowedItemTypes.IsEmpty())
 	{
-		LOG_INFO(TEXT("[Validate Equipment Item Request]: Slot '%s' has empty AllowedItemTypes. Allowing all item types."),
+		LOG_INFO(TEXT("[MAI-EQP-011] [Validate Equipment Item Request]: Slot '%s' has empty AllowedItemTypes. Allowing all item types."),
 			*TargetSlot->SlotName.ToString());
 		return true;
 	}
 
 	if (!equipmentItemType.IsValid())
 	{
-		LOG_WARNING(TEXT("[Validate Equipment Item Request]: Item '%s' has empty EquipmentItemType. Allowing all slot types."),
+		LOG_WARNING(TEXT("[MAI-EQP-012] [Validate Equipment Item Request]: Item '%s' has empty EquipmentItemType. Allowing all slot types."),
 			*ItemDefinition.GetItemName().ToString());
 		return true;
 	}
 
 	if (!allowedItemTypes.HasTag(equipmentItemType))
 	{
-		LOG_WARNING(TEXT("[Validate Equipment Item Request]: Item '%s' (ItemType '%s') is not allowed in slot '%s'."),
+		LOG_WARNING(TEXT("[MAI-EQP-013] [Validate Equipment Item Request]: Item '%s' (ItemType '%s') is not allowed in slot '%s'."),
 			*ItemDefinition.GetItemName().ToString(),
 			*equipmentItemType.ToString(),
 			*TargetSlot->SlotName.ToString());
@@ -205,7 +205,7 @@ void UMounteaEquipmentStatics::ApplyQuickUsePlaceholderMesh(AActor* PlaceholderA
 		if (!SetQuickUseItemStaticMesh(PlaceholderActor, staticMesh))
 		{
 			const FString className = IsValid(PlaceholderClass) ? PlaceholderClass->GetName() : TEXT("Unknown");
-			LOG_WARNING(TEXT("[Spawn Quick Use Placeholder Actor]: Placeholder class '%s' does not expose quick-use mesh interface for static mesh setup."),
+			LOG_WARNING(TEXT("[MAI-EQP-014] [Spawn Quick Use Placeholder Actor]: Placeholder class '%s' does not expose quick-use mesh interface for static mesh setup."),
 				*className)
 		}
 		return;
@@ -216,7 +216,7 @@ void UMounteaEquipmentStatics::ApplyQuickUsePlaceholderMesh(AActor* PlaceholderA
 		if (!SetQuickUseItemSkeletalMesh(PlaceholderActor, skeletalMesh))
 		{
 			const FString className = IsValid(PlaceholderClass) ? PlaceholderClass->GetName() : TEXT("Unknown");
-			LOG_WARNING(TEXT("[Spawn Quick Use Placeholder Actor]: Placeholder class '%s' does not expose quick-use mesh interface for skeletal mesh setup."),
+			LOG_WARNING(TEXT("[MAI-EQP-015] [Spawn Quick Use Placeholder Actor]: Placeholder class '%s' does not expose quick-use mesh interface for skeletal mesh setup."),
 				*className)
 		}
 	}
@@ -621,7 +621,7 @@ AActor* UMounteaEquipmentStatics::SpawnQuickUsePlaceholderActor(UObject* Outer, 
 	UClass* quickUseActorClass = quickUseClass.LoadSynchronous();
 	if (!IsValid(quickUseActorClass))
 	{
-		LOG_WARNING(TEXT("[Spawn Quick Use Placeholder Actor]: Default quick use item class failed to load."))
+		LOG_WARNING(TEXT("[MAI-EQP-016] [Spawn Quick Use Placeholder Actor]: Default quick use item class failed to load."))
 		return nullptr;
 	}
 
@@ -916,7 +916,7 @@ bool UMounteaEquipmentStatics::ValidateEquipmentItemRequest(const UObject* Outer
 
 	if (IsSlotBlockedByCurrentAttachments(Outer, TargetSlot, true))
 	{
-		LOG_WARNING(TEXT("[Validate Equipment Item Request]: Slot '%s' is currently blocked by active equipment tags."),
+		LOG_WARNING(TEXT("[MAI-EQP-017] [Validate Equipment Item Request]: Slot '%s' is currently blocked by active equipment tags."),
 			*TargetSlot->SlotName.ToString());
 		return false;
 	}

@@ -51,7 +51,7 @@ void UMounteaAttachmentContainerComponent::BeginPlay()
 
 	const auto attachmentTargetComponent = UMounteaAttachmentsStatics::GetAvailableComponentByName(Execute_GetOwningActor(this), DefaultAttachmentTarget);
 	if (!IsValid(attachmentTargetComponent))
-		LOG_ERROR(TEXT("Default attachment target component '%s' is not valid!"), *DefaultAttachmentTarget.ToString());
+		LOG_ERROR(TEXT("[MAI-ATT-001] Default attachment target component '%s' is not valid!"), *DefaultAttachmentTarget.ToString());
 
 	Execute_SetDefaultAttachmentTargetComponent(this, attachmentTargetComponent);
 
@@ -299,7 +299,7 @@ TArray<FName> UMounteaAttachmentContainerComponent::GetAvailableTargetNames() co
 
 	if (!IsValid(ownerActor))
 	{
-		LOG_ERROR(TEXT("[%s] No valid owner actor"), *GetName());
+		LOG_ERROR(TEXT("[MAI-ATT-002] [%s] No valid owner actor"), *GetName());
 		return TArray<FName>();
 	}
 	return UMounteaAttachmentsStatics::GetAvailableComponentNames(ownerActor);

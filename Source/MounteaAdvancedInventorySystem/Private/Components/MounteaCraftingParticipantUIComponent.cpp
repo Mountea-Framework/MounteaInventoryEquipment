@@ -62,7 +62,7 @@ void UMounteaCraftingParticipantUIComponent::BeginPlay()
 		const auto craftingParticipant = GetOwner()->FindComponentByInterface(UMounteaAdvancedCraftingParticipantInterface::StaticClass());
 		if (!IsValid(craftingParticipant))
 		{
-			LOG_ERROR(TEXT("[Crafting UI] Unable to find Crafting Participant for Actor %s, component disabled"), *(GetOwner() ? GetOwner()->GetName() : TEXT("'no owner'")))
+			LOG_ERROR(TEXT("[MAI-CRF-002] [Crafting UI] Unable to find Crafting Participant for Actor %s, component disabled"), *(GetOwner() ? GetOwner()->GetName() : TEXT("'no owner'")))
 			return;
 		}
 		Execute_SetCraftingParticipant(this, craftingParticipant);
@@ -70,7 +70,7 @@ void UMounteaCraftingParticipantUIComponent::BeginPlay()
 		APlayerController* playerController = UMounteaInventoryUIStatics::FindPlayerController(GetOwner(), 3);
 		if (!IsValid(playerController))
 		{
-			LOG_ERROR(TEXT("[MounteaCraftingParticipantUIComponent] Cannot find valid Player Controller. Crafting UI Subsystem registration failed!"))
+			LOG_ERROR(TEXT("[MAI-CRF-003] [MounteaCraftingParticipantUIComponent] Cannot find valid Player Controller. Crafting UI Subsystem registration failed!"))
 			return;
 		}
 
@@ -80,7 +80,7 @@ void UMounteaCraftingParticipantUIComponent::BeginPlay()
 			: nullptr;
 		if (!IsValid(craftingUISubsystem))
 		{
-			LOG_ERROR(TEXT("[MounteaCraftingParticipantUIComponent] Cannot find 'Crafting UI Subsystem'. UI might not work properly!"))
+			LOG_ERROR(TEXT("[MAI-CRF-004] [MounteaCraftingParticipantUIComponent] Cannot find 'Crafting UI Subsystem'. UI might not work properly!"))
 			return;
 		}	
 
@@ -106,7 +106,7 @@ void UMounteaCraftingParticipantUIComponent::EndPlay(const EEndPlayReason::Type 
 				APlayerController* playerController = UMounteaInventoryUIStatics::FindPlayerController(GetOwner(), 3);
 				if (!IsValid(playerController))
 				{
-					LOG_ERROR(TEXT("[MounteaCraftingParticipantUIComponent] Cannot find valid Player Controller. Crafting UI Subsystem unregistration failed!"))
+					LOG_ERROR(TEXT("[MAI-CRF-005] [MounteaCraftingParticipantUIComponent] Cannot find valid Player Controller. Crafting UI Subsystem unregistration failed!"))
 					break;
 				}
 
@@ -116,7 +116,7 @@ void UMounteaCraftingParticipantUIComponent::EndPlay(const EEndPlayReason::Type 
 					: nullptr;
 				if (!IsValid(craftingUISubsystem))
 				{
-					LOG_ERROR(TEXT("[MounteaCraftingParticipantUIComponent] Cannot find 'Crafting UI Subsystem'. UI will UNREGISTER improperly!"))
+					LOG_ERROR(TEXT("[MAI-CRF-006] [MounteaCraftingParticipantUIComponent] Cannot find 'Crafting UI Subsystem'. UI will UNREGISTER improperly!"))
 					break;
 				}
 
@@ -133,26 +133,26 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 {
 	if (IsValid(CraftingWidget))
 	{
-		LOG_INFO(TEXT("[CreateCraftingWidget] Crafting Widget already exists. Early return."))
+		LOG_INFO(TEXT("[MAI-CRF-007] [CreateCraftingWidget] Crafting Widget already exists. Early return."))
 		return true;
 	}
 	
 	UMounteaAdvancedCraftingUIConfig* craftingUIConfig = UMounteaCraftingUIStatics::GetCraftingUISettingsConfig();
 	if (!craftingUIConfig)
 	{
-		LOG_ERROR(TEXT("[CreateCraftingWidget] Unable to load Crafting Config!"))
+		LOG_ERROR(TEXT("[MAI-CRF-008] [CreateCraftingWidget] Unable to load Crafting Config!"))
 		return false;
 	}
 
 	auto widgetClass = craftingUIConfig->CraftingUserInterfaceClass.LoadSynchronous();
 	if (!IsValid(widgetClass))
 	{
-		LOG_ERROR(TEXT("[CreateCraftingWidget] Unable to load Crafting UI Class from Config!"))
+		LOG_ERROR(TEXT("[MAI-CRF-009] [CreateCraftingWidget] Unable to load Crafting UI Class from Config!"))
 		return false;
 	}
 	if (!widgetClass->ImplementsInterface(UMounteaAdvancedInventoryCraftingWidgetInterface::StaticClass()))
 	{
-		LOG_ERROR(TEXT("[CreateCraftingWidget] Crafting UI Class must implement `MounteaAdvancedInventoryCraftingWidgetInterface`!"))
+		LOG_ERROR(TEXT("[MAI-CRF-010] [CreateCraftingWidget] Crafting UI Class must implement `MounteaAdvancedInventoryCraftingWidgetInterface`!"))
 		return false;
 	}
 
@@ -168,25 +168,25 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 	}
 	if (!bSuccess)
 	{
-		LOG_ERROR(TEXT("[CreateCraftingWidget] Failed to find Player Controller. Message:\n%s"), *message)
+		LOG_ERROR(TEXT("[MAI-CRF-011] [CreateCraftingWidget] Failed to find Player Controller. Message:\n%s"), *message)
 		return false;
 	}
 
 	if (!playerController->IsLocalController())
 	{
-		LOG_WARNING(TEXT("[CreateCraftingWidget] UI can be created for Local Players only!"))
+		LOG_WARNING(TEXT("[MAI-CRF-012] [CreateCraftingWidget] UI can be created for Local Players only!"))
 		return false;
 	}
 
 	auto newWidget = CreateWidget<UUserWidget>(playerController, widgetClass);
 	if (!newWidget)
 	{
-		LOG_ERROR(TEXT("[CreateCraftingWidget] Failed to create Crafting Widget!"))
+		LOG_ERROR(TEXT("[MAI-CRF-013] [CreateCraftingWidget] Failed to create Crafting Widget!"))
 		return false;
 	}
 	if (!newWidget->Implements<UMounteaAdvancedInventoryCraftingWidgetInterface>())
 	{
-		LOG_ERROR(TEXT("[CreateCraftingWidget] Crafting UI must implement `MounteaAdvancedInventoryCraftingWidgetInterface`!"))
+		LOG_ERROR(TEXT("[MAI-CRF-014] [CreateCraftingWidget] Crafting UI must implement `MounteaAdvancedInventoryCraftingWidgetInterface`!"))
 		return false;
 	}
 
@@ -200,7 +200,7 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 	const auto sharedHUDSubsystem = GetSharedHUDSubsystem();
 	if (!IsValid(sharedHUDSubsystem) || !IsValid(IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperWidget(sharedHUDSubsystem)))
 	{
-		LOG_WARNING(TEXT("[MounteaCraftingParticipantUIComponent] Cannot find 'Shared HUD Subsystem'. UI might not work properly"))
+		LOG_WARNING(TEXT("[MAI-CRF-015] [MounteaCraftingParticipantUIComponent] Cannot find 'Shared HUD Subsystem'. UI might not work properly"))
 		if (CraftingWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
 			IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(CraftingWidget, InventoryUICommands::General::Create, nullptr);
 	}
@@ -220,7 +220,7 @@ void UMounteaCraftingParticipantUIComponent::RemoveCraftingWidget_Implementation
 	const auto sharedHUDSubsystem = GetSharedHUDSubsystem();
 	if (!IsValid(sharedHUDSubsystem) || !IsValid(IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperWidget(sharedHUDSubsystem)))
 	{
-		LOG_WARNING(TEXT("[MounteaCraftingParticipantUIComponent] Cannot find 'Shared HUD Subsystem'. UI might not work properly"))
+		LOG_WARNING(TEXT("[MAI-CRF-016] [MounteaCraftingParticipantUIComponent] Cannot find 'Shared HUD Subsystem'. UI might not work properly"))
 		CraftingWidget->RemoveFromParent();
 		CraftingWidget = nullptr;
 	}

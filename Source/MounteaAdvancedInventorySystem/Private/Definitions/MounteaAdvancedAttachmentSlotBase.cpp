@@ -148,32 +148,32 @@ bool UMounteaAdvancedAttachmentSlotBase::CanAttachAttachable(const UObject* NewA
 {
 	if (!IsValid(NewAttachment))
 	{
-		LOG_ERROR(TEXT("Attachment is not valid!"));
+		LOG_ERROR(TEXT("[MAI-ATT-007] Attachment is not valid!"));
 		return false;
 	}
 	
 	if (!NewAttachment->Implements<UMounteaAdvancedAttachmentAttachableInterface>())
 	{
-		LOG_WARNING(TEXT("Attachable %s does not implement the required interface! Attachment will be performed, however, it may not behave as expected."), *NewAttachment->GetName())
+		LOG_WARNING(TEXT("[MAI-ATT-008] Attachable %s does not implement the required interface! Attachment will be performed, however, it may not behave as expected."), *NewAttachment->GetName())
 		return true;
 	}
 
 	if (!IMounteaAdvancedAttachmentAttachableInterface::Execute_CanAttach(NewAttachment))
 	{
-		LOG_WARNING(TEXT("Attachable object is not compatible with selected Slot!."));
+		LOG_WARNING(TEXT("[MAI-ATT-009] Attachable object is not compatible with selected Slot!."));
 		return false;
 	}
 	
 	if (!MatchesTags(IMounteaAdvancedAttachmentAttachableInterface::Execute_GetTags(NewAttachment), false))
 	{
-		LOG_WARNING(TEXT("Attachable object does not match selected Slot tags!"));
+		LOG_WARNING(TEXT("[MAI-ATT-010] Attachable object does not match selected Slot tags!"));
 		return false;
 	}
 
 	if (ParentContainer.GetObject() &&
 		UMounteaEquipmentStatics::IsSlotBlockedByCurrentAttachments(ParentContainer.GetObject(), this, true))
 	{
-		LOG_WARNING(TEXT("Slot '%s' is currently blocked by active equipment tags."), *SlotName.ToString());
+		LOG_WARNING(TEXT("[MAI-ATT-011] Slot '%s' is currently blocked by active equipment tags."), *SlotName.ToString());
 		return false;
 	}
 	
