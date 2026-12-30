@@ -6,6 +6,7 @@
 #endif
 
 #include "Styling/MounteaAdvancedInventoryDeveloperStyle.h"
+#include "Logs/MounteaAdvancedInventoryLog.h"
 
 DEFINE_LOG_CATEGORY(MounteaAdvancedInventorySystemDeveloper);
 
@@ -13,7 +14,7 @@ DEFINE_LOG_CATEGORY(MounteaAdvancedInventorySystemDeveloper);
 
 void FMounteaAdvancedInventorySystemDeveloper::StartupModule()
 {
-	UE_LOG(MounteaAdvancedInventorySystemDeveloper, Warning, TEXT("MounteaAdvancedInventorySystemDeveloper module has been loaded"));
+	LOG_WARNING(TEXT("[MAI-EDT-003] [StartupModule] MounteaAdvancedInventorySystemDeveloper module has been loaded"))
 
 	// Register Style
 	{
@@ -45,7 +46,7 @@ void FMounteaAdvancedInventorySystemDeveloper::ShutdownModule()
 	}
 #endif
 	
-	UE_LOG(MounteaAdvancedInventorySystemDeveloper, Warning, TEXT("MounteaAdvancedInventorySystemDeveloper module has been unloaded"));
+	LOG_WARNING(TEXT("[MAI-EDT-004] [ShutdownModule] MounteaAdvancedInventorySystemDeveloper module has been unloaded"))
 }
 
 #undef LOCTEXT_NAMESPACE
