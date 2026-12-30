@@ -20,8 +20,6 @@ DEFINE_LOG_CATEGORY(LogMounteaAdvancedInventorySystem);
 
 void PrintLog(const ELogVerbosity::Type Verbosity, const FString& Message, FLinearColor Color, float Duration)
 {
-	if (!GWorld) return;
-
 	bool isVerbosityAllowed = false;
 	
 	if (const UMounteaAdvancedInventorySettings* inventorySettings = GetDefault<UMounteaAdvancedInventorySettings>())
@@ -55,10 +53,9 @@ void PrintLog(const ELogVerbosity::Type Verbosity, const FString& Message, FLine
 	
 	if (isVerbosityAllowed)
 	{
-#if WITH_EDITOR
 		FMsg::Logf(__FILE__, __LINE__, LogMounteaAdvancedInventorySystem.GetCategoryName(), Verbosity, TEXT("%s"), *Message);
-#endif
-		
-		UKismetSystemLibrary::PrintString(GWorld, Message, true, true, Color, Duration);
+
+		if (GWorld)
+			UKismetSystemLibrary::PrintString(GWorld, Message, true, true, Color, Duration);
 	}
 }
