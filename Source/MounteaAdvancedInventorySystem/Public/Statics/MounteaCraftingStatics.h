@@ -59,6 +59,32 @@ public:
 	static bool IsValidRecipeHandler(const UObject* Target);
 
 	/**
+	 * Subscribes to actual station-reference changes. Read the confirmed station from the participant.
+	 * @param Target Participant whose station changes should be observed.
+	 * @param Binding Parameterless callback to add once.
+	 * @return True when the participant and callback are valid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Crafting|Bindings",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Crafting Participant - Bind On Crafting Station Changed")
+	static bool BindOnCraftingStationChanged(UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedCraftingParticipantInterface")) UObject* Target, const FMounteaCraftingStationChangedBinding& Binding);
+
+	/**
+	 * Removes a station-reference change subscription during player or session teardown.
+	 * @param Target Participant whose station changes were observed.
+	 * @param Binding Parameterless callback to remove.
+	 * @return True when the participant and callback are valid.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|Crafting|Bindings",
+		meta=(MounteaSetter),
+		meta=(DefaultToSelf="Target"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Crafting Participant - Unbind On Crafting Station Changed")
+	static bool UnbindOnCraftingStationChanged(UPARAM(meta=(MustImplement="/Script/MounteaAdvancedInventorySystem.MounteaAdvancedCraftingParticipantInterface")) UObject* Target, const FMounteaCraftingStationChangedBinding& Binding);
+
+	/**
 	 * Binds a dynamic delegate to the participant's crafting finished event.
 	 *
 	 * @param Target Crafting participant to bind to.
@@ -384,6 +410,17 @@ public:
 		meta=(DisplayName="Crafting Participant - Stop Using Crafting Station"))
 	static bool StopUsingCraftingStation(UObject* Target);
 	
+	/**
+	 * Checks the participant's current station reference without requiring a UI manager.
+	 * @param Target Crafting participant to inspect.
+	 * @return True when the participant has a valid station on this machine.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|Crafting|Participant",
+		meta=(MounteaValidate),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Is Using Crafting Station")
+	static bool IsUsingCraftingStation(UObject* Target);
+
 	/**
 	 * Returns the crafting station currently used by the participant.
 	 *

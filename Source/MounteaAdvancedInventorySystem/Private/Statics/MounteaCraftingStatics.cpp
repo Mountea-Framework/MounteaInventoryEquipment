@@ -364,6 +364,30 @@ bool UMounteaCraftingStatics::IsValidRecipeHandler(const UObject* Target)
 	return IsValid(Target) && Target->Implements<UMounteaAdvancedCraftingParticipantInterface>();
 }
 
+bool UMounteaCraftingStatics::BindOnCraftingStationChanged(UObject* Target, const FMounteaCraftingStationChangedBinding& Binding)
+{
+	auto* participant = IsValid(Target) ? Cast<IMounteaAdvancedCraftingParticipantInterface>(Target) : nullptr;
+	auto* event = participant ? participant->GetOnCraftingStationChangedEventHandle() : nullptr;
+
+	if (!event || !Binding.IsBound())
+		return false;
+
+	event->AddUnique(Binding);
+	return true;
+}
+
+bool UMounteaCraftingStatics::UnbindOnCraftingStationChanged(UObject* Target, const FMounteaCraftingStationChangedBinding& Binding)
+{
+	auto* participant = IsValid(Target) ? Cast<IMounteaAdvancedCraftingParticipantInterface>(Target) : nullptr;
+	auto* event = participant ? participant->GetOnCraftingStationChangedEventHandle() : nullptr;
+
+	if (!event || !Binding.IsBound())
+		return false;
+
+	event->Remove(Binding);
+	return true;
+}
+
 bool UMounteaCraftingStatics::BindToOnCraftingFinished(UObject* Target, const FMounteaCraftingFinishedBinding& Binding)
 {
 	MOUNTEA_BIND_CRAFTING_DELEGATE(Target, Binding, GetOnCraftingFinishedEventHandle);
@@ -620,6 +644,11 @@ bool UMounteaCraftingStatics::StartUsingCraftingStation(UObject* Target, const T
 bool UMounteaCraftingStatics::StopUsingCraftingStation(UObject* Target)
 {
 	return IsValidRecipeHandler(Target) ? IMounteaAdvancedCraftingParticipantInterface::Execute_StopUsingCraftingStation(Target) : false;
+}
+
+bool UMounteaCraftingStatics::IsUsingCraftingStation(UObject* Target)
+{
+	return IsValid(GetCraftingStation(Target).GetObject());
 }
 
 TScriptInterface<IMounteaAdvancedCraftingStationInterface> UMounteaCraftingStatics::GetCraftingStation(UObject* Target)
