@@ -135,30 +135,41 @@ const FInventoryNotificationConfig* UMounteaAdvancedInventoryGlobalUIConfig::Fin
 void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultInteractiveWidgetStates()
 {
 	const FString configFile = GConfig->GetConfigFilename(TEXT("MounteaAdvancedInventorySystem"));
-	TArray<FString> stateNames;
-	GConfig->GetArray(*StaticClass()->GetPathName(), TEXT("DefaultInteractiveWidgetStates"), stateNames, configFile);
-
 	const UGameplayTagsManager& tagManager = UGameplayTagsManager::Get();
-	FGameplayTagContainer defaultStates;
-
-	for (const FString& stateName : stateNames)
+	const auto readStates = [&configFile, &tagManager](const TCHAR* Key)
 	{
-		const FGameplayTag state = tagManager.RequestGameplayTag(FName(*stateName), false);
+		TArray<FString> stateNames;
+		GConfig->GetArray(*StaticClass()->GetPathName(), Key, stateNames, configFile);
+		FGameplayTagContainer states;
 
-		if (!state.IsValid())
+		for (const FString& stateName : stateNames)
 		{
-			LOG_WARNING(TEXT("[MAI-CFG-001] Skipping unregistered interactive widget state '%s'."), *stateName)
-			continue;
+			const FGameplayTag state = tagManager.RequestGameplayTag(FName(*stateName), false);
+
+			if (!state.IsValid())
+			{
+				LOG_WARNING(TEXT("[MAI-CFG-001] Skipping unregistered widget state '%s' in %s."), *stateName, Key)
+				continue;
+			}
+
+			states.AddTag(state);
 		}
 
-		defaultStates.AddTag(state);
-	}
+		return states;
+	};
 
-	if (this->InteractiveWidgetStates.HasAllExact(defaultStates))
+	const auto interactive = readStates(TEXT("DefaultInteractiveWidgetStates"));
+	const auto screens = readStates(TEXT("DefaultScreenWidgetStates"));
+	const auto standalone = readStates(TEXT("DefaultStandaloneWidgetStates"));
+
+	if (this->InteractiveWidgetStates.HasAllExact(interactive) && this->ScreenWidgetStates.HasAllExact(screens)
+		&& this->StandaloneWidgetStates.HasAllExact(standalone))
 		return;
 
 	this->Modify();
-	this->InteractiveWidgetStates.AppendTags(defaultStates);
+	this->InteractiveWidgetStates.AppendTags(interactive);
+	this->ScreenWidgetStates.AppendTags(screens);
+	this->StandaloneWidgetStates.AppendTags(standalone);
 	this->PostEditChange();
 }
 

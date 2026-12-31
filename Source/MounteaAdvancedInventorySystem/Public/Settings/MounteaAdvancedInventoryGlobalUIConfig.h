@@ -89,6 +89,18 @@ public:
 		meta=(Categories="Mountea_Inventory.WidgetState,State"))
 	FGameplayTagContainer InteractiveWidgetStates;
 
+	/** Root screens identified by tags on the wrapper's named slots. Excludes overlays such as modals. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Wrapper",
+		meta=(Categories="Mountea_Inventory.WidgetState,State"))
+	FGameplayTagContainer ScreenWidgetStates;
+
+	/** Screens that can only open independently. Context-dependent screens such as Crafting stay out of this set. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Wrapper",
+		meta=(Categories="Mountea_Inventory.WidgetState,State"))
+	FGameplayTagContainer StandaloneWidgetStates;
+
+	// Roadmap: finish Inventory navigation, then both Crafting entry paths, then standalone Merchant support.
+
 	// ---- Item Actions
 
 	/** Widget class used to display a shared list of item actions, such as actions in the wrapper footer. */
@@ -244,10 +256,10 @@ protected:
 
 #if WITH_EDITOR
 public:
-	/** Adds registered interactive widget states from the plugin configuration while preserving custom states. */
+	/** Adds registered input, screen and standalone defaults while preserving custom states. */
 	UFUNCTION(CallInEditor, Category="Default Values",
 		meta=(MounteaSetter),
-		DisplayName="Setup Default Interactive Widget States")
+		DisplayName="Setup Default Widget States")
 	void SetDefaultInteractiveWidgetStates();
 
 	/** Adds missing built-in notification rows while preserving all authored rows and custom keys. */
