@@ -15,7 +15,6 @@
 
 #include "Components/MounteaInventoryComponent.h"
 #include "Components/SceneComponent.h"
-#include "Definitions/MounteaAdvancedInventoryLoadoutConfig.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
@@ -113,8 +112,8 @@ bool FMounteaJsonObjectGenericInterfaceFieldTest::RunTest(const FString& Paramet
 	TestTrue(TEXT("Store implementer"), UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(json, TEXT("Initiator"), implementer, out));
 	TestTrue(TEXT("Any-interface field accepts implementer"), UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinition(json, definition, errors));
 
-	// USceneComponent implements engine interfaces, so use a concrete asset class that implements none.
-	UObject* nonImplementer = NewObject<UMounteaAdvancedInventoryLoadoutConfig>(GetTransientPackage());
+	// USceneComponent implements engine interfaces, so use a plain UObject class that implements none.
+	UObject* nonImplementer = NewObject<UMounteaJsonObject>(GetTransientPackage());
 	TestTrue(TEXT("Store non-implementer"), UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(json, TEXT("Initiator"), nonImplementer, out));
 	TestFalse(TEXT("Any-interface field rejects non-implementer"), UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinition(json, definition, errors));
 	return true;
