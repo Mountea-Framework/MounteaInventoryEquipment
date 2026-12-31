@@ -10,6 +10,8 @@
 // For more information, visit: https://mountea.tools
 
 #include "Statics/MounteaItemActionContextStatics.h"
+
+#include "Definitions/MounteaInventoryJsonKeys.h"
 #include "Blueprint/UserWidget.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Dom/JsonObject.h"
@@ -25,10 +27,12 @@ bool UMounteaItemActionContextStatics::ResolveItemFromPayload(const UMounteaJson
 	Item = FMounteaInventoryItem();
 	FGuid itemGuid;
 
-	if (!IsValid(Payload) || !Payload->GetGuidField(TEXT("itemGuid"), itemGuid) || !itemGuid.IsValid())
+	if (!IsValid(Payload) || !Payload->GetGuidField(FMounteaInventoryActionSubjectJson::ItemGuid, itemGuid) || !itemGuid.IsValid())
 		return false;
 
-	const FName inventoryField = Payload->HasField(TEXT("inventory")) ? TEXT("inventory") : TEXT("owningInventory");
+	const FName inventoryField = Payload->HasField(FMounteaInventoryActionSubjectJson::LegacyInventory)
+		? FMounteaInventoryActionSubjectJson::LegacyInventory
+		: FMounteaInventoryActionSubjectJson::OwningInventory;
 	UObject* owner = nullptr;
 
 	if (!UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(const_cast<UMounteaJsonObject*>(Payload), inventoryField, owner) ||
@@ -87,7 +91,7 @@ bool UMounteaItemActionContextStatics::ExecuteItemActionCommand(UMounteaInventor
 	if (!IsValid(context) || !context->IsJsonObjectValid())
 		return false;
 
-	auto* message = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(provider, TEXT("ItemAction"));
+	auto* message = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(provider, FMounteaItemActionJson::Definition);
 
 	if (!IsValid(message))
 		return false;
@@ -96,9 +100,9 @@ bool UMounteaItemActionContextStatics::ExecuteItemActionCommand(UMounteaInventor
 	FJsonObject::Duplicate(context->GetSharedJsonObject(), subject);
 	UMounteaJsonObject* result = nullptr;
 
-	if (!message->SetObjectFieldRaw(TEXT("subject"), subject) ||
-		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(message, TEXT("actionContext"), provider, result) ||
-		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(message, TEXT("action"), Action, result))
+	if (!message->SetObjectFieldRaw(FMounteaItemActionJson::Subject, subject) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(message, FMounteaItemActionJson::ActionContext, provider, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(message, FMounteaItemActionJson::Action, Action, result))
 		return false;
 
 	IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(screen, Command.ToString(), message);

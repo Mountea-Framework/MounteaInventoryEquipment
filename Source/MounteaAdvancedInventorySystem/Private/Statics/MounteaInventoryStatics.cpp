@@ -12,6 +12,8 @@
 
 #include "Statics/MounteaInventoryStatics.h"
 
+#include "Definitions/MounteaInventoryJsonKeys.h"
+
 #include "Algo/Copy.h"
 #include "Interfaces/ItemActions/MounteaItemActionContextInterface.h"
 #include "Blueprint/UserWidget.h"
@@ -110,19 +112,19 @@ UMounteaJsonObject* UMounteaInventoryStatics::CreateItemActionPayload(UObject* O
 		return nullptr;
 	}
 
-	UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Owner, TEXT("InventoryActionSubject"));
+	UMounteaJsonObject* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Owner, FMounteaInventoryActionSubjectJson::Definition);
 	if (!IsValid(payload))
 	{
 		return nullptr;
 	}
 
 	UMounteaJsonObject* result = nullptr;
-	if (!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("owningInventory"), Owner, result))
+	if (!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, FMounteaInventoryActionSubjectJson::OwningInventory, Owner, result))
 	{
 		return nullptr;
 	}
 
-	if (!payload->SetGuidField(TEXT("itemGuid"), ItemGuid, result))
+	if (!payload->SetGuidField(FMounteaInventoryActionSubjectJson::ItemGuid, ItemGuid, result))
 	{
 		return nullptr;
 	}
@@ -867,10 +869,10 @@ FInventoryNotificationData UMounteaInventoryStatics::CreateNotificationDataFromI
 	}
 
 	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObject(SourceInventory.GetObject());
-	payload->SetStringField(TEXT("type"), Type, payload);
-	payload->SetGuidField(TEXT("itemGuid"), Item.GetGuid(), payload);
-	payload->SetIntField(TEXT("quantity"), FMath::Abs(QuantityDelta), payload);
-	payload->SetFloatField(TEXT("durabilityDelta"), DurabilityDelta, payload);
+	payload->SetStringField(FMounteaInventoryNotificationPayloadJson::Type, Type, payload);
+	payload->SetGuidField(FMounteaInventoryNotificationPayloadJson::ItemGuid, Item.GetGuid(), payload);
+	payload->SetIntField(FMounteaInventoryNotificationPayloadJson::Quantity, FMath::Abs(QuantityDelta), payload);
+	payload->SetFloatField(FMounteaInventoryNotificationPayloadJson::DurabilityDelta, DurabilityDelta, payload);
 
 	using namespace MounteaInventoryNotificationBaseTypes;
 	static const TMap<FString, EInventoryNotificationCategory> severities = {
@@ -885,27 +887,27 @@ FInventoryNotificationData UMounteaInventoryStatics::CreateNotificationDataFromI
 	};
 
 	if (const auto* severity = severities.Find(Type))
-		payload->SetIntField(TEXT("severity"), static_cast<int32>(*severity), payload);
+		payload->SetIntField(FMounteaInventoryNotificationPayloadJson::Severity, static_cast<int32>(*severity), payload);
 
 	if (Type == ItemNotFound)
-		payload->SetBoolField(TEXT("showProgressBar"), true, payload);
+		payload->SetBoolField(FMounteaInventoryNotificationPayloadJson::ShowProgressBar, true, payload);
 
 	const auto* itemTemplate = Item.GetTemplate();
 
 	if (IsValid(itemTemplate))
 	{
-		payload->SetTextField(TEXT("itemName"), Item.GetItemName(), payload);
-		payload->SetStringField(TEXT("categoryId"), itemTemplate->ItemCategory, payload);
-		payload->SetStringField(TEXT("subCategoryId"), itemTemplate->ItemSubCategory, payload);
-		payload->SetStringField(TEXT("thumbnail"), itemTemplate->ItemThumbnail.ToSoftObjectPath().ToString(), payload);
+		payload->SetTextField(FMounteaInventoryNotificationPayloadJson::ItemName, Item.GetItemName(), payload);
+		payload->SetStringField(FMounteaInventoryNotificationPayloadJson::CategoryId, itemTemplate->ItemCategory, payload);
+		payload->SetStringField(FMounteaInventoryNotificationPayloadJson::SubCategoryId, itemTemplate->ItemSubCategory, payload);
+		payload->SetStringField(FMounteaInventoryNotificationPayloadJson::Thumbnail, itemTemplate->ItemThumbnail.ToSoftObjectPath().ToString(), payload);
 	}
 
 	FFormatNamedArguments arguments;
 
 	if (IsValid(itemTemplate))
-		arguments.Add(TEXT("itemName"), Item.GetItemName());
+		arguments.Add(FMounteaInventoryNotificationPayloadJson::ItemName.ToString(), Item.GetItemName());
 	else
-		arguments.Add(TEXT("itemName"), NSLOCTEXT("MounteaInventoryNotifications", "UnknownItem", "Unknown item"));
+		arguments.Add(FMounteaInventoryNotificationPayloadJson::ItemName.ToString(), NSLOCTEXT("MounteaInventoryNotifications", "UnknownItem", "Unknown item"));
 
 	return UMounteaInventoryNotificationsStatics::BuildNotificationData(Type, payload, arguments);
 }

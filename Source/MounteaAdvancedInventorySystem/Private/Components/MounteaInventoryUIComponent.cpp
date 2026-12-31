@@ -11,6 +11,8 @@
 
 
 #include "Components/MounteaInventoryUIComponent.h"
+
+#include "Definitions/MounteaInventoryJsonKeys.h"
 #include "Statics/MounteaInventoryStatics.h"
 #include "Statics/MounteaItemActionContextStatics.h"
 
@@ -297,11 +299,11 @@ void UMounteaInventoryUIComponent::ProcessItemAdded_Implementation(const FMounte
 
 	if (InventoryWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
 	{
-		UMounteaJsonObject* newPayload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(this, InventoryUIPayloadDefinitions::Items::ItemChange);
+		UMounteaJsonObject* newPayload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(this, FMounteaInventoryItemChangePayloadJson::Definition);
 		if (IsValid(newPayload))
 		{
 			UMounteaJsonObject* chainedObject = nullptr;
-			newPayload->SetGuidField(TEXT("itemGuid"), AddedItem.Guid, chainedObject);
+			newPayload->SetGuidField(FMounteaInventoryItemChangePayloadJson::ItemGuid, AddedItem.Guid, chainedObject);
 		}
 		else
 		{
@@ -323,12 +325,12 @@ void UMounteaInventoryUIComponent::ProcessItemModified_Implementation(const FMou
 
 	if (InventoryWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
 	{
-		UMounteaJsonObject* newPayload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(this, InventoryUIPayloadDefinitions::Items::ItemQuantityChange);
+		UMounteaJsonObject* newPayload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(this, FMounteaInventoryItemQuantityChangePayloadJson::Definition);
 		if (IsValid(newPayload))
 		{
 			UMounteaJsonObject* chainedObject = nullptr;
-			newPayload->SetGuidField(TEXT("itemGuid"), ModifiedItem.Guid, chainedObject);
-			newPayload->SetIntField(TEXT("quantity"), ModifiedItem.Quantity, chainedObject);
+			newPayload->SetGuidField(FMounteaInventoryItemQuantityChangePayloadJson::ItemGuid, ModifiedItem.Guid, chainedObject);
+			newPayload->SetIntField(FMounteaInventoryItemQuantityChangePayloadJson::Quantity, ModifiedItem.Quantity, chainedObject);
 		}
 		else
 		{
@@ -350,11 +352,11 @@ void UMounteaInventoryUIComponent::ProcessItemRemoved_Implementation(const FMoun
 
 	if (InventoryWidget->Implements<UMounteaInventoryGenericWidgetInterface>())
 	{
-		UMounteaJsonObject* newPayload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(this, InventoryUIPayloadDefinitions::Items::ItemChange);
+		UMounteaJsonObject* newPayload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(this, FMounteaInventoryItemChangePayloadJson::Definition);
 		if (IsValid(newPayload))
 		{
 			UMounteaJsonObject* chainedObject = nullptr;
-			newPayload->SetGuidField(TEXT("itemGuid"), RemovedItem.Guid, chainedObject);
+			newPayload->SetGuidField(FMounteaInventoryItemChangePayloadJson::ItemGuid, RemovedItem.Guid, chainedObject);
 		}
 		else
 		{

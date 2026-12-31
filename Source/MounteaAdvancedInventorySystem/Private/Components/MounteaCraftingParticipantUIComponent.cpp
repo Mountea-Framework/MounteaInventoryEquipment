@@ -11,6 +11,8 @@
 
 
 #include "Components/MounteaCraftingParticipantUIComponent.h"
+
+#include "Definitions/MounteaInventoryJsonKeys.h"
 #include "Blueprint/WidgetTree.h"
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
@@ -389,7 +391,7 @@ bool UMounteaCraftingParticipantUIComponent::ResolveItemActionSubject(const UMou
 	Recipe = nullptr;
 
 	if (!IsValid(Participant) || !Participant->Implements<UMounteaAdvancedCraftingParticipantInterface>() ||
-		!IsValid(Subject) || !Subject->GetGuidField(TEXT("recipeGuid"), recipeGuid) || !recipeGuid.IsValid())
+		!IsValid(Subject) || !Subject->GetGuidField(FMounteaCraftingActionSubjectJson::RecipeGuid, recipeGuid) || !recipeGuid.IsValid())
 		return false;
 
 	Recipe = IMounteaAdvancedCraftingParticipantInterface::Execute_GetRecipe(Participant, recipeGuid);
@@ -398,12 +400,12 @@ bool UMounteaCraftingParticipantUIComponent::ResolveItemActionSubject(const UMou
 
 UMounteaJsonObject* UMounteaCraftingParticipantUIComponent::CreateResolvedItemActionPayload(UObject* Participant, UMounteaRecipeTemplate* Recipe) const
 {
-	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(const_cast<UMounteaCraftingParticipantUIComponent*>(this), TEXT("CraftingActionPayload"));
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(const_cast<UMounteaCraftingParticipantUIComponent*>(this), FMounteaCraftingActionPayloadJson::Definition);
 	UMounteaJsonObject* result = nullptr;
 
-	if (!IsValid(payload) || !payload->SetGuidField(TEXT("recipeGuid"), Recipe->RecipeGuid, result) ||
-		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("craftingParticipant"), Participant, result) ||
-		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, TEXT("recipeTemplate"), Recipe, result))
+	if (!IsValid(payload) || !payload->SetGuidField(FMounteaCraftingActionPayloadJson::RecipeGuid, Recipe->RecipeGuid, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, FMounteaCraftingActionPayloadJson::CraftingParticipant, Participant, result) ||
+		!UMounteaAdvancedInventoryJsonStatics::SetObjectJsonField(payload, FMounteaCraftingActionPayloadJson::RecipeTemplate, Recipe, result))
 		return nullptr;
 
 	return payload;
