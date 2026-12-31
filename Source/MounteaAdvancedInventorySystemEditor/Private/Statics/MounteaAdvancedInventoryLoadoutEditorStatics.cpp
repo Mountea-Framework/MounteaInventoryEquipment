@@ -18,7 +18,7 @@
 #include "Definitions/MounteaAdvancedInventoryLoadoutItem.h"
 #include "Definitions/MounteaInventoryBaseEnums.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
-#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Logs/MounteaAdvancedInventoryEditorLog.h"
 #include "Statics/MounteaInventorySystemStatics.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -73,7 +73,7 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::ImportLoadoutsFromFilePath(
 		if (!ParseLoadoutFromZip(zipBlob, entry.LoadoutJson, entry.BundledItemJsons, parseError))
 		{
 			OutErrorMessage += parseError + TEXT("\n");
-			LOG_ERROR(TEXT("[MAI-IMP-001] [Loadout Import] %s"), *parseError);
+			EDITORLOG_ERROR(TEXT("[MAI-IMP-001] [Loadout Import] %s"), *parseError);
 			return false;
 		}
 
@@ -82,7 +82,7 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::ImportLoadoutsFromFilePath(
 		if (!FJsonSerializer::Deserialize(reader, entry.ParsedJson) || !entry.ParsedJson.IsValid())
 		{
 			OutErrorMessage += TEXT("Failed to parse loadout JSON\n");
-			LOG_ERROR(TEXT("[MAI-IMP-002] [Loadout Import] Failed to parse loadout JSON"));
+			EDITORLOG_ERROR(TEXT("[MAI-IMP-002] [Loadout Import] Failed to parse loadout JSON"));
 			return false;
 		}
 
@@ -108,7 +108,7 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::ImportLoadoutsFromFilePath(
 		if (!ValidateLoadout(entry.ParsedJson, knownGuids, validationError))
 		{
 			OutErrorMessage += validationError + TEXT("\n");
-			LOG_ERROR(TEXT("[MAI-IMP-003] [Loadout Import] %s"), *validationError);
+			EDITORLOG_ERROR(TEXT("[MAI-IMP-003] [Loadout Import] %s"), *validationError);
 			return false;
 		}
 
@@ -293,7 +293,7 @@ UMounteaAdvancedInventoryLoadoutConfig* UMounteaAdvancedInventoryLoadoutEditorSt
 	if (!newPackage)
 	{
 		OutErrorMessage = FString::Printf(TEXT("Failed to create package: %s"), *packageName);
-		LOG_ERROR(TEXT("[MAI-IMP-004] [Loadout Import] %s"), *OutErrorMessage);
+		EDITORLOG_ERROR(TEXT("[MAI-IMP-004] [Loadout Import] %s"), *OutErrorMessage);
 		return nullptr;
 	}
 
@@ -307,7 +307,7 @@ UMounteaAdvancedInventoryLoadoutConfig* UMounteaAdvancedInventoryLoadoutEditorSt
 	if (!loadout)
 	{
 		OutErrorMessage = TEXT("Failed to create loadout config object");
-		LOG_ERROR(TEXT("[MAI-IMP-005] [Loadout Import] %s"), *OutErrorMessage);
+		EDITORLOG_ERROR(TEXT("[MAI-IMP-005] [Loadout Import] %s"), *OutErrorMessage);
 	}
 
 	return loadout;
@@ -322,7 +322,7 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::DeserializeLoadoutFromJson(
 	if (!JsonObject.IsValid() || !IsValid(Loadout))
 	{
 		OutErrorMessage = TEXT("Invalid JSON or loadout object");
-		LOG_ERROR(TEXT("[MAI-IMP-006] [Loadout Import] %s"), *OutErrorMessage);
+		EDITORLOG_ERROR(TEXT("[MAI-IMP-006] [Loadout Import] %s"), *OutErrorMessage);
 		return false;
 	}
 
@@ -413,7 +413,7 @@ bool UMounteaAdvancedInventoryLoadoutEditorStatics::UpdateExistingLoadout(
 	if (!IsValid(Loadout))
 	{
 		OutErrorMessage = TEXT("Invalid loadout object");
-		LOG_ERROR(TEXT("[MAI-IMP-007] [Loadout Import] %s"), *OutErrorMessage);
+		EDITORLOG_ERROR(TEXT("[MAI-IMP-007] [Loadout Import] %s"), *OutErrorMessage);
 		return false;
 	}
 

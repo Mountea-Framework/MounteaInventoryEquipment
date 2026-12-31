@@ -15,7 +15,7 @@
 #include "Definitions/MounteaInventoryItemTemplate.h"
 #include "Helpers/MounteaEditorNotificationHelpers.h"
 #include "Helpers/MounteaInventoryReimportHelpers.h"
-#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Logs/MounteaAdvancedInventoryEditorLog.h"
 #include "Misc/MessageDialog.h"
 #include "Misc/Paths.h"
 #include "Statics/MounteaAdvancedInventoryItemTemplateEditorStatics.h"
@@ -106,8 +106,8 @@ EReimportResult::Type UMounteaAdvancedInventoryItemTemplate_Factory::Reimport(UO
 
 	if (!FMounteaInventoryReimportHelpers::ReadSource(filename, source))
 	{
-		LOG_WARNING(TEXT("[MAI-IMP-024] [Reimport] Cannot reimport %s from %s: %s"),
-			*item->GetPathName(), *filename, *source.Error)
+		EDITORLOG_WARNING(TEXT("[MAI-IMP-024] [Reimport] Cannot reimport %s from %s: %s"),
+			*item->GetPathName(), *filename, *source.Error);
 		return EReimportResult::Failed;
 	}
 
@@ -115,8 +115,8 @@ EReimportResult::Type UMounteaAdvancedInventoryItemTemplate_Factory::Reimport(UO
 
 	if (!json)
 	{
-		LOG_WARNING(TEXT("[MAI-IMP-025] [Reimport] Cannot reimport %s: item GUID %s is missing from %s"),
-			*item->GetPathName(), *item->Guid.ToString(), *filename)
+		EDITORLOG_WARNING(TEXT("[MAI-IMP-025] [Reimport] Cannot reimport %s: item GUID %s is missing from %s"),
+			*item->GetPathName(), *item->Guid.ToString(), *filename);
 		return EReimportResult::Failed;
 	}
 
@@ -134,8 +134,8 @@ EReimportResult::Type UMounteaAdvancedInventoryItemTemplate_Factory::Reimport(UO
 
 	if (!UMounteaAdvancedInventoryItemTemplateEditorStatics::ApplyTemplateUpdate(item, *json, filename, error))
 	{
-		LOG_WARNING(TEXT("[MAI-IMP-026] [Reimport] Cannot reimport %s from %s: %s"),
-			*item->GetPathName(), *filename, *error)
+		EDITORLOG_WARNING(TEXT("[MAI-IMP-026] [Reimport] Cannot reimport %s from %s: %s"),
+			*item->GetPathName(), *filename, *error);
 		return EReimportResult::Failed;
 	}
 

@@ -18,7 +18,7 @@
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Definitions/MounteaRecipeIngredient.h"
 #include "Definitions/MounteaInventoryItemTemplate.h"
-#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Logs/MounteaAdvancedInventoryEditorLog.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetToolsModule.h"
@@ -119,7 +119,7 @@ bool UMounteaAdvancedInventoryRecipeEditorStatics::ImportRecipesFromFilePath(
 		if (!ParseRecipeFromZip(zipBlob, entry.RecipeJson, entry.BundledItemJsons, entry.StationTaxonomyJson, parseError))
 		{
 			OutErrorMessage += parseError + TEXT("\n");
-			LOG_ERROR(TEXT("[MAI-IMP-008] [Recipe Import] %s"), *parseError);
+			EDITORLOG_ERROR(TEXT("[MAI-IMP-008] [Recipe Import] %s"), *parseError);
 			return false;
 		}
 
@@ -128,7 +128,7 @@ bool UMounteaAdvancedInventoryRecipeEditorStatics::ImportRecipesFromFilePath(
 		if (!FJsonSerializer::Deserialize(reader, entry.ParsedJson) || !entry.ParsedJson.IsValid())
 		{
 			OutErrorMessage += TEXT("Failed to parse recipe JSON\n");
-			LOG_ERROR(TEXT("[MAI-IMP-009] [Recipe Import] Failed to parse recipe JSON"));
+			EDITORLOG_ERROR(TEXT("[MAI-IMP-009] [Recipe Import] Failed to parse recipe JSON"));
 			return false;
 		}
 
@@ -150,7 +150,7 @@ bool UMounteaAdvancedInventoryRecipeEditorStatics::ImportRecipesFromFilePath(
 		if (!ValidateRecipe(entry.ParsedJson, knownGuids, validationError))
 		{
 			OutErrorMessage += validationError + TEXT("\n");
-			LOG_ERROR(TEXT("[MAI-IMP-010] [Recipe Import] %s"), *validationError);
+			EDITORLOG_ERROR(TEXT("[MAI-IMP-010] [Recipe Import] %s"), *validationError);
 			return false;
 		}
 
@@ -242,7 +242,7 @@ TMap<FString, FString> UMounteaAdvancedInventoryRecipeEditorStatics::ParseStatio
 
 	if (!FJsonSerializer::Deserialize(reader, entries))
 	{
-		LOG_WARNING(TEXT("[MAI-IMP-011] [Recipe Import] Failed to parse taxonomy/crafting-stations.json"));
+		EDITORLOG_WARNING(TEXT("[MAI-IMP-011] [Recipe Import] Failed to parse taxonomy/crafting-stations.json"));
 		return TMap<FString, FString>();
 	}
 
@@ -408,7 +408,7 @@ UMounteaRecipeTemplate* UMounteaAdvancedInventoryRecipeEditorStatics::CreateReci
 	if (!newPackage)
 	{
 		OutErrorMessage = FString::Printf(TEXT("Failed to create package: %s"), *packageName);
-		LOG_ERROR(TEXT("[MAI-IMP-012] [Recipe Import] %s"), *OutErrorMessage);
+		EDITORLOG_ERROR(TEXT("[MAI-IMP-012] [Recipe Import] %s"), *OutErrorMessage);
 		return nullptr;
 	}
 
@@ -422,7 +422,7 @@ UMounteaRecipeTemplate* UMounteaAdvancedInventoryRecipeEditorStatics::CreateReci
 	if (!recipe)
 	{
 		OutErrorMessage = TEXT("Failed to create recipe template object");
-		LOG_ERROR(TEXT("[MAI-IMP-013] [Recipe Import] %s"), *OutErrorMessage);
+		EDITORLOG_ERROR(TEXT("[MAI-IMP-013] [Recipe Import] %s"), *OutErrorMessage);
 	}
 
 	return recipe;
@@ -536,7 +536,7 @@ bool UMounteaAdvancedInventoryRecipeEditorStatics::UpdateExistingRecipe(
 	if (!IsValid(Recipe))
 	{
 		OutErrorMessage = TEXT("Invalid recipe object");
-		LOG_ERROR(TEXT("[MAI-IMP-014] [Recipe Import] %s"), *OutErrorMessage);
+		EDITORLOG_ERROR(TEXT("[MAI-IMP-014] [Recipe Import] %s"), *OutErrorMessage);
 		return false;
 	}
 
