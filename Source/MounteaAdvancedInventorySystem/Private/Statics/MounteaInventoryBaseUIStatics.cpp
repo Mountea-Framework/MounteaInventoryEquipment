@@ -623,6 +623,21 @@ bool UMounteaInventoryBaseUIStatics::HasWidgetStateTag(const TScriptInterface<IM
 		IMounteaAdvancedInventorySharedHUDInterface::Execute_HasWidgetStateTag(Target.GetObject(), Tag, bExactMatch) : false;
 }
 
+bool UMounteaInventoryBaseUIStatics::HasWidgetStateTags(
+	const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target, const FGameplayTagContainer& Tags,
+	bool bExactMatch, bool bMatchAll)
+{
+	if (!Target.GetObject())
+		return false;
+
+	const FGameplayTagContainer managerTags = GetManagerWidgetStates(Target);
+
+	if (bMatchAll)
+		return bExactMatch ? managerTags.HasAllExact(Tags) : managerTags.HasAll(Tags);
+
+	return bExactMatch ? managerTags.HasAnyExact(Tags) : managerTags.HasAny(Tags);
+}
+
 void UMounteaInventoryBaseUIStatics::ClearWidgetStateTags(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target)
 {
 	if (Target.GetObject())

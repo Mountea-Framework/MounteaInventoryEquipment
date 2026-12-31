@@ -240,6 +240,25 @@ public:
 		DisplayName="Has Widget State Tag")
 	static bool HasWidgetStateTag(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target,
 		UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTag& Tag, bool bExactMatch = true);
+	
+	/**
+	 * Checks whether the target's active widget states contain any or all of the supplied tags.
+	 *
+	 * @param Target Shared HUD manager whose widget states are checked.
+	 * @param Tags Widget state tags to look for. If empty, matching all returns true and matching any returns false.
+	 * @param bExactMatch If true, only exact tags match; otherwise an active child tag also matches its parent.
+	 * @param bMatchAll If true, every tag must be present; otherwise a single match is enough.
+	 * @return True if the target is valid and its widget states satisfy the match; otherwise false.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaValidate),
+		meta=(DefaultToSelf="Target"),
+		meta=(AutoCreateRefTerm="Tags"),
+		meta=(ExpandBoolAsExecs="ReturnValue"),
+		DisplayName="Has Widget State Tags")
+	static bool HasWidgetStateTags(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target,
+		UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) const FGameplayTagContainer& Tags,
+		bool bExactMatch = true, bool bMatchAll = false);
 
 	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Wrapper",
 		meta=(MounteaSetter),
