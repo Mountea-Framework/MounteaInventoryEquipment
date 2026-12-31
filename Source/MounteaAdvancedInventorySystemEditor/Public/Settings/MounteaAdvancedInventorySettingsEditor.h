@@ -14,6 +14,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "Definitions/MounteaAdvancedInventoryEditorTypes.h"
+#include "Logs/MounteaAdvancedInventorySystemLogTypes.h"
 #include "MounteaAdvancedInventorySettingsEditor.generated.h"
 
 /**
@@ -73,6 +74,14 @@ public:
 	/** Tutorial pages for the Loadouts Editor, ordered by page ID. */
 	UPROPERTY(Config, EditAnywhere, Category = "Loadouts Editor", AdvancedDisplay)
 	TMap<int32, FItemTemplateEditorPageConfig> EditorLoadoutPages;
+
+	/**
+	 * Defines which editor module messages are shown, in the log and on screen.
+	 * Independent of the logging verbosity of the other plugin modules.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Logging",
+		meta = (Bitmask, BitmaskEnum = "/Script/MounteaAdvancedInventorySystem.EMounteaAdvancedInventoryLoggingVerbosity"))
+	uint8 LogVerbosity = static_cast<uint8>(EMounteaAdvancedInventoryLoggingVerbosity::Warning | EMounteaAdvancedInventoryLoggingVerbosity::Error);
 
 public:
 
