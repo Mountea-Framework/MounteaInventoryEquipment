@@ -24,6 +24,7 @@
 #include "Statics/MounteaInventoryUIStatics.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/Actor.h"
 #include "Subsystems/MounteaAdvancedInventorySharedHUDSubsystem.h"
 
 UMounteaCraftingParticipantComponent::UMounteaCraftingParticipantComponent()
@@ -61,6 +62,62 @@ void UMounteaCraftingParticipantComponent::OnRep_KnownRecipes()
 
 void UMounteaCraftingParticipantComponent::OnRep_CraftingStation()
 {
+	this->NotifyCraftingStationChanged();
+}
+
+void UMounteaCraftingParticipantComponent::NotifyCraftingStationChanged()
+{
+	const TWeakObjectPtr<UObject> station = this->CraftingStation.GetObject();
+
+	if (this->LastNotifiedCraftingStation.HasSameIndexAndSerialNumber(station))
+		return;
+
+	if (auto* previousOwner = this->TrackedCraftingStationOwner.Get())
+		previousOwner->OnDestroyed.RemoveDynamic(this, &UMounteaCraftingParticipantComponent::OnCraftingStationDestroyed);
+
+	this->TrackedCraftingStationOwner.Reset();
+	this->LastNotifiedCraftingStation = station;
+	auto* stationOwner = Cast<AActor>(this->CraftingStation.GetObject());
+
+	if (const auto* component = Cast<UActorComponent>(this->CraftingStation.GetObject()))
+		stationOwner = component->GetOwner();
+
+	if (IsValid(stationOwner))
+	{
+		this->TrackedCraftingStationOwner = stationOwner;
+		stationOwner->OnDestroyed.AddUniqueDynamic(this, &UMounteaCraftingParticipantComponent::OnCraftingStationDestroyed);
+	}
+
+	this->OnCraftingStationChanged.Broadcast();
+}
+
+void UMounteaCraftingParticipantComponent::OnCraftingStationDestroyed(AActor* DestroyedActor)
+{
+	if (this->TrackedCraftingStationOwner != DestroyedActor)
+		return;
+
+	this->CraftingStation = nullptr;
+	this->NotifyCraftingStationChanged();
+}
+
+void UMounteaCraftingParticipantComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (this->GetOwner()->HasAuthority())
+		this->StopUsingCraftingStation_Implementation();
+
+	if (auto* stationOwner = this->TrackedCraftingStationOwner.Get())
+		stationOwner->OnDestroyed.RemoveDynamic(this, &UMounteaCraftingParticipantComponent::OnCraftingStationDestroyed);
+
+	this->TrackedCraftingStationOwner.Reset();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UMounteaCraftingParticipantComponent::OnComponentDestroyed(bool DestroyingHierarchy)
+{
+	if (this->GetOwner() && this->GetOwner()->HasAuthority())
+		this->StopUsingCraftingStation_Implementation();
+
+	Super::OnComponentDestroyed(DestroyingHierarchy);
 }
 
 void UMounteaCraftingParticipantComponent::InitializeInventoryAndEquipment()
@@ -207,7 +264,6 @@ void UMounteaCraftingParticipantComponent::StopCrafting_Implementation()
 	if (CraftingStation.GetObject())
 		Execute_StopUsingCraftingStation(this);
 	
-	CraftingStation = nullptr;
 	return;
 }
 
@@ -221,42 +277,53 @@ bool UMounteaCraftingParticipantComponent::SetParentInventory_Implementation(con
 
 bool UMounteaCraftingParticipantComponent::StartUsingCraftingStation_Implementation(const TScriptInterface<IMounteaAdvancedCraftingStationInterface>& Station)
 {
-	if (!IsValid(Station.GetObject()))
-		return false;
-	if (Station == CraftingStation)
+	if (!IsValid(Station.GetObject()) || IsValid(this->CraftingStation.GetObject()))
 		return false;
 
 	if (!UMounteaCraftingStatics::DoesHaveAnyRecipes(this))
 		return false;
-	
-	if (!GetOwner()->HasAuthority())
+
+	if (!this->GetOwner()->HasAuthority())
 	{
-		Server_StartUsingCraftingStation(Station);
+		this->Server_StartUsingCraftingStation(Station);
 		return true;
 	}
 
-	CraftingStation = Station;
-	IMounteaAdvancedCraftingStationInterface::Execute_StartUsing(Station.GetObject(), this);
-	OnCraftingStarted.Broadcast(CraftingStation);
-	PostCraftingStarted_Client(CraftingStation);
+	if (!IMounteaAdvancedCraftingStationInterface::Execute_StartUsing(Station.GetObject(), this))
+		return false;
+
+	this->CraftingStation = Station;
+	this->NotifyCraftingStationChanged();
+
+	// A local presentation failure can synchronously release the station.
+	if (this->CraftingStation != Station)
+		return false;
+
+	this->OnCraftingStarted.Broadcast(this->CraftingStation);
+	this->PostCraftingStarted_Client(this->CraftingStation);
 	return true;
 }
 
 bool UMounteaCraftingParticipantComponent::StopUsingCraftingStation_Implementation()
 {
-	if (!IsValid(CraftingStation.GetObject()))
-		return false;
-
-	if (!GetOwner()->HasAuthority())
+	if (!this->GetOwner()->HasAuthority())
 	{
-		Server_StopUsingCraftingStation();
+		this->Server_StopUsingCraftingStation();
 		return true;
 	}
 
-	PostCraftingStopped_Client(CraftingStation);
-	OnCraftingStopped.Broadcast(CraftingStation);
-	IMounteaAdvancedCraftingStationInterface::Execute_StopUsing(CraftingStation.GetObject(), this);
-	CraftingStation = nullptr;
+	if (!this->CraftingStation.GetObject())
+		return false;
+
+	const auto station = this->CraftingStation;
+	this->CraftingStation = nullptr;
+
+	if (IsValid(station.GetObject()))
+		IMounteaAdvancedCraftingStationInterface::Execute_StopUsing(station.GetObject(), this);
+
+	this->NotifyCraftingStationChanged();
+	this->PostCraftingStopped_Client(station);
+	this->OnCraftingStopped.Broadcast(station);
 	return true;
 }
 
@@ -304,12 +371,15 @@ void UMounteaCraftingParticipantComponent::Server_StartCrafting_Implementation(U
 
 void UMounteaCraftingParticipantComponent::Server_StartUsingCraftingStation_Implementation(const TScriptInterface<IMounteaAdvancedCraftingStationInterface>& Station)
 {
-	Execute_StartUsingCraftingStation(this, Station);
+	// Editor script execution can route a server RPC locally on a client.
+	if (this->GetOwner() && this->GetOwner()->HasAuthority())
+		Execute_StartUsingCraftingStation(this, Station);
 }
 
 void UMounteaCraftingParticipantComponent::Server_StopUsingCraftingStation_Implementation()
 {
-	Execute_StopUsingCraftingStation(this);
+	if (this->GetOwner() && this->GetOwner()->HasAuthority())
+		Execute_StopUsingCraftingStation(this);
 }
 
 void UMounteaCraftingParticipantComponent::PostRecipeLearned_Client_Implementation(UMounteaRecipeTemplate* RecipeTemplate)

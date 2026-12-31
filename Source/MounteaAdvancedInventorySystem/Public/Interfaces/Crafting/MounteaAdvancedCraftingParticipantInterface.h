@@ -22,6 +22,9 @@ struct FMounteaCraftingResult;
 
 class UMounteaRecipeTemplate;
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FMounteaCraftingStationChanged);
+DECLARE_DYNAMIC_DELEGATE(FMounteaCraftingStationChangedBinding);
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCraftingFinished, const FMounteaCraftingResult&, Result);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRecipeLearned, const UMounteaRecipeTemplate*, RecipeTemplate);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnRecipeForgotten, const UMounteaRecipeTemplate*, RecipeTemplate);
@@ -195,6 +198,12 @@ public:
 	
 public:
 	
+	/** Custom participants can opt into station notifications independently of recipe events. */
+	virtual FMounteaCraftingStationChanged* GetOnCraftingStationChangedEventHandle()
+	{
+		return nullptr;
+	}
+
 	virtual FOnCraftingFinished& GetOnCraftingFinishedEventHandle() = 0;
 	virtual FOnRecipeLearned& GetOnRecipeLearnedEventHandle() = 0;
 	virtual FOnRecipeForgotten& GetOnRecipeForgottenEventHandle() = 0;

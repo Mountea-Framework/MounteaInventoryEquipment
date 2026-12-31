@@ -42,6 +42,8 @@ public:
 
 public:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void OnComponentDestroyed(bool DestroyingHierarchy) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	
 protected:
@@ -50,8 +52,20 @@ protected:
 	UFUNCTION()
 	void OnRep_KnownRecipes();
 
+	/** Applies a replicated station reference through the shared station change path. */
 	UFUNCTION()
 	void OnRep_CraftingStation();
+
+	void NotifyCraftingStationChanged();
+
+	/** Clears the station session when its owning actor is destroyed.
+	 * @param DestroyedActor Actor owning the currently tracked station.
+	 */
+	UFUNCTION()
+	void OnCraftingStationDestroyed(AActor* DestroyedActor);
+
+	TWeakObjectPtr<UObject> LastNotifiedCraftingStation;
+	TWeakObjectPtr<AActor> TrackedCraftingStationOwner;
 
 public:
 
@@ -69,6 +83,11 @@ public:
 		return RelatedInventory;
 	}
 	virtual bool SetParentInventory_Implementation(const TScriptInterface<IMounteaAdvancedInventoryInterface>& NewParentInventory) override;
+
+	virtual FMounteaCraftingStationChanged* GetOnCraftingStationChangedEventHandle() override
+	{
+		return &OnCraftingStationChanged;
+	}
 
 	virtual FOnCraftingFinished& GetOnCraftingFinishedEventHandle() override
 	{
@@ -93,6 +112,9 @@ protected:
 	static TArray<UMounteaRecipeTemplate*> ResolveKnownRecipeTemplates(const TArray<FGuid>& KnownRecipeGuids);
 
 public:
+
+	UPROPERTY(BlueprintAssignable, Category="Crafting")
+	FMounteaCraftingStationChanged OnCraftingStationChanged;
 
 	UPROPERTY(BlueprintAssignable, Category="Crafting")
 	FOnCraftingFinished OnCraftingFinished;

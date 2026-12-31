@@ -14,6 +14,7 @@
 
 #include "Net/UnrealNetwork.h"
 #include "Definitions/MounteaCraftingBaseEnums.h"
+#include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
 
 UMounteaCraftingStationComponent::UMounteaCraftingStationComponent()
 {
@@ -42,6 +43,33 @@ void UMounteaCraftingStationComponent::GetLifetimeReplicatedProps(TArray<FLifeti
 	DOREPLIFETIME(UMounteaCraftingStationComponent, CraftingParticipants);
 }
 
+void UMounteaCraftingStationComponent::ReleaseParticipants()
+{
+	if (!this->GetOwner() || !this->GetOwner()->HasAuthority())
+		return;
+
+	const auto participants = this->CraftingParticipants;
+	this->CraftingParticipants.Reset();
+
+	for (const auto& participant : participants)
+	{
+		if (IsValid(participant.GetObject()) && IMounteaAdvancedCraftingParticipantInterface::Execute_GetCraftingStation(participant.GetObject()).GetObject() == this)
+			IMounteaAdvancedCraftingParticipantInterface::Execute_StopUsingCraftingStation(participant.GetObject());
+	}
+}
+
+void UMounteaCraftingStationComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	this->ReleaseParticipants();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UMounteaCraftingStationComponent::OnComponentDestroyed(bool DestroyingHierarchy)
+{
+	this->ReleaseParticipants();
+	Super::OnComponentDestroyed(DestroyingHierarchy);
+}
+
 void UMounteaCraftingStationComponent::OnRep_CraftingStationState()
 {
 }
@@ -66,6 +94,7 @@ bool UMounteaCraftingStationComponent::SetCraftingStationState_Implementation(co
 				return false;
 			if (CraftingStationState == ECraftingStationState::EASS_Empty)
 				return false;
+			break;
 		case ECraftingStationState::EASS_Inactive:
 			if (CraftingStationState == ECraftingStationState::EASS_Inactive)
 				return false;
@@ -76,7 +105,11 @@ bool UMounteaCraftingStationComponent::SetCraftingStationState_Implementation(co
 			break;
 	}
 
-	CraftingStationState = NewCraftingStationState;
+	this->CraftingStationState = NewCraftingStationState;
+
+	if (NewCraftingStationState == ECraftingStationState::EASS_Inactive)
+		this->ReleaseParticipants();
+
 	return true;
 }
 
@@ -123,8 +156,11 @@ bool UMounteaCraftingStationComponent::StopUsing_Implementation(const TScriptInt
 		return false;
 	if (!CraftingParticipants.Contains(Participant))
 		return false;
-	CraftingParticipants.Remove(Participant);
+	this->CraftingParticipants.Remove(Participant);
 	Execute_SetCraftingStationState(this, ECraftingStationState::EASS_Empty);
+
+	if (IsValid(Participant.GetObject()) && IMounteaAdvancedCraftingParticipantInterface::Execute_GetCraftingStation(Participant.GetObject()).GetObject() == this)
+		IMounteaAdvancedCraftingParticipantInterface::Execute_StopUsingCraftingStation(Participant.GetObject());
 
 	return true;
 }
