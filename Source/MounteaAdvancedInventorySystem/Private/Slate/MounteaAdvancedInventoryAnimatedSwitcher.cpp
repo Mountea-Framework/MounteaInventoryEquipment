@@ -16,12 +16,23 @@
 UMounteaAdvancedInventoryAnimatedSwitcher::UMounteaAdvancedInventoryAnimatedSwitcher(
 	const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
-	OnActiveWidgetIndexChanged.AddUObject(this, &UMounteaAdvancedInventoryAnimatedSwitcher::ProcessIndexChanged);
+	this->OnActiveWidgetIndexChanged.AddUObject(this, &UMounteaAdvancedInventoryAnimatedSwitcher::ProcessIndexChanged);
+	this->OnTransitioningChanged.AddUObject(this, &UMounteaAdvancedInventoryAnimatedSwitcher::ProcessTransitionChanged);
 }
 
 void UMounteaAdvancedInventoryAnimatedSwitcher::ProcessIndexChanged(UWidget* Widget, int32 Index) const
 {
-	OnAnimationFinished.Broadcast(Widget, Index);
+	// Instant switches have no transition callbacks. Animated switches change index midway.
+	if (!this->bTransitionInProgress)
+		this->OnAnimationFinished.Broadcast(Widget, Index);
+}
+
+void UMounteaAdvancedInventoryAnimatedSwitcher::ProcessTransitionChanged(bool bTransitioning)
+{
+	this->bTransitionInProgress = bTransitioning;
+
+	if (!bTransitioning)
+		this->OnAnimationFinished.Broadcast(this->GetActiveWidget(), this->GetActiveWidgetIndex());
 }
 
 #if WITH_EDITOR

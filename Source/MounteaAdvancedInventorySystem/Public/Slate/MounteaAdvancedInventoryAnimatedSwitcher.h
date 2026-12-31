@@ -38,10 +38,18 @@ public:
 
 protected:
 
+	/**
+	 * Completes an instant switch when Slate reports the new index.
+	 * @param Widget Newly active child.
+	 * @param Index Index of the active child.
+	 */
 	UFUNCTION()
 	void ProcessIndexChanged(UWidget* Widget, int32 Index) const;
+	void ProcessTransitionChanged(bool bTransitioning);
 
 private:
+
+	bool bTransitionInProgress = false;
 	
 #if WITH_EDITOR
 	
