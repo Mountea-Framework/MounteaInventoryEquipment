@@ -11,6 +11,7 @@
 
 
 #include "Components/MounteaCraftingParticipantUIComponent.h"
+#include "Blueprint/WidgetTree.h"
 #include "Definitions/MounteaRecipeTemplate.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
@@ -192,7 +193,7 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 
 	UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(newWidget, UMounteaInventoryUIStatics::GetThemeConfig(craftingUIConfig));
 
-	CraftingWidget = newWidget;
+	this->AssignCraftingWidget(newWidget);
 
 	TScriptInterface<IMounteaAdvancedInventoryCraftingWidgetInterface> craftingWidget = CraftingWidget;
 	ensure(craftingWidget.GetObject() != nullptr);
@@ -205,17 +206,48 @@ bool UMounteaCraftingParticipantUIComponent::CreateCraftingWidget_Implementation
 			IMounteaInventoryGenericWidgetInterface::Execute_ProcessInventoryWidgetCommand(CraftingWidget, InventoryUICommands::General::Create, nullptr);
 	}
 	else
-		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::Crafting::Open, CraftingWidget);
+		IMounteaAdvancedInventorySharedHUDInterface::Execute_ExecuteWidgetCommand(sharedHUDSubsystem, InventoryUICommands::General::Create, CraftingWidget);
 
 	OnUIScreenOpened.Broadcast();
 
 	return true;
 }
 
+void UMounteaCraftingParticipantUIComponent::AssignCraftingWidget(UUserWidget* NewWidget)
+{
+	auto* previous = IsValid(this->CraftingWidget) ? this->CraftingWidget.Get() : this->PendingBindingOwner.Get();
+	this->PendingBindingOwner.Reset();
+
+	// Preserve the mounted screen's listeners if creation fails and the caller restores it.
+	if (!NewWidget && previous && previous->GetParent())
+		this->PendingBindingOwner = previous;
+	else if (previous != NewWidget)
+		this->ReleaseCraftingWidgetBindings(previous);
+
+	this->CraftingWidget = NewWidget;
+}
+
+void UMounteaCraftingParticipantUIComponent::ReleaseCraftingWidgetBindings(UUserWidget* Screen)
+{
+	if (!IsValid(Screen) || !Screen->WidgetTree)
+		return;
+
+	if (this->CategoryWidgetSelectedRegistry.IsEmpty() && this->ItemWidgetSelectedRegistry.IsEmpty())
+		return;
+
+	Screen->WidgetTree->ForEachWidgetAndDescendants([this](UWidget* Widget)
+	{
+		this->CategoryWidgetSelectedRegistry.Remove(Widget);
+		this->ItemWidgetSelectedRegistry.Remove(Widget);
+	});
+}
+
 void UMounteaCraftingParticipantUIComponent::RemoveCraftingWidget_Implementation()
 {
-	if (!IsValid(CraftingWidget))
+	if (!IsValid(this->CraftingWidget))
 		return;
+
+	this->ReleaseCraftingWidgetBindings(this->CraftingWidget);
 
 	const auto sharedHUDSubsystem = GetSharedHUDSubsystem();
 	if (!IsValid(sharedHUDSubsystem) || !IsValid(IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperWidget(sharedHUDSubsystem)))
@@ -235,9 +267,10 @@ void UMounteaCraftingParticipantUIComponent::RemoveCraftingWidget_Implementation
 
 bool UMounteaCraftingParticipantUIComponent::SetCraftingWidget_Implementation(UUserWidget* NewCraftingWidget)
 {
-	if (CraftingWidget == NewCraftingWidget)
+	if (this->CraftingWidget == NewCraftingWidget)
 		return false;
-	CraftingWidget = NewCraftingWidget;
+
+	this->AssignCraftingWidget(NewCraftingWidget);
 	return true;
 }
 

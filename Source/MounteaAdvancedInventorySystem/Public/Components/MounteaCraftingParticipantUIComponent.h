@@ -177,6 +177,12 @@ protected:
 
 private:
 
+	// A caller can temporarily clear the manager while replacing a still-mounted screen.
+	TWeakObjectPtr<UUserWidget> PendingBindingOwner;
+
+	void AssignCraftingWidget(UUserWidget* NewWidget);
+	void ReleaseCraftingWidgetBindings(UUserWidget* Screen);
+
 	bool ResolveItemActionSubject(const UMounteaJsonObject* Subject, UObject*& Participant, UMounteaRecipeTemplate*& Recipe) const;
 	UMounteaJsonObject* CreateResolvedItemActionPayload(UObject* Participant, UMounteaRecipeTemplate* Recipe) const;
 };

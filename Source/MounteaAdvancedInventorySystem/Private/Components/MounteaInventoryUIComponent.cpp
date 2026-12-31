@@ -15,6 +15,7 @@
 #include "Statics/MounteaItemActionContextStatics.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetTree.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Engine/LocalPlayer.h"
@@ -239,8 +240,19 @@ bool UMounteaInventoryUIComponent::CreateInventoryWidget_Implementation()
 
 void UMounteaInventoryUIComponent::RemoveInventoryWidget_Implementation()
 {
-	if (!IsValid(InventoryWidget))
+	if (!IsValid(this->InventoryWidget))
 		return;
+
+	this->ActiveItemWidget = nullptr;
+
+	if (this->InventoryWidget->WidgetTree && (!this->CategoryWidgetSelectedRegistry.IsEmpty() || !this->ItemWidgetSelectedRegistry.IsEmpty()))
+	{
+		this->InventoryWidget->WidgetTree->ForEachWidgetAndDescendants([this](UWidget* Widget)
+		{
+			this->CategoryWidgetSelectedRegistry.Remove(Widget);
+			this->ItemWidgetSelectedRegistry.Remove(Widget);
+		});
+	}
 	
 	const auto sharedHUDSubsystem = GetSharedHUDSubsystem();
 	if (!IsValid(sharedHUDSubsystem) || !IsValid(IMounteaAdvancedInventorySharedHUDInterface::Execute_GetWrapperWidget(sharedHUDSubsystem)))
