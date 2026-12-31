@@ -14,6 +14,37 @@
 
 #include "ISettingsModule.h"
 #include "Misc/MessageDialog.h"
+#include "Blueprint/WidgetTree.h"
+#include "Kismet2/BlueprintEditorUtils.h"
+#include "UIComponentWidgetBlueprintExtension.h"
+#include "WidgetBlueprint.h"
+#include "Widgets/MounteaInventoryWidgetTagsComponent.h"
+
+bool UMounteaAdvancedInventorySystemEditorStatics::AddDesignerWidgetTag(UWidgetBlueprint* Blueprint, FName WidgetName, FGameplayTag Tag)
+{
+	if (!IsValid(Blueprint) || !Tag.IsValid() || !Blueprint->WidgetTree || !Blueprint->WidgetTree->FindWidget(WidgetName))
+		return false;
+
+	auto* extension = UWidgetBlueprintExtension::RequestExtension<UUIComponentWidgetBlueprintExtension>(Blueprint);
+	const auto* componentClass = UMounteaInventoryWidgetTagsComponent::StaticClass();
+	auto* component = Cast<UMounteaInventoryWidgetTagsComponent>(extension->GetComponent(componentClass, WidgetName));
+
+	if (component && component->GameplayTags.HasTagExact(Tag))
+		return true;
+
+	Blueprint->Modify();
+
+	if (!component)
+		component = Cast<UMounteaInventoryWidgetTagsComponent>(extension->AddComponent(componentClass, WidgetName));
+
+	if (!component)
+		return false;
+
+	component->Modify();
+	component->GameplayTags.AddTag(Tag);
+	FBlueprintEditorUtils::MarkBlueprintAsStructurallyModified(Blueprint);
+	return true;
+}
 
 void UMounteaAdvancedInventorySystemEditorStatics::OpenSettings(const FString& ContainerName,  const FString& CategoryName, const FString& SectionName)
 {
