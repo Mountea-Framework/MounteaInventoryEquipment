@@ -11,6 +11,8 @@
 
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 
+#include "Definitions/MounteaInventoryJsonKeys.h"
+
 #include "Blueprint/UserWidget.h"
 #include "GameplayTagContainer.h"
 #include "Decorations/MounteaInventoryScriptableAction.h"
@@ -36,27 +38,27 @@ static FMounteaJsonObjectDefinitionField MakeJsonDefinitionField(const FName Fie
 
 static FMounteaJsonObjectDefinitionField MakeJsonIntDefinitionField(const FName FieldName)
 {
-	return MakeJsonDefinitionField(FieldName, TEXT("int"));
+	return MakeJsonDefinitionField(FieldName, FMounteaJsonDefinitionPinTypes::Int);
 }
 
 static FMounteaJsonObjectDefinitionField MakeJsonFloatDefinitionField(const FName FieldName)
 {
-	return MakeJsonDefinitionField(FieldName, TEXT("real"));
+	return MakeJsonDefinitionField(FieldName, FMounteaJsonDefinitionPinTypes::Real);
 }
 
 static FMounteaJsonObjectDefinitionField MakeJsonStringDefinitionField(const FName FieldName)
 {
-	return MakeJsonDefinitionField(FieldName, TEXT("string"));
+	return MakeJsonDefinitionField(FieldName, FMounteaJsonDefinitionPinTypes::String);
 }
 
 static FMounteaJsonObjectDefinitionField MakeJsonBooleanDefinitionField(const FName FieldName)
 {
-	return MakeJsonDefinitionField(FieldName, TEXT("bool"));
+	return MakeJsonDefinitionField(FieldName, FMounteaJsonDefinitionPinTypes::Boolean);
 }
 
 static FMounteaJsonObjectDefinitionField MakeJsonStructDefinitionField(const FName FieldName, UScriptStruct* StructType)
 {
-	return MakeJsonDefinitionField(FieldName, TEXT("struct"), StructType);
+	return MakeJsonDefinitionField(FieldName, FMounteaJsonDefinitionPinTypes::Struct, StructType);
 }
 
 static FMounteaJsonObjectDefinitionField MakeJsonArrayDefinitionField(const FName FieldName, const FName PinCategory, UObject* SubCategoryObject = nullptr)
@@ -69,12 +71,12 @@ static FMounteaJsonObjectDefinitionField MakeJsonArrayDefinitionField(const FNam
 
 static FMounteaJsonObjectDefinitionField MakeJsonUObjectDefinitionField(const FName FieldName, UClass* ObjectClass = nullptr)
 {
-	return MakeJsonDefinitionField(FieldName, TEXT("object"), ObjectClass ? ObjectClass : UObject::StaticClass());
+	return MakeJsonDefinitionField(FieldName, FMounteaJsonDefinitionPinTypes::Object, ObjectClass ? ObjectClass : UObject::StaticClass());
 }
 
 static FMounteaJsonObjectDefinitionField MakeJsonSoftObjectPtrDefinitionField(const FName FieldName, UClass* ObjectClass = nullptr)
 {
-	return MakeJsonDefinitionField(FieldName, TEXT("softobject"), ObjectClass ? ObjectClass : UObject::StaticClass());
+	return MakeJsonDefinitionField(FieldName, FMounteaJsonDefinitionPinTypes::SoftObject, ObjectClass ? ObjectClass : UObject::StaticClass());
 }
 
 static FMounteaJsonObjectDefinitionInclude MakeJsonDefinitionInclude(const FString& DefinitionKey)
@@ -104,245 +106,245 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 {
 	this->SetupNotificationDefinitions();
 
-	this->JsonObjectDefinitions.Add(TEXT("ScreenPresentation"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaScreenPresentationJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Presentation context for a screen opened independently of tab navigation."),
 		{
-			MakeJsonBooleanDefinitionField(TEXT("standalone"))
+			MakeJsonBooleanDefinitionField(FMounteaScreenPresentationJson::Standalone)
 		}
 	));
 
 	// ModalBaseDefinition
-	JsonObjectDefinitions.Add(TEXT("ModalBaseDefinition"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaModalBaseDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Shared base for modal requests: the modal data and the modal type."),
 		{
-			MakeJsonStructDefinitionField(TEXT("modalData"), TBaseStructure<FMounteaModalsConfig>::Get()),
-			MakeJsonStringDefinitionField(TEXT("modalType")),
-			MakeJsonUObjectDefinitionField(TEXT("modalInitiator"), UInterface::StaticClass())
+			MakeJsonStructDefinitionField(FMounteaModalBaseDefinitionJson::ModalData, TBaseStructure<FMounteaModalsConfig>::Get()),
+			MakeJsonStringDefinitionField(FMounteaModalBaseDefinitionJson::ModalType),
+			MakeJsonUObjectDefinitionField(FMounteaModalBaseDefinitionJson::ModalInitiator, UInterface::StaticClass())
 		}
 	));
 
-	this->JsonObjectDefinitions.Add(TEXT("ModalLootDefinition"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaModalLootDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Opens a loot panel for the source inventory. The modal initiator is the inventory that receives the items."),
 		{
-			MakeJsonDefinitionField(TEXT("sourceInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass())
+			MakeJsonDefinitionField(FMounteaModalLootDefinitionJson::SourceInventory, FMounteaJsonDefinitionPinTypes::Interface, UMounteaAdvancedInventoryInterface::StaticClass())
 		},
 		{
-			MakeJsonDefinitionInclude(TEXT("ModalBaseDefinition"))
+			MakeJsonDefinitionInclude(FMounteaModalBaseDefinitionJson::Definition)
 		}
 	));
 
-	this->JsonObjectDefinitions.Add(TEXT("LootRowCreateRequest"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaLootRowCreateRequestJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Creates a loot row for one inventory stack. The registrar receives the row's selection command."),
 		{
-			MakeJsonDefinitionField(TEXT("registrarObject"), TEXT("interface"), UMounteaInventoryGenericWidgetInterface::StaticClass()),
-			MakeJsonBooleanDefinitionField(TEXT("bSelected"))
+			MakeJsonDefinitionField(FMounteaLootRowCreateRequestJson::RegistrarObject, FMounteaJsonDefinitionPinTypes::Interface, UMounteaInventoryGenericWidgetInterface::StaticClass()),
+			MakeJsonBooleanDefinitionField(FMounteaLootRowCreateRequestJson::BSelected)
 		},
 		{
-			MakeJsonDefinitionInclude(TEXT("InventoryActionSubject"))
+			MakeJsonDefinitionInclude(FMounteaInventoryActionSubjectJson::Definition)
 		}
 	));
 
-	this->JsonObjectDefinitions.Add(TEXT("LootAllActionDefinition"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaLootAllActionDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Identifies the inventory to loot and the inventory receiving the items."),
 		{
-			MakeJsonDefinitionField(TEXT("sourceInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass()),
-			MakeJsonDefinitionField(TEXT("destinationInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass())
+			MakeJsonDefinitionField(FMounteaLootAllActionDefinitionJson::SourceInventory, FMounteaJsonDefinitionPinTypes::Interface, UMounteaAdvancedInventoryInterface::StaticClass()),
+			MakeJsonDefinitionField(FMounteaLootAllActionDefinitionJson::DestinationInventory, FMounteaJsonDefinitionPinTypes::Interface, UMounteaAdvancedInventoryInterface::StaticClass())
 		}
 	));
 
-	this->JsonObjectDefinitions.Add(TEXT("LootActionDefinition"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaLootActionDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Requests a quantity from one stack in the source inventory."),
 		{
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get()),
-			MakeJsonIntDefinitionField(TEXT("quantity"))
+			MakeJsonStructDefinitionField(FMounteaLootActionDefinitionJson::ItemGuid, TBaseStructure<FGuid>::Get()),
+			MakeJsonIntDefinitionField(FMounteaLootActionDefinitionJson::Quantity)
 		},
 		{
-			MakeJsonDefinitionInclude(TEXT("LootAllActionDefinition"))
+			MakeJsonDefinitionInclude(FMounteaLootAllActionDefinitionJson::Definition)
 		}
 	));
 
 	// ModalItemDefinition
-	JsonObjectDefinitions.Add(TEXT("ModalItemDefinition"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaModalItemDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Adds the item GUID that a modal refers to."),
 		{
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())
+			MakeJsonStructDefinitionField(FMounteaModalItemDefinitionJson::ItemGuid, TBaseStructure<FGuid>::Get())
 		}
 	));
 
 	// ModalSliderDefinition
-	JsonObjectDefinitions.Add(TEXT("ModalSliderDefinition"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaModalSliderDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Adds the integer range used by a quantity slider modal."),
 		{
-			MakeJsonStructDefinitionField(TEXT("sliderRange"), TBaseStructure<FIntPoint>::Get())
+			MakeJsonStructDefinitionField(FMounteaModalSliderDefinitionJson::SliderRange, TBaseStructure<FIntPoint>::Get())
 		}
 	));
 
 	// ModalItemQuantityDefinition
-	auto quantityActionField = MakeJsonSoftObjectPtrDefinitionField(TEXT("action"), UMounteaSelectableInventoryItemAction::StaticClass());
+	auto quantityActionField = MakeJsonSoftObjectPtrDefinitionField(FMounteaModalItemQuantityDefinitionJson::Action, UMounteaSelectableInventoryItemAction::StaticClass());
 	quantityActionField.bRequired = false;
 	quantityActionField.bOmitIfUnset = true;
 
-	this->JsonObjectDefinitions.Add(TEXT("ModalItemQuantityDefinition"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaModalItemQuantityDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Request to choose an item quantity. Optionally links the response to a queued item action."),
 		{
 			quantityActionField
 		},
 		{
-			MakeJsonDefinitionInclude(TEXT("ModalBaseDefinition")),
-			MakeJsonDefinitionInclude(TEXT("ModalItemDefinition")),
-			MakeJsonDefinitionInclude(TEXT("ModalSliderDefinition"))
+			MakeJsonDefinitionInclude(FMounteaModalBaseDefinitionJson::Definition),
+			MakeJsonDefinitionInclude(FMounteaModalItemDefinitionJson::Definition),
+			MakeJsonDefinitionInclude(FMounteaModalSliderDefinitionJson::Definition)
 		}
 	));
 
 	// ModalResponseBaseDefinition
-	JsonObjectDefinitions.Add(TEXT("ModalResponseBaseDefinition"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaModalResponseBaseDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Shared base for modal responses: the answering modal type and whether it was confirmed."),
 		{
-			MakeJsonStringDefinitionField(TEXT("modalType")),
-			MakeJsonBooleanDefinitionField(TEXT("confirmed")),
-			MakeJsonUObjectDefinitionField(TEXT("responseInitiator"), UInterface::StaticClass())
+			MakeJsonStringDefinitionField(FMounteaModalResponseBaseDefinitionJson::ModalType),
+			MakeJsonBooleanDefinitionField(FMounteaModalResponseBaseDefinitionJson::Confirmed),
+			MakeJsonUObjectDefinitionField(FMounteaModalResponseBaseDefinitionJson::ResponseInitiator, UInterface::StaticClass())
 		}
 	));
 
 	// ModalItemResponseDefinition
-	JsonObjectDefinitions.Add(TEXT("ModalItemResponseDefinition"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaModalItemResponseDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Modal response for an item: adds the item GUID to the base response."),
 		{
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())
+			MakeJsonStructDefinitionField(FMounteaModalItemResponseDefinitionJson::ItemGuid, TBaseStructure<FGuid>::Get())
 		},
 		{
-			MakeJsonDefinitionInclude(TEXT("ModalResponseBaseDefinition"))
+			MakeJsonDefinitionInclude(FMounteaModalResponseBaseDefinitionJson::Definition)
 		}
 	));
 
 	// ModalQuantityResponseDefinition
-	JsonObjectDefinitions.Add(TEXT("ModalQuantityResponseDefinition"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaModalQuantityResponseDefinitionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Modal response for an item quantity: adds the chosen quantity."),
 		{
-			MakeJsonIntDefinitionField(TEXT("quantity"))
+			MakeJsonIntDefinitionField(FMounteaModalQuantityResponseDefinitionJson::Quantity)
 		},
 		{
-			MakeJsonDefinitionInclude(TEXT("ModalItemResponseDefinition"))
+			MakeJsonDefinitionInclude(FMounteaModalItemResponseDefinitionJson::Definition)
 		}
 	));
 
 	// CategorySelectedRequest
-	JsonObjectDefinitions.Add(TEXT("CategorySelectedRequest"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaCategorySelectedRequestJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Request sent when a category is selected: the category widget and its ID."),
 		{
-			MakeJsonUObjectDefinitionField(TEXT("CategoryWidget"), UObject::StaticClass()),
-			MakeJsonStringDefinitionField(TEXT("CategoryId"))
+			MakeJsonUObjectDefinitionField(FMounteaCategorySelectedRequestJson::CategoryWidget, UObject::StaticClass()),
+			MakeJsonStringDefinitionField(FMounteaCategorySelectedRequestJson::CategoryId)
 		}
 	));
 
 	// CategorySelectedResponse
-	JsonObjectDefinitions.Add(TEXT("CategorySelectedResponse"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaCategorySelectedResponseJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Response to a category selection: the selected category ID."),
 		{
-			MakeJsonStringDefinitionField(TEXT("CategoryId"))
+			MakeJsonStringDefinitionField(FMounteaCategorySelectedResponseJson::CategoryId)
 		}
 	));
 
 	// CategoriesCreateRequest
-	JsonObjectDefinitions.Add(TEXT("CategoriesCreateRequest"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaCategoriesCreateRequestJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Request to create category widgets: the widget class and the registrar object."),
 		{
-			MakeJsonDefinitionField(TEXT("CategoryWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass()),
-			MakeJsonUObjectDefinitionField(TEXT("RegistrarObject"))
+			MakeJsonDefinitionField(FMounteaCategoriesCreateRequestJson::CategoryWidgetClass, FMounteaJsonDefinitionPinTypes::SoftClass, UUserWidget::StaticClass()),
+			MakeJsonUObjectDefinitionField(FMounteaCategoriesCreateRequestJson::RegistrarObject)
 		}
 	));
 
 	// ItemsCreateRequest
-	JsonObjectDefinitions.Add(TEXT("ItemsCreateRequest"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaItemsCreateRequestJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Request to create item widgets for a category: widget class, registrar, category ID and item GUIDs."),
 		{
-			MakeJsonDefinitionField(TEXT("ItemWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass()),
-			MakeJsonUObjectDefinitionField(TEXT("RegistrarObject")),
-			MakeJsonStringDefinitionField(TEXT("categoryId")),
-			MakeJsonArrayDefinitionField(TEXT("itemGuids"), TEXT("struct"), TBaseStructure<FGuid>::Get())
+			MakeJsonDefinitionField(FMounteaItemsCreateRequestJson::ItemWidgetClass, FMounteaJsonDefinitionPinTypes::SoftClass, UUserWidget::StaticClass()),
+			MakeJsonUObjectDefinitionField(FMounteaItemsCreateRequestJson::RegistrarObject),
+			MakeJsonStringDefinitionField(FMounteaItemsCreateRequestJson::CategoryId),
+			MakeJsonArrayDefinitionField(FMounteaItemsCreateRequestJson::ItemGuids, FMounteaJsonDefinitionPinTypes::Struct, TBaseStructure<FGuid>::Get())
 		}
 	));
 
 	// ItemCreateRequest
-	JsonObjectDefinitions.Add(TEXT("ItemCreateRequest"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaItemCreateRequestJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Request to create a single item widget: registrar, category ID and item GUID."),
 		{
-			MakeJsonUObjectDefinitionField(TEXT("RegistrarObject")),
-			MakeJsonStringDefinitionField(TEXT("categoryId")),
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())
+			MakeJsonUObjectDefinitionField(FMounteaItemCreateRequestJson::RegistrarObject),
+			MakeJsonStringDefinitionField(FMounteaItemCreateRequestJson::CategoryId),
+			MakeJsonStructDefinitionField(FMounteaItemCreateRequestJson::ItemGuid, TBaseStructure<FGuid>::Get())
 		}
 	));
 
 	// ItemSelectedRequest
-	JsonObjectDefinitions.Add(TEXT("ItemSelectedRequest"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaItemSelectedRequestJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Request sent when an item is selected: the item widget, its GUID and parent category."),
 		{
-			MakeJsonUObjectDefinitionField(TEXT("ItemWidget"), UObject::StaticClass()),
-			MakeJsonStructDefinitionField(TEXT("ItemId"), TBaseStructure<FGuid>::Get()),
-			MakeJsonStringDefinitionField(TEXT("ParentCategory"))
+			MakeJsonUObjectDefinitionField(FMounteaItemSelectedRequestJson::ItemWidget, UObject::StaticClass()),
+			MakeJsonStructDefinitionField(FMounteaItemSelectedRequestJson::ItemId, TBaseStructure<FGuid>::Get()),
+			MakeJsonStringDefinitionField(FMounteaItemSelectedRequestJson::ParentCategory)
 		}
 	));
 
 	// ItemSelectedResponse
-	JsonObjectDefinitions.Add(TEXT("ItemSelectedResponse"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaItemSelectedResponseJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Response to an item selection: the item GUID and parent category."),
 		{
-			MakeJsonStructDefinitionField(TEXT("ItemId"), TBaseStructure<FGuid>::Get()),
-			MakeJsonStringDefinitionField(TEXT("ParentCategory"))
+			MakeJsonStructDefinitionField(FMounteaItemSelectedResponseJson::ItemId, TBaseStructure<FGuid>::Get()),
+			MakeJsonStringDefinitionField(FMounteaItemSelectedResponseJson::ParentCategory)
 		}
 	));
 
-	this->JsonObjectDefinitions.Add(TEXT("ToggleFavoriteState"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaToggleFavoriteStateJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Identifies the inventory entry whose favorite state should be toggled."),
 		{
-			MakeJsonStructDefinitionField(TEXT("AffectedEntry"), TBaseStructure<FGuid>::Get())
+			MakeJsonStructDefinitionField(FMounteaToggleFavoriteStateJson::AffectedEntry, TBaseStructure<FGuid>::Get())
 		}
 	));
 
 	// InventoryItemChangePayload
-	JsonObjectDefinitions.Add(TEXT("InventoryItemChangePayload"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaInventoryItemChangePayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Payload for an inventory item change: the item GUID."),
 		{
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())
+			MakeJsonStructDefinitionField(FMounteaInventoryItemChangePayloadJson::ItemGuid, TBaseStructure<FGuid>::Get())
 		}
 	));
 
 	// InventoryItemQuantityChangePayload
-	JsonObjectDefinitions.Add(TEXT("InventoryItemQuantityChangePayload"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaInventoryItemQuantityChangePayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Payload for an inventory item quantity change: adds the new quantity."),
 		{
-			MakeJsonIntDefinitionField(TEXT("quantity"))
+			MakeJsonIntDefinitionField(FMounteaInventoryItemQuantityChangePayloadJson::Quantity)
 		},
 		{
-			MakeJsonDefinitionInclude(TEXT("InventoryItemChangePayload"))
+			MakeJsonDefinitionInclude(FMounteaInventoryItemChangePayloadJson::Definition)
 		}
 	));
 
 	// CraftingIngredientPayload
-	JsonObjectDefinitions.Add(TEXT("CraftingIngredientPayload"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaCraftingIngredientPayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Crafting ingredient payload: the ingredient template and its required quantities."),
 		{
-			MakeJsonUObjectDefinitionField(TEXT("ingredientTemplate"), UMounteaInventoryItemTemplate::StaticClass()),
-			MakeJsonStructDefinitionField(TEXT("quantities"), TBaseStructure<FIntPoint>::Get())
+			MakeJsonUObjectDefinitionField(FMounteaCraftingIngredientPayloadJson::IngredientTemplate, UMounteaInventoryItemTemplate::StaticClass()),
+			MakeJsonStructDefinitionField(FMounteaCraftingIngredientPayloadJson::Quantities, TBaseStructure<FIntPoint>::Get())
 		}
 	));
 
 	// CraftingRecipePayload
-	JsonObjectDefinitions.Add(TEXT("CraftingRecipePayload"), MakeJsonObjectDefinition(
+	JsonObjectDefinitions.Add(FMounteaCraftingRecipePayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Crafting recipe payload: the recipe template and whether the ingredients are sufficient."),
 		{
-			MakeJsonUObjectDefinitionField(TEXT("recipeTemplate"), UMounteaRecipeTemplate::StaticClass()),
-			MakeJsonBooleanDefinitionField(TEXT("hasEnoughIngredients"))
+			MakeJsonUObjectDefinitionField(FMounteaCraftingRecipePayloadJson::RecipeTemplate, UMounteaRecipeTemplate::StaticClass()),
+			MakeJsonBooleanDefinitionField(FMounteaCraftingRecipePayloadJson::HasEnoughIngredients)
 		}
 	));
 
-	auto actionContextField = MakeJsonUObjectDefinitionField(TEXT("actionContext"), UInterface::StaticClass());
-	auto subjectField = MakeJsonUObjectDefinitionField(TEXT("subject"), UMounteaJsonObject::StaticClass());
-	auto actionField = MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass());
+	auto actionContextField = MakeJsonUObjectDefinitionField(FMounteaInventoryJsonFields::ActionContext, UInterface::StaticClass());
+	auto subjectField = MakeJsonUObjectDefinitionField(FMounteaInventoryJsonFields::Subject, UMounteaJsonObject::StaticClass());
+	auto actionField = MakeJsonUObjectDefinitionField(FMounteaInventoryJsonFields::Action, UMounteaInventoryScriptableAction::StaticClass());
 	actionField.bRequired = false;
 	actionField.bOmitIfUnset = true;
 
-	this->JsonObjectDefinitions.Add(TEXT("ItemAction"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaItemActionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Identifies the action context provider and subject. Screen commands include the executing action and the resolved subject."),
 		{
 			actionContextField,
@@ -351,29 +353,29 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 		}
 	));
 
-	this->JsonObjectDefinitions.Add(TEXT("InventoryActionSubject"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaInventoryActionSubjectJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Identifies a selected inventory item by its owning inventory and item GUID."),
 		{
-			MakeJsonDefinitionField(TEXT("owningInventory"), TEXT("interface"), UMounteaAdvancedInventoryInterface::StaticClass()),
-			MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())
+			MakeJsonDefinitionField(FMounteaInventoryActionSubjectJson::OwningInventory, FMounteaJsonDefinitionPinTypes::Interface, UMounteaAdvancedInventoryInterface::StaticClass()),
+			MakeJsonStructDefinitionField(FMounteaInventoryActionSubjectJson::ItemGuid, TBaseStructure<FGuid>::Get())
 		}
 	));
 
 	// CraftingActionSubject
-	this->JsonObjectDefinitions.Add(TEXT("CraftingActionSubject"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaCraftingActionSubjectJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Identifies the recipe selected for an action context to resolve."),
 		{
-			MakeJsonStructDefinitionField(TEXT("recipeGuid"), TBaseStructure<FGuid>::Get())
+			MakeJsonStructDefinitionField(FMounteaCraftingActionSubjectJson::RecipeGuid, TBaseStructure<FGuid>::Get())
 		}
 	));
 
 	// CraftingActionPayload
-	this->JsonObjectDefinitions.Add(TEXT("CraftingActionPayload"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaCraftingActionPayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Resolved crafting action payload: the crafting participant, recipe GUID and recipe template."),
 		{
-			MakeJsonDefinitionField(TEXT("craftingParticipant"), TEXT("interface"), UMounteaAdvancedCraftingParticipantInterface::StaticClass()),
-			MakeJsonStructDefinitionField(TEXT("recipeGuid"), TBaseStructure<FGuid>::Get()),
-			MakeJsonUObjectDefinitionField(TEXT("recipeTemplate"), UMounteaRecipeTemplate::StaticClass())
+			MakeJsonDefinitionField(FMounteaCraftingActionPayloadJson::CraftingParticipant, FMounteaJsonDefinitionPinTypes::Interface, UMounteaAdvancedCraftingParticipantInterface::StaticClass()),
+			MakeJsonStructDefinitionField(FMounteaCraftingActionPayloadJson::RecipeGuid, TBaseStructure<FGuid>::Get()),
+			MakeJsonUObjectDefinitionField(FMounteaCraftingActionPayloadJson::RecipeTemplate, UMounteaRecipeTemplate::StaticClass())
 		}
 	));
 
@@ -382,21 +384,21 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 	subjectField.bRequired = false;
 	subjectField.bOmitIfUnset = true;
 
-	auto widgetClassField = MakeJsonDefinitionField(TEXT("itemActionWidgetClass"), TEXT("softclass"), UUserWidget::StaticClass());
+	auto widgetClassField = MakeJsonDefinitionField(FMounteaInventoryJsonFields::ItemActionWidgetClass, FMounteaJsonDefinitionPinTypes::SoftClass, UUserWidget::StaticClass());
 	widgetClassField.bRequired = false;
 	widgetClassField.bOmitIfUnset = true;
 
-	auto orderField = MakeJsonIntDefinitionField(TEXT("order"));
+	auto orderField = MakeJsonIntDefinitionField(FMounteaItemSelectedItemActionJson::Order);
 	orderField.bRequired = false;
 	orderField.bOmitIfUnset = true;
 	orderField.DefaultIntValue = INDEX_NONE;
 
 	// ItemSelected_ItemActions
-	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemActions"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaItemSelectedItemActionsJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Replaces one footer group in array order. Supply actionContext and subject when the actions target a selected subject. Optional itemActionWidgetClass specifies the widget class for the actions in this list. An empty actions array clears the group."),
 		{
-			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
-			MakeJsonArrayDefinitionField(TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass()),
+			MakeJsonStructDefinitionField(FMounteaItemSelectedItemActionsJson::GroupId, FGameplayTag::StaticStruct()),
+			MakeJsonArrayDefinitionField(FMounteaItemSelectedItemActionsJson::Actions, FMounteaJsonDefinitionPinTypes::Object, UMounteaInventoryScriptableAction::StaticClass()),
 			actionContextField,
 			subjectField,
 			widgetClassField
@@ -404,11 +406,11 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 	));
 
 	// ItemSelected_ItemAction
-	this->JsonObjectDefinitions.Add(TEXT("ItemSelected_ItemAction"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaItemSelectedItemActionJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Adds an action to one footer group. Supply actionContext and subject when the action targets a selected subject. Optional itemActionWidgetClass specifies the widget class for this action. Omit order or use INDEX_NONE to append."),
 		{
-			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
-			MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass()),
+			MakeJsonStructDefinitionField(FMounteaItemSelectedItemActionJson::GroupId, FGameplayTag::StaticStruct()),
+			MakeJsonUObjectDefinitionField(FMounteaItemSelectedItemActionJson::Action, UMounteaInventoryScriptableAction::StaticClass()),
 			actionContextField,
 			subjectField,
 			orderField,
@@ -417,36 +419,36 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 	));
 
 	// FooterActionRemove
-	this->JsonObjectDefinitions.Add(TEXT("FooterActionRemove"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaFooterActionRemoveJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Removes the specified action instance from one footer action group."),
 		{
-			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
-			MakeJsonUObjectDefinitionField(TEXT("action"), UMounteaInventoryScriptableAction::StaticClass())
+			MakeJsonStructDefinitionField(FMounteaFooterActionRemoveJson::GroupId, FGameplayTag::StaticStruct()),
+			MakeJsonUObjectDefinitionField(FMounteaFooterActionRemoveJson::Action, UMounteaInventoryScriptableAction::StaticClass())
 		}
 	));
 
 	// FooterActionsReset
-	this->JsonObjectDefinitions.Add(TEXT("FooterActionsReset"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaFooterActionsResetJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Clears the group identified by groupId. Call Reset Footer Actions without a payload to clear all groups."),
 		{
-			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct())
+			MakeJsonStructDefinitionField(FMounteaFooterActionsResetJson::GroupId, FGameplayTag::StaticStruct())
 		}
 	));
 
 	// FooterActionsSnapshot
-	this->JsonObjectDefinitions.Add(TEXT("FooterActionsSnapshot"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaFooterActionsSnapshotJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Lists the footer groups in display order. Each element uses the FooterActionsSnapshotGroup definition."),
 		{
-			MakeJsonArrayDefinitionField(TEXT("groups"), TEXT("object"), UMounteaJsonObject::StaticClass())
+			MakeJsonArrayDefinitionField(FMounteaFooterActionsSnapshotJson::Groups, FMounteaJsonDefinitionPinTypes::Object, UMounteaJsonObject::StaticClass())
 		}
 	));
 
 	// FooterActionsSnapshotGroup
-	this->JsonObjectDefinitions.Add(TEXT("FooterActionsSnapshotGroup"), MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.Add(FMounteaFooterActionsSnapshotGroupJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Lists one group's actions in display order. Each ItemSelected_ItemAction entry identifies its target through actionContext and the nested subject when applicable."),
 		{
-			MakeJsonStructDefinitionField(TEXT("groupId"), FGameplayTag::StaticStruct()),
-			MakeJsonArrayDefinitionField(TEXT("entries"), TEXT("object"), UMounteaJsonObject::StaticClass())
+			MakeJsonStructDefinitionField(FMounteaFooterActionsSnapshotGroupJson::GroupId, FGameplayTag::StaticStruct()),
+			MakeJsonArrayDefinitionField(FMounteaFooterActionsSnapshotGroupJson::Entries, FMounteaJsonDefinitionPinTypes::Object, UMounteaJsonObject::StaticClass())
 		}
 	));
 }
@@ -460,46 +462,45 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupNotificationDefinitions()
 		return Field;
 	};
 
-	const FString baseKey = TEXT("NotificationBasePayload");
-	const FString itemContextKey = TEXT("NotificationItemContext");
-	const FString inventoryKey = TEXT("InventoryNotificationPayload");
-	const FString craftingKey = TEXT("CraftingNotificationPayload");
-
-	this->JsonObjectDefinitions.FindOrAdd(baseKey, MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.FindOrAdd(FMounteaNotificationBasePayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Identifies the notification type and supplies optional card appearance and dismissal settings."),
 		{
-			MakeJsonStringDefinitionField(TEXT("type")),
-			makeOptional(MakeJsonIntDefinitionField(TEXT("severity"))),
-			makeOptional(MakeJsonBooleanDefinitionField(TEXT("showProgressBar"))),
-			makeOptional(MakeJsonBooleanDefinitionField(TEXT("canBeClosed"))),
-			makeOptional(MakeJsonStringDefinitionField(TEXT("backgroundColor")))
+			MakeJsonStringDefinitionField(FMounteaNotificationBasePayloadJson::Type),
+			makeOptional(MakeJsonIntDefinitionField(FMounteaNotificationBasePayloadJson::Severity)),
+			makeOptional(MakeJsonBooleanDefinitionField(FMounteaNotificationBasePayloadJson::ShowProgressBar)),
+			makeOptional(MakeJsonBooleanDefinitionField(FMounteaNotificationBasePayloadJson::CanBeClosed)),
+			makeOptional(MakeJsonStringDefinitionField(FMounteaNotificationBasePayloadJson::BackgroundColor))
 		}));
 
-	this->JsonObjectDefinitions.FindOrAdd(itemContextKey, MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.FindOrAdd(FMounteaNotificationItemContextJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Optional item identity, display name and imagery captured when the notification is created."),
 		{
-			makeOptional(MakeJsonStructDefinitionField(TEXT("itemGuid"), TBaseStructure<FGuid>::Get())),
-			makeOptional(MakeJsonDefinitionField(TEXT("itemName"), TEXT("text"))),
-			makeOptional(MakeJsonStringDefinitionField(TEXT("categoryId"))),
-			makeOptional(MakeJsonStringDefinitionField(TEXT("subCategoryId"))),
-			makeOptional(MakeJsonStringDefinitionField(TEXT("thumbnail")))
+			makeOptional(MakeJsonStructDefinitionField(FMounteaNotificationItemContextJson::ItemGuid, TBaseStructure<FGuid>::Get())),
+			makeOptional(MakeJsonDefinitionField(FMounteaNotificationItemContextJson::ItemName, FMounteaJsonDefinitionPinTypes::Text)),
+			makeOptional(MakeJsonStringDefinitionField(FMounteaNotificationItemContextJson::CategoryId)),
+			makeOptional(MakeJsonStringDefinitionField(FMounteaNotificationItemContextJson::SubCategoryId)),
+			makeOptional(MakeJsonStringDefinitionField(FMounteaNotificationItemContextJson::Thumbnail))
 		}));
 
-	const TArray<FMounteaJsonObjectDefinitionInclude> includes = { MakeJsonDefinitionInclude(baseKey), MakeJsonDefinitionInclude(itemContextKey) };
-	this->JsonObjectDefinitions.FindOrAdd(inventoryKey, MakeJsonObjectDefinition(
+	const TArray<FMounteaJsonObjectDefinitionInclude> includes = {
+		MakeJsonDefinitionInclude(FMounteaNotificationBasePayloadJson::Definition),
+		MakeJsonDefinitionInclude(FMounteaNotificationItemContextJson::Definition)
+	};
+
+	this->JsonObjectDefinitions.FindOrAdd(FMounteaInventoryNotificationPayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Captured inventory notification facts and optional card presentation settings. Item fields are optional when no item can be resolved."),
 		{
-			MakeJsonIntDefinitionField(TEXT("quantity")),
-			makeOptional(MakeJsonFloatDefinitionField(TEXT("durabilityDelta")))
+			MakeJsonIntDefinitionField(FMounteaInventoryNotificationPayloadJson::Quantity),
+			makeOptional(MakeJsonFloatDefinitionField(FMounteaInventoryNotificationPayloadJson::DurabilityDelta))
 		}, includes));
 
-	this->JsonObjectDefinitions.FindOrAdd(craftingKey, MakeJsonObjectDefinition(
+	this->JsonObjectDefinitions.FindOrAdd(FMounteaCraftingNotificationPayloadJson::Definition, MakeJsonObjectDefinition(
 		TEXT("Captured recipe notification facts and optional output item presentation. Failures do not require an output item."),
 		{
-			makeOptional(MakeJsonIntDefinitionField(TEXT("quantity"))),
-			makeOptional(MakeJsonStructDefinitionField(TEXT("recipeGuid"), TBaseStructure<FGuid>::Get())),
-			makeOptional(MakeJsonDefinitionField(TEXT("recipeName"), TEXT("text"))),
-			makeOptional(MakeJsonDefinitionField(TEXT("reason"), TEXT("text")))
+			makeOptional(MakeJsonIntDefinitionField(FMounteaCraftingNotificationPayloadJson::Quantity)),
+			makeOptional(MakeJsonStructDefinitionField(FMounteaCraftingNotificationPayloadJson::RecipeGuid, TBaseStructure<FGuid>::Get())),
+			makeOptional(MakeJsonDefinitionField(FMounteaCraftingNotificationPayloadJson::RecipeName, FMounteaJsonDefinitionPinTypes::Text)),
+			makeOptional(MakeJsonDefinitionField(FMounteaCraftingNotificationPayloadJson::Reason, FMounteaJsonDefinitionPinTypes::Text))
 		}, includes));
 }
 

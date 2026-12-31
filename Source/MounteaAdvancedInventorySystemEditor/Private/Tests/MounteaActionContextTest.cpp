@@ -392,7 +392,7 @@ bool FMounteaCategorySelectedResponseTest::RunTest(const FString& Parameters)
 			TestTrue(*(domain + TEXT(" CategorySelectedResponse schema")),
 				UMounteaAdvancedInventoryJsonStatics::ValidateJsonObjectAgainstDefinitionKey(payload, TEXT("CategorySelectedResponse"), errors));
 			FString categoryId;
-			TestTrue(*(domain + TEXT(" CategoryId field exists")), payload->GetStringField(TEXT("CategoryId"), categoryId));
+			TestTrue(*(domain + TEXT(" categoryId field exists")), payload->GetStringField(TEXT("categoryId"), categoryId));
 			TestEqual(*(domain + TEXT(" CategoryId value")), categoryId, ExpectedCategoryId);
 		};
 

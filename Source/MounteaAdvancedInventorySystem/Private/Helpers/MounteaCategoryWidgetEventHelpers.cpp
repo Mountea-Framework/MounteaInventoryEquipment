@@ -11,6 +11,8 @@
 
 #include "Helpers/MounteaCategoryWidgetEventHelpers.h"
 
+#include "Definitions/MounteaInventoryJsonKeys.h"
+
 #include "Definitions/MounteaInventoryBaseCommands.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Widgets/MounteaInventoryGenericWidgetInterface.h"
@@ -22,10 +24,10 @@ void FMounteaCategoryWidgetEventHelpers::SendCategorySelectedCommand(UObject* Wi
 	if (!IsValid(Widget) || !Widget->Implements<UMounteaInventoryGenericWidgetInterface>())
 		return;
 
-	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Widget, TEXT("CategorySelectedResponse"));
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Widget, FMounteaCategorySelectedResponseJson::Definition);
 	UMounteaJsonObject* result = nullptr;
 
-	if (!IsValid(payload) || !payload->SetStringField(TEXT("CategoryId"), CategoryId, result))
+	if (!IsValid(payload) || !payload->SetStringField(FMounteaCategorySelectedResponseJson::CategoryId, CategoryId, result))
 	{
 		LOG_WARNING(TEXT("[MAI-UIM-020] Cannot send CategorySelected to %s: failed to build CategorySelectedResponse."), *Widget->GetName());
 		return;
