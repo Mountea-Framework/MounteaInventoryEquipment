@@ -20,12 +20,14 @@
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Dom/JsonObject.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Statics/MounteaInventoryBaseUIStatics.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Interfaces/Inventory/MounteaAdvancedInventoryInterface.h"
 #include "Interfaces/Widgets/MounteaInventoryGenericWidgetInterface.h"
 #include "UObject/Interface.h"
 #include "Interfaces/Crafting/MounteaAdvancedCraftingParticipantInterface.h"
 #include "Definitions/MounteaRecipeTemplate.h"
+#include "Definitions/MounteaInventoryJsonKeys.h"
 #include "Helpers/MounteaJsonDefinitionDependencyScanner.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
@@ -45,6 +47,36 @@ bool FMounteaJsonDefinitionKeyLiteralCountTest::RunTest(const FString& Parameter
 	TestEqual(TEXT("Quoted key counted, prefix matches ignored"), FMounteaJsonDefinitionDependencyScanner::CountKeyLiterals(content, TEXT("Item")), 2);
 	TestEqual(TEXT("Missing key counts zero"), FMounteaJsonDefinitionDependencyScanner::CountKeyLiterals(content, TEXT("Recipe")), 0);
 	TestEqual(TEXT("Empty key counts zero"), FMounteaJsonDefinitionDependencyScanner::CountKeyLiterals(content, FString()), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMounteaJsonDefinitionKeyReferenceCountTest,
+	"Mountea.InventorySystemEditor.JsonDefinition.KeyReferenceCount",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FMounteaJsonDefinitionKeyReferenceCountTest::RunTest(const FString& Parameters)
+{
+	const FString content = TEXT("Use(\"ItemAction\"); FMounteaItemActionJson::Definition; FMounteaItemActionJson :: Subject; ")
+		TEXT("FMounteaItemActionJson/* spacing */::/* spacing */Action; ")
+		TEXT("FMounteaItemActionsJson::Definition; PrefixFMounteaItemActionJson::Definition; ")
+		TEXT("FMounteaItemActionJsonSuffix::Definition; FMounteaItemActionJson; ")
+		TEXT("// FMounteaItemActionJson::Definition\n/* FMounteaItemActionJson::Subject */ ")
+		TEXT("\"FMounteaItemActionJson::Definition\"; 'FMounteaItemActionJson::Definition'; ")
+		TEXT("R\"raw(ignored \" FMounteaItemActionJson::Definition)raw\"; ")
+		TEXT("u8R\"raw(ignored \" FMounteaItemActionJson::Definition)raw\"; ")
+		TEXT("FMounteaItemSelectedItemActionJson::Definition; FMounteaModalLootDefinitionJson::Definition;");
+
+	TestEqual(TEXT("Quoted key and exact scoped constants count together"), FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(content, TEXT("ItemAction")), 4);
+	TestEqual(TEXT("Underscored built-in key maps to its exact symbol"), FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(content, TEXT("ItemSelected_ItemAction")), 1);
+	TestEqual(TEXT("Definition suffix remains part of the struct name"), FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(content, TEXT("ModalLootDefinition")), 1);
+	TestEqual(TEXT("Project key cannot alias a built-in symbol"), FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(content, TEXT("Item_Action")), 0);
+	TestEqual(TEXT("Custom quoted keys remain supported"), FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(TEXT("Make(\"Custom_Payload\"); Make(\"Custom_PayloadExtra\");"), TEXT("Custom_Payload")), 1);
+	TestEqual(TEXT("Empty key has no references"), FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(content, FString()), 0);
+	TestTrue(TEXT("Constants declaration header excluded"), FMounteaJsonDefinitionDependencyScanner::ShouldSkipSourceFile(TEXT("Source/Public/Definitions/MounteaInventoryJsonKeys.h")));
+	TestTrue(TEXT("Legacy aliases excluded"), FMounteaJsonDefinitionDependencyScanner::ShouldSkipSourceFile(TEXT("Source/Public/Definitions/MounteaInventoryBaseCommands.h")));
+	TestTrue(TEXT("Default registration file excluded"), FMounteaJsonDefinitionDependencyScanner::ShouldSkipSourceFile(TEXT("Source/Private/Settings/MounteaAdvancedInventoryGlobalConfig.cpp")));
+	TestFalse(TEXT("Consumer source remains included"), FMounteaJsonDefinitionDependencyScanner::ShouldSkipSourceFile(TEXT("Source/Private/Consumer.cpp")));
+	TestFalse(TEXT("Similar file names remain included"), FMounteaJsonDefinitionDependencyScanner::ShouldSkipSourceFile(TEXT("Source/Private/MounteaInventoryJsonKeysConsumer.cpp")));
 	return true;
 }
 
@@ -69,7 +101,9 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	};
 	settings->GlobalConfig = config;
 
-	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 37);
+	TestEqual(TEXT("Default definition count"), config->JsonObjectDefinitions.Num(), 38);
+	const auto& symbols = FMounteaInventoryJsonKeys::GetDefinitionSymbols();
+	TestEqual(TEXT("Scanner covers every built-in definition"), symbols.Num(), config->JsonObjectDefinitions.Num());
 	TestFalse(TEXT("Unused key removed"), config->JsonObjectDefinitions.Contains(TEXT("CraftingAction")));
 
 	auto checkField = [this](const FString& DefinitionKey, const FName FieldName, const FName PinCategory,
@@ -106,12 +140,14 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 		TestEqual(*(DefinitionKey + TEXT(" include count")), definition->IncludedDefinitions.Num(), IncludeCount);
 	};
 
+	checkDefinition(TEXT("ScreenPresentation"), 1);
+	checkField(TEXT("ScreenPresentation"), TEXT("standalone"), TEXT("bool"), nullptr, EPinContainerType::None, true);
 	checkDefinition(TEXT("ItemAction"), 3);
 	checkField(TEXT("ItemAction"), TEXT("actionContext"), TEXT("object"), UInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("ItemAction"), TEXT("subject"), TEXT("object"), UMounteaJsonObject::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("ItemAction"), TEXT("action"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::None, false);
 	checkDefinition(TEXT("ToggleFavoriteState"), 1);
-	checkField(TEXT("ToggleFavoriteState"), TEXT("AffectedEntry"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
+	checkField(TEXT("ToggleFavoriteState"), TEXT("affectedEntry"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
 
 	checkDefinition(TEXT("ModalLootDefinition"), 1, 1);
 	checkField(TEXT("ModalLootDefinition"), TEXT("modalData"), TEXT("struct"), TBaseStructure<FMounteaModalsConfig>::Get(), EPinContainerType::None, true);
@@ -153,6 +189,52 @@ bool FMounteaJsonDefinitionSetupDefaultsTest::RunTest(const FString& Parameters)
 	checkField(TEXT("CraftingActionPayload"), TEXT("craftingParticipant"), TEXT("interface"), UMounteaAdvancedCraftingParticipantInterface::StaticClass(), EPinContainerType::None, true);
 	checkField(TEXT("CraftingActionPayload"), TEXT("recipeGuid"), TEXT("struct"), TBaseStructure<FGuid>::Get(), EPinContainerType::None, true);
 	checkField(TEXT("CraftingActionPayload"), TEXT("recipeTemplate"), TEXT("object"), UMounteaRecipeTemplate::StaticClass(), EPinContainerType::None, true);
+
+	TestEqual(TEXT("Screen presentation constant retains its serialized definition key"), FMounteaScreenPresentationJson::Definition, FString(TEXT("ScreenPresentation")));
+	TestEqual(TEXT("Standalone constant retains its serialized spelling"), FMounteaScreenPresentationJson::Standalone.ToString(), FString(TEXT("standalone")));
+	UMounteaJsonObject* presentation = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinition(config, config->JsonObjectDefinitions.FindChecked(FMounteaScreenPresentationJson::Definition));
+	if (TestNotNull(TEXT("Screen presentation can be constructed"), presentation))
+	{
+		UMounteaJsonObject* output = nullptr;
+		bool standalone = true;
+		TestTrue(TEXT("Default standalone is readable through statics"), UMounteaAdvancedInventoryJsonStatics::GetBoolJsonField(presentation, FMounteaScreenPresentationJson::Standalone, standalone));
+		TestFalse(TEXT("Default standalone is false"), standalone);
+		for (const bool expected : { true, false })
+		{
+			TestTrue(TEXT("Standalone write through statics succeeds"), UMounteaAdvancedInventoryJsonStatics::SetBoolJsonField(presentation, FMounteaScreenPresentationJson::Standalone, expected, output));
+			TestTrue(TEXT("Statics write returns the original payload"), output == presentation);
+			standalone = !expected;
+			TestTrue(TEXT("Standalone read through statics succeeds"), UMounteaAdvancedInventoryJsonStatics::GetBoolJsonField(presentation, FMounteaScreenPresentationJson::Standalone, standalone));
+			TestEqual(TEXT("Standalone boolean round trip"), standalone, expected);
+			auto* context = UMounteaInventoryBaseUIStatics::CreateScreenPresentation(config, expected);
+			if (!TestNotNull(TEXT("Presentation builder returned a payload"), context))
+				continue;
+
+			// FString map lookup ignores case. Check the actual wire spelling instead.
+			const FString json = UMounteaAdvancedInventoryJsonStatics::JsonObjectToString(context);
+			TestTrue(TEXT("Serialized field name is lowerCamelCase"), json.Contains(TEXT("\"standalone\""), ESearchCase::CaseSensitive));
+			TestFalse(TEXT("Serialized field has no capitalized alias"), json.Contains(TEXT("\"Standalone\""), ESearchCase::CaseSensitive));
+			auto* parsed = UMounteaAdvancedInventoryJsonStatics::ParseJsonObjectFromString(config, json);
+			TestEqual(TEXT("Standalone survives serialization and parsing"), UMounteaInventoryBaseUIStatics::IsStandalonePresentation(parsed), expected);
+		}
+	}
+	UMounteaJsonObject* missingPresentation = NewObject<UMounteaJsonObject>(config);
+	TestFalse(TEXT("Missing context permits normal tabs"), UMounteaInventoryBaseUIStatics::IsStandalonePresentation(nullptr));
+	TestFalse(TEXT("Missing field permits normal tabs"), UMounteaInventoryBaseUIStatics::IsStandalonePresentation(missingPresentation));
+	bool missingStandalone = true;
+	TestFalse(TEXT("Missing standalone reports no value through statics"), UMounteaAdvancedInventoryJsonStatics::GetBoolJsonField(missingPresentation, FMounteaScreenPresentationJson::Standalone, missingStandalone));
+	TestFalse(TEXT("Missing standalone falls back to false"), missingStandalone);
+	TestFalse(TEXT("Reading missing standalone does not create it"), missingPresentation->GetSharedJsonObject()->HasField(TEXT("standalone")));
+
+	for (const TPair<FString, FMounteaJsonObjectDefinition>& pair : config->JsonObjectDefinitions)
+	{
+		TestTrue(*(pair.Key + TEXT(" has a C++ symbol")), symbols.Contains(pair.Key));
+		for (const FMounteaJsonObjectDefinitionField& field : pair.Value.Fields)
+		{
+			const FString name = field.FieldName.ToString();
+			TestTrue(*(pair.Key + TEXT(".") + name + TEXT(" starts with a lower-case letter")), !name.IsEmpty() && FChar::IsLower(name[0]));
+		}
+	}
 
 	checkDefinition(TEXT("ItemSelected_ItemActions"), 5);
 	checkField(TEXT("ItemSelected_ItemActions"), TEXT("actions"), TEXT("object"), UMounteaInventoryScriptableAction::StaticClass(), EPinContainerType::Array, true);
@@ -384,9 +466,10 @@ bool FMounteaNotificationSettingsTest::RunTest(const FString& Parameters)
 	};
 	auto* globalConfig = NewObject<UMounteaAdvancedInventoryGlobalConfig>();
 	globalConfig->SetupNotificationDefinitions();
+	globalConfig->JsonObjectDefinitions.Add(TEXT("custom_ProjectPayload"));
 	settings->GlobalConfig = globalConfig;
 	const TArray<FPropertyTextString> payloadOptions = UMounteaAdvancedInventoryGlobalUIConfig::GetNotificationPayloadDefinitionKeys();
-	TestEqual(TEXT("Payload options include all definitions and None"), payloadOptions.Num(), 5);
+	TestEqual(TEXT("Payload options include all definitions and None"), payloadOptions.Num(), 6);
 	TestTrue(TEXT("Payload None option stores an empty key"), payloadOptions.Num() > 0 && payloadOptions[0].ValueString.IsEmpty());
 	TestTrue(TEXT("Payload None option has a visible label"), payloadOptions.Num() > 0 && !payloadOptions[0].DisplayName.IsEmpty());
 	for (const auto& pair : globalConfig->JsonObjectDefinitions)

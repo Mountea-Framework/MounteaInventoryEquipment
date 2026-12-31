@@ -16,6 +16,7 @@
 #include "Containers/Ticker.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "Definitions/MounteaInventoryJsonKeys.h"
 #include "Editor.h"
 #include "EdGraph/EdGraph.h"
 #include "EdGraph/EdGraphNode.h"
@@ -143,8 +144,7 @@ namespace MounteaJsonDefinitionDependencyScannerStatics
 
 		for (const FString& file : files)
 		{
-			// shortcut: skips by file name only; the config's own defaults would count as a usage of every default key.
-			if (FPaths::GetCleanFilename(file) == TEXT("MounteaAdvancedInventoryGlobalConfig.cpp"))
+			if (FMounteaJsonDefinitionDependencyScanner::ShouldSkipSourceFile(file))
 				continue;
 
 			FString content;
@@ -154,7 +154,7 @@ namespace MounteaJsonDefinitionDependencyScannerStatics
 
 			for (const FString& key : Keys)
 			{
-				const int32 count = FMounteaJsonDefinitionDependencyScanner::CountKeyLiterals(content, key);
+				const int32 count = FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(content, key);
 
 				if (count > 0)
 					AddUsage(results, key, TEXT("C++"), file, count);
@@ -407,6 +407,135 @@ int32 FMounteaJsonDefinitionDependencyScanner::CountKeyLiterals(const FString& C
 	}
 
 	return count;
+}
+
+int32 FMounteaJsonDefinitionDependencyScanner::CountKeyReferences(const FString& Content, const FString& Key)
+{
+	int32 count = CountKeyLiterals(Content, Key);
+	const FString* symbol = FMounteaInventoryJsonKeys::GetDefinitionSymbols().Find(Key);
+
+	if (!symbol || !Content.Contains(*symbol, ESearchCase::CaseSensitive))
+		return count;
+
+	// Match Type::Member without allocating tokens for the entire source file.
+	// Whitespace and comments can separate the three tokens.
+	enum class EMatch : uint8
+	{
+		None,
+		Type,
+		Scope
+	};
+
+	EMatch match = EMatch::None;
+	int32 index = 0;
+
+	while (index < Content.Len())
+	{
+		const TCHAR character = Content[index];
+		const TCHAR nextCharacter = index + 1 < Content.Len() ? Content[index + 1] : TCHAR(0);
+
+		if (character == TEXT('/') && nextCharacter == TEXT('/'))
+		{
+			index += 2;
+
+			while (index < Content.Len() && Content[index] != TEXT('\n'))
+			{
+				index++;
+			}
+
+			continue;
+		}
+
+		if (character == TEXT('/') && nextCharacter == TEXT('*'))
+		{
+			const int32 end = Content.Find(TEXT("*/"), ESearchCase::CaseSensitive, ESearchDir::FromStart, index + 2);
+			index = end == INDEX_NONE ? Content.Len() : end + 2;
+			continue;
+		}
+
+		int32 rawPrefixLength = 0;
+
+		if (character == TEXT('R') && nextCharacter == TEXT('"'))
+			rawPrefixLength = 1;
+		else if ((character == TEXT('u') || character == TEXT('U') || character == TEXT('L')) &&
+			nextCharacter == TEXT('R') && index + 2 < Content.Len() && Content[index + 2] == TEXT('"'))
+			rawPrefixLength = 2;
+		else if (character == TEXT('u') && nextCharacter == TEXT('8') && index + 3 < Content.Len() &&
+			Content[index + 2] == TEXT('R') && Content[index + 3] == TEXT('"'))
+			rawPrefixLength = 3;
+
+		if (rawPrefixLength > 0)
+		{
+			const int32 delimiterStart = index + rawPrefixLength + 1;
+			const int32 opening = Content.Find(TEXT("("), ESearchCase::CaseSensitive, ESearchDir::FromStart, delimiterStart);
+
+			if (opening != INDEX_NONE && opening - delimiterStart <= 16)
+			{
+				const FString terminator = TEXT(")") + Content.Mid(delimiterStart, opening - delimiterStart) + TEXT("\"");
+				const int32 end = Content.Find(terminator, ESearchCase::CaseSensitive, ESearchDir::FromStart, opening + 1);
+				index = end == INDEX_NONE ? Content.Len() : end + terminator.Len();
+				match = EMatch::None;
+				continue;
+			}
+		}
+
+		if (character == TEXT('"') || character == TEXT('\''))
+		{
+			index++;
+
+			while (index < Content.Len())
+			{
+				const TCHAR quotedCharacter = Content[index++];
+
+				if (quotedCharacter == TEXT('\\'))
+					index = FMath::Min(index + 1, Content.Len());
+				else if (quotedCharacter == character)
+					break;
+			}
+
+			match = EMatch::None;
+			continue;
+		}
+
+		if (FChar::IsAlnum(character) || character == TEXT('_'))
+		{
+			const int32 start = index++;
+
+			while (index < Content.Len() && (FChar::IsAlnum(Content[index]) || Content[index] == TEXT('_')))
+			{
+				index++;
+			}
+
+			if (match == EMatch::Scope && (FChar::IsAlpha(character) || character == TEXT('_')))
+				count++;
+
+			const bool isType = index - start == symbol->Len() && FCString::Strncmp(*Content + start, **symbol, symbol->Len()) == 0;
+			match = isType ? EMatch::Type : EMatch::None;
+			continue;
+		}
+
+		if (character == TEXT(':') && nextCharacter == TEXT(':'))
+		{
+			match = match == EMatch::Type ? EMatch::Scope : EMatch::None;
+			index += 2;
+			continue;
+		}
+
+		if (!FChar::IsWhitespace(character))
+			match = EMatch::None;
+
+		index++;
+	}
+
+	return count;
+}
+
+bool FMounteaJsonDefinitionDependencyScanner::ShouldSkipSourceFile(const FString& Path)
+{
+	const FString filename = FPaths::GetCleanFilename(Path);
+	return filename == TEXT("MounteaAdvancedInventoryGlobalConfig.cpp")
+		|| filename == TEXT("MounteaInventoryJsonKeys.h")
+		|| filename == TEXT("MounteaInventoryBaseCommands.h");
 }
 
 #undef LOCTEXT_NAMESPACE

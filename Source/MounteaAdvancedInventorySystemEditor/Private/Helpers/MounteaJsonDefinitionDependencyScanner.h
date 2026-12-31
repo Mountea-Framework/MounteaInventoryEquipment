@@ -72,4 +72,22 @@ public:
 	 * @return Number of quoted occurrences of the key.
 	 */
 	static int32 CountKeyLiterals(const FString& Content, const FString& Key);
+
+	/**
+	 * Counts quoted keys and references to registered built-in JSON constant members in source text.
+	 * Symbol references inside comments and string or character literals are ignored.
+	 *
+	 * @param Content Source text to search.
+	 * @param Key Exact definition key to count, including project-defined keys.
+	 * @return Number of quoted key occurrences and built-in constant references.
+	 */
+	static int32 CountKeyReferences(const FString& Content, const FString& Key);
+
+	/**
+	 * Checks whether a source file contains definition declarations rather than dependency usages.
+	 *
+	 * @param Path Source file path to check.
+	 * @return True when the file should be excluded from source dependency scanning.
+	 */
+	static bool ShouldSkipSourceFile(const FString& Path);
 };
