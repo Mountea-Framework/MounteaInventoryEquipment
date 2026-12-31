@@ -422,6 +422,15 @@ UMounteaAdvancedInventoryThemeConfig* UMounteaInventoryBaseUIStatics::GetWidgetT
 	return nullptr;
 }
 
+FGameplayTagContainer UMounteaInventoryBaseUIStatics::GetScreenWidgetStates()
+{
+	const UMounteaAdvancedInventoryGlobalUIConfig* globalUIConfig = GetGlobalUIConfig();
+	if (!IsValid(globalUIConfig))
+		return FGameplayTagContainer();
+	
+	return globalUIConfig->InteractiveWidgetStates;
+}
+
 bool UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(UUserWidget* OwnerWidget, UMounteaAdvancedInventoryThemeConfig* Theme)
 {
 	if (!IsValid(OwnerWidget) || !IsValid(Theme))

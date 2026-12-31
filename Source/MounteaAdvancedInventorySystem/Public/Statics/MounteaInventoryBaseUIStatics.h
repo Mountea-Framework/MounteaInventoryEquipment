@@ -135,6 +135,17 @@ public:
 		DisplayName="Get Widget Theme")
 	static UMounteaAdvancedInventoryThemeConfig* GetWidgetTheme(UUserWidget* OwnerWidget);
 
+	/**
+	 * Read from Global UI Config what Base Widget States are stored.
+	 * Those are root states, like "Inventory", or "Crafting", which define that the wrapper has the screens open.
+	 * 
+	 * @return List of Global UI Base Widget States if any defined
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaGetter),
+		DisplayName="Get Base Widget States")
+	static FGameplayTagContainer GetScreenWidgetStates();
+
 	/** Invalidates the per-config prefix index after editor changes. */
 	static void InvalidateWidgetThemePrefixCache(const UMounteaAdvancedInventoryGlobalUIConfig* Config);
 
