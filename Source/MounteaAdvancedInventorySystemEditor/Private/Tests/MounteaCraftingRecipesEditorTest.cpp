@@ -205,7 +205,7 @@ bool FMounteaCraftingRecipesEditorLifecycleTest::RunTest(const FString& Paramete
 	const auto SaveButton = FindButton(Editor.ToSharedRef(), TEXT("Save Recipe"));
 	if (TestTrue(TEXT("Recipe editor provides the Save Recipe button"), SaveButton.IsValid()))
 		TestTrue(TEXT("Default draft can be saved before its first edit"), SaveButton->IsEnabled());
-	CollectGarbage(RF_NoFlags);
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 	TestTrue(TEXT("Default draft survives garbage collection while its editor is open"), StartupDraft.IsValid());
 	TSharedPtr<FMounteaRecipeTreeItem> AssetRow;
 	for (const auto& Root : Editor->Roots)
@@ -241,7 +241,7 @@ bool FMounteaCraftingRecipesEditorLifecycleTest::RunTest(const FString& Paramete
 	TestFalse(TEXT("New draft is excluded from saved browser recipes"), Editor->Recipes.Contains(Editor->Draft));
 	TWeakObjectPtr<UMounteaRecipeTemplate> Original = Editor->Draft.Get();
 	const FGuid OriginalGuid = Original->RecipeGuid;
-	CollectGarbage(RF_NoFlags);
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 	TestTrue(TEXT("Recipe draft survives garbage collection while its editor is open"), Original.IsValid());
 	const int32 OriginalQuantity = Original->QuantityPerCreation;
 	{
@@ -267,7 +267,7 @@ bool FMounteaCraftingRecipesEditorLifecycleTest::RunTest(const FString& Paramete
 	TestEqual(TEXT("Close leaves no saved browser selection"), Editor->Tree->GetSelectedItems().Num(), 0);
 	TestEqual(TEXT("Close retains draft data"), Editor->Draft->QuantityPerCreation, OriginalQuantity);
 	TestFalse(TEXT("Close leaves the retained draft clean"), Editor->bDraftDirty);
-	CollectGarbage(RF_NoFlags);
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 	TestTrue(TEXT("Closed draft survives while its editor is open"), ClosedDraft.IsValid());
 	Editor.Reset();
 	// A fresh instance binds fresh registry/undo delegates after the first instance was destroyed.
@@ -278,7 +278,7 @@ bool FMounteaCraftingRecipesEditorLifecycleTest::RunTest(const FString& Paramete
 	TestFalse(TEXT("Reopened draft starts clean"), Editor->bDraftDirty);
 	TWeakObjectPtr<UMounteaRecipeTemplate> ReopenedDraft = Editor->Draft.Get();
 	Editor.Reset();
-	CollectGarbage(RF_NoFlags);
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 	TestFalse(TEXT("Destroying the editor releases its untouched transient draft"), ReopenedDraft.IsValid());
 	return true;
 }

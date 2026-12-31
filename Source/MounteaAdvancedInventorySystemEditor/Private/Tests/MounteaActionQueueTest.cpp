@@ -73,7 +73,7 @@ bool FMounteaActionQueueInvocationTest::RunTest(const FString& Parameters)
 
 	const TWeakObjectPtr<UMounteaActionQueueTestProbe> firstWeak(first);
 	const TWeakObjectPtr<UMounteaActionQueueTestProbe> secondWeak(second);
-	CollectGarbage(RF_NoFlags);
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 	if (!TestTrue(TEXT("Reflected queue retains both actions through GC"), firstWeak.IsValid() && secondWeak.IsValid()))
 		return false;
 	TestTrue(TEXT("Queue retains optional payload objects through GC"), first->QueuedPayload.IsValid() && second->QueuedPayload.IsValid());
