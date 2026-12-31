@@ -104,6 +104,13 @@ void UMounteaAdvancedInventoryGlobalConfig::SetupDefaults()
 {
 	this->SetupNotificationDefinitions();
 
+	this->JsonObjectDefinitions.Add(TEXT("ScreenPresentation"), MakeJsonObjectDefinition(
+		TEXT("Presentation context for a screen opened independently of tab navigation."),
+		{
+			MakeJsonBooleanDefinitionField(TEXT("standalone"))
+		}
+	));
+
 	// ModalBaseDefinition
 	JsonObjectDefinitions.Add(TEXT("ModalBaseDefinition"), MakeJsonObjectDefinition(
 		TEXT("Shared base for modal requests: the modal data and the modal type."),
