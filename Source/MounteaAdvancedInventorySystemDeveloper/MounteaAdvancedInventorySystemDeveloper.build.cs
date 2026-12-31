@@ -9,7 +9,8 @@ public class MounteaAdvancedInventorySystemDeveloper : ModuleRules
 		PublicDependencyModuleNames.AddRange(
 			new string[]
 			{
-				"Core", 
+				"Core",
+				"DeveloperSettings", 
 				"InputCore"
 			}
 		);
