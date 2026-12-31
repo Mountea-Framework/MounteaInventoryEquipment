@@ -11,6 +11,8 @@
 
 
 #include "Statics/MounteaInventoryBaseUIStatics.h"
+
+#include "Definitions/MounteaInventoryJsonKeys.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Helpers/MounteaJsonObject.h"
 #include "Statics/MounteaInventoryUIStatics.h"
@@ -532,10 +534,10 @@ FGameplayTag UMounteaInventoryBaseUIStatics::GetAdjacentScreenState(UWidgetSwitc
 
 UMounteaJsonObject* UMounteaInventoryBaseUIStatics::CreateScreenPresentation(UObject* Target, bool bStandalone)
 {
-	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Target, TEXT("ScreenPresentation"));
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Target, FMounteaScreenPresentationJson::Definition);
 	UMounteaJsonObject* result = nullptr;
 
-	if (!IsValid(payload) || !payload->SetBoolField(TEXT("standalone"), bStandalone, result))
+	if (!IsValid(payload) || !payload->SetBoolField(FMounteaScreenPresentationJson::Standalone, bStandalone, result))
 		return nullptr;
 
 	return result;
@@ -545,7 +547,7 @@ bool UMounteaInventoryBaseUIStatics::IsStandalonePresentation(UObject* Payload)
 {
 	const auto* presentation = Cast<UMounteaJsonObject>(Payload);
 	bool standalone = false;
-	return IsValid(presentation) && presentation->GetBoolField(TEXT("standalone"), standalone) && standalone;
+	return IsValid(presentation) && presentation->GetBoolField(FMounteaScreenPresentationJson::Standalone, standalone) && standalone;
 }
 
 FGameplayTagContainer UMounteaInventoryBaseUIStatics::GetInteractiveWidgetStates()

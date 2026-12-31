@@ -11,6 +11,8 @@
 
 #include "Widgets/Modals/MounteaAdvancedInventoryModalBaseWidget.h"
 
+#include "Definitions/MounteaInventoryJsonKeys.h"
+
 #include "Decorations/MounteaSelectableInventoryItemAction.h"
 #include "Definitions/MounteaInventoryBaseCommands.h"
 #include "Helpers/MounteaJsonObject.h"
@@ -221,11 +223,11 @@ void UMounteaAdvancedInventoryModalBaseWidget::CaptureModalMessage(UObject* Mess
 	{
 		UObject* initiator = nullptr;
 
-		if (UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(jsonMessage, TEXT("modalInitiator"), initiator) && IsValid(initiator))
+		if (UMounteaAdvancedInventoryJsonStatics::GetObjectJsonField(jsonMessage, FMounteaModalBaseDefinitionJson::ModalInitiator, initiator) && IsValid(initiator))
 			this->ModalInitiator = initiator;
 
 		TSoftObjectPtr<UObject> action;
-		UMounteaAdvancedInventoryJsonStatics::GetSoftObjectJsonField(jsonMessage, TEXT("action"), action);
+		UMounteaAdvancedInventoryJsonStatics::GetSoftObjectJsonField(jsonMessage, FMounteaModalItemQuantityDefinitionJson::Action, action);
 		this->CapturedAction = Cast<UMounteaSelectableInventoryItemAction>(action.Get());
 	}
 
@@ -389,7 +391,7 @@ void UMounteaAdvancedInventoryModalBaseWidget::ProcessInventoryWidgetCommand_Imp
 		{
 			FString modalType;
 
-			if (request->GetStringField(TEXT("modalType"), modalType) && !modalType.IsEmpty())
+			if (request->GetStringField(FMounteaModalBaseDefinitionJson::ModalType, modalType) && !modalType.IsEmpty())
 				Execute_OpenChildModalWindow(this, modalType, request);
 		}
 		else if (auto* child = Cast<UUserWidget>(OptionalPayload))
