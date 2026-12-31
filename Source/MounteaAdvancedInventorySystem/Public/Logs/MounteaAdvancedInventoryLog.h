@@ -12,11 +12,17 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "MounteaAdvancedInventorySystemLogTypes.h"
 
 // Log category declaration
 MOUNTEAADVANCEDINVENTORYSYSTEM_API DECLARE_LOG_CATEGORY_EXTERN(LogMounteaAdvancedInventorySystem, Log, All);
 
 MOUNTEAADVANCEDINVENTORYSYSTEM_API void PrintLog(const ELogVerbosity::Type Verbosity, const FString& Message, FLinearColor Color, float Duration);
+
+// Prints to the log and the screen if AllowedLogging permits the verbosity. Shared by the log macros of every plugin module.
+// Safe during module shutdown, when UObjects are already destroyed: only the on-screen message is skipped then.
+MOUNTEAADVANCEDINVENTORYSYSTEM_API void PrintFilteredLog(const FLogCategoryBase& Category, EMounteaAdvancedInventoryLoggingVerbosity AllowedLogging,
+	const ELogVerbosity::Type Verbosity, const FString& Message, FLinearColor Color, float Duration);
 
 // Log message convention
 //

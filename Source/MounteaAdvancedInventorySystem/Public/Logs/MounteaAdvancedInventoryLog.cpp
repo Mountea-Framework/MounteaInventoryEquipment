@@ -20,42 +20,44 @@ DEFINE_LOG_CATEGORY(LogMounteaAdvancedInventorySystem);
 
 void PrintLog(const ELogVerbosity::Type Verbosity, const FString& Message, FLinearColor Color, float Duration)
 {
-	bool isVerbosityAllowed = false;
-	
-	if (const UMounteaAdvancedInventorySettings* inventorySettings = GetDefault<UMounteaAdvancedInventorySettings>())
-	{
-		const EMounteaAdvancedInventoryLoggingVerbosity AllowedLogging = inventorySettings->GetAllowedLoggVerbosity();
-		
-		switch (Verbosity)
-		{
-		case ELogVerbosity::Fatal:
-		case ELogVerbosity::Error:
-			isVerbosityAllowed = EnumHasAnyFlags(AllowedLogging, EMounteaAdvancedInventoryLoggingVerbosity::Error);
-			break;
-		case ELogVerbosity::Warning:
-		case ELogVerbosity::Verbose:
-			isVerbosityAllowed = EnumHasAnyFlags(AllowedLogging, EMounteaAdvancedInventoryLoggingVerbosity::Warning);
-			break;
-		case ELogVerbosity::Display:
-			isVerbosityAllowed = EnumHasAnyFlags(AllowedLogging, EMounteaAdvancedInventoryLoggingVerbosity::Info);
-			break;
-		case ELogVerbosity::VeryVerbose:
-			isVerbosityAllowed = false;
-			break;
-		case ELogVerbosity::Log:
-			isVerbosityAllowed = false;
-			break;
-		default:
-			isVerbosityAllowed = false;
-			break;
-		}
-	}
-	
-	if (isVerbosityAllowed)
-	{
-		FMsg::Logf(__FILE__, __LINE__, LogMounteaAdvancedInventorySystem.GetCategoryName(), Verbosity, TEXT("%s"), *Message);
+	// Keeps the last known value: the settings object no longer exists when modules shut down on exit.
+	static EMounteaAdvancedInventoryLoggingVerbosity allowedLogging =
+		EMounteaAdvancedInventoryLoggingVerbosity::Warning | EMounteaAdvancedInventoryLoggingVerbosity::Error;
 
-		if (GWorld)
-			UKismetSystemLibrary::PrintString(GWorld, Message, true, true, Color, Duration);
+	if (UObjectInitialized())
+		allowedLogging = GetDefault<UMounteaAdvancedInventorySettings>()->GetAllowedLoggVerbosity();
+
+	PrintFilteredLog(LogMounteaAdvancedInventorySystem, allowedLogging, Verbosity, Message, Color, Duration);
+}
+
+void PrintFilteredLog(const FLogCategoryBase& Category, EMounteaAdvancedInventoryLoggingVerbosity AllowedLogging,
+	const ELogVerbosity::Type Verbosity, const FString& Message, FLinearColor Color, float Duration)
+{
+	EMounteaAdvancedInventoryLoggingVerbosity requiredFlag = EMounteaAdvancedInventoryLoggingVerbosity::None;
+
+	switch (Verbosity)
+	{
+	case ELogVerbosity::Fatal:
+	case ELogVerbosity::Error:
+		requiredFlag = EMounteaAdvancedInventoryLoggingVerbosity::Error;
+		break;
+	case ELogVerbosity::Warning:
+	case ELogVerbosity::Verbose:
+		requiredFlag = EMounteaAdvancedInventoryLoggingVerbosity::Warning;
+		break;
+	case ELogVerbosity::Display:
+	case ELogVerbosity::Log:
+		requiredFlag = EMounteaAdvancedInventoryLoggingVerbosity::Info;
+		break;
+	default:
+		break;
 	}
+
+	if (!EnumHasAnyFlags(AllowedLogging, requiredFlag))
+		return;
+
+	FMsg::Logf(__FILE__, __LINE__, Category.GetCategoryName(), Verbosity, TEXT("%s"), *Message);
+
+	if (UObjectInitialized() && GWorld)
+		UKismetSystemLibrary::PrintString(GWorld, Message, true, true, Color, Duration);
 }
