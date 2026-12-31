@@ -34,6 +34,6 @@ public:
 
 	/** Gameplay tags assigned to the widget that owns this component. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Mountea|Widget Tags",
-		meta=(Categories="Mountea_Inventory.UI.ActionGroups"))
+		meta=(Categories="Mountea_Inventory.UI.ActionGroups,Mountea_Inventory.WidgetState,State"))
 	FGameplayTagContainer GameplayTags;
 };

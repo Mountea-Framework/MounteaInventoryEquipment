@@ -11,6 +11,8 @@
 
 
 #include "Statics/MounteaInventoryBaseUIStatics.h"
+#include "Statics/MounteaAdvancedInventoryJsonStatics.h"
+#include "Helpers/MounteaJsonObject.h"
 #include "Statics/MounteaInventoryUIStatics.h"
 
 #include "Blueprint/UserWidget.h"
@@ -20,6 +22,9 @@
 #include "Components/EditableTextBox.h"
 #include "Components/Image.h"
 #include "Components/NamedSlotInterface.h"
+#include "Components/NamedSlot.h"
+#include "Components/WidgetSwitcher.h"
+#include "Logs/MounteaAdvancedInventoryLog.h"
 #include "Components/PanelWidget.h"
 #include "Components/ProgressBar.h"
 #include "Components/Slider.h"
@@ -422,13 +427,160 @@ UMounteaAdvancedInventoryThemeConfig* UMounteaInventoryBaseUIStatics::GetWidgetT
 	return nullptr;
 }
 
+FGameplayTagContainer UMounteaInventoryBaseUIStatics::GetWidgetComponentTags(UWidget* Target)
+{
+	FGameplayTagContainer tags;
+	const UUserWidget* owner = IsValid(Target) ? Target->GetTypedOuter<UUserWidget>() : nullptr;
+	const auto* extension = owner ? owner->GetExtension<UUIComponentUserWidgetExtension>() : nullptr;
+
+	if (!extension)
+		return tags;
+
+	for (UUIComponent* component : extension->GetComponentsFor(Target))
+	{
+		const auto* tagComponent = Cast<UMounteaInventoryWidgetTagsComponent>(component);
+
+		if (IsValid(tagComponent))
+			tags.AppendTags(tagComponent->GameplayTags);
+	}
+
+	return tags;
+}
+
+TArray<FGameplayTag> UMounteaInventoryBaseUIStatics::ResolveScreenSlots(UWidgetSwitcher* Switcher)
+{
+	TArray<FGameplayTag> states;
+
+	if (!IsValid(Switcher))
+		return states;
+
+	const auto screens = GetScreenWidgetStates();
+	states.SetNum(Switcher->GetNumWidgets());
+	TMap<FGameplayTag, int32> firstIndices;
+
+	for (int32 index = 0; index < states.Num(); ++index)
+	{
+		auto* slot = Cast<UNamedSlot>(Switcher->GetWidgetAtIndex(index));
+
+		if (!IsValid(slot))
+			continue;
+
+		const auto matches = GetWidgetComponentTags(slot).FilterExact(screens);
+
+		if (matches.Num() > 1)
+		{
+			LOG_WARNING(TEXT("[MAI-UIM-042] [ResolveScreenSlots] Screen slot '%s' has multiple screen states."), *slot->GetName())
+			continue;
+		}
+
+		if (matches.IsEmpty())
+			continue;
+
+		const auto state = matches.First();
+
+		if (const int32* previous = firstIndices.Find(state))
+		{
+			states[*previous] = FGameplayTag();
+			LOG_WARNING(TEXT("[MAI-UIM-043] [ResolveScreenSlots] Multiple slots in '%s' declare screen '%s'."), *Switcher->GetName(), *state.ToString())
+			continue;
+		}
+
+		firstIndices.Add(state, index);
+		states[index] = state;
+	}
+
+	return states;
+}
+
+UNamedSlot* UMounteaInventoryBaseUIStatics::FindScreenSlot(UWidgetSwitcher* Switcher, FGameplayTag ScreenState)
+{
+	if (!ScreenState.IsValid())
+		return nullptr;
+
+	const int32 index = ResolveScreenSlots(Switcher).IndexOfByKey(ScreenState);
+	return index == INDEX_NONE ? nullptr : Cast<UNamedSlot>(Switcher->GetWidgetAtIndex(index));
+}
+
+FGameplayTag UMounteaInventoryBaseUIStatics::GetAdjacentScreenState(UWidgetSwitcher* Switcher, int32 Step)
+{
+	if (!IsValid(Switcher) || Step == 0)
+		return FGameplayTag();
+
+	const auto states = ResolveScreenSlots(Switcher);
+	const int32 active = Switcher->GetActiveWidgetIndex();
+
+	if (!states.IsValidIndex(active) || !states[active].IsValid())
+		return FGameplayTag();
+
+	const auto standalone = GetStandaloneWidgetStates();
+
+	if (standalone.HasTagExact(states[active]))
+		return FGameplayTag();
+
+	const int32 direction = Step > 0 ? 1 : -1;
+
+	for (int32 offset = 1; offset < states.Num(); ++offset)
+	{
+		const int32 index = (active + direction * offset + states.Num()) % states.Num();
+
+		if (states[index].IsValid() && !standalone.HasTagExact(states[index]))
+			return states[index];
+	}
+
+	return FGameplayTag();
+}
+
+UMounteaJsonObject* UMounteaInventoryBaseUIStatics::CreateScreenPresentation(UObject* Target, bool bStandalone)
+{
+	auto* payload = UMounteaAdvancedInventoryJsonStatics::CreateJsonObjectFromDefinitionKey(Target, TEXT("ScreenPresentation"));
+	UMounteaJsonObject* result = nullptr;
+
+	if (!IsValid(payload) || !payload->SetBoolField(TEXT("standalone"), bStandalone, result))
+		return nullptr;
+
+	return result;
+}
+
+bool UMounteaInventoryBaseUIStatics::IsStandalonePresentation(UObject* Payload)
+{
+	const auto* presentation = Cast<UMounteaJsonObject>(Payload);
+	bool standalone = false;
+	return IsValid(presentation) && presentation->GetBoolField(TEXT("standalone"), standalone) && standalone;
+}
+
+FGameplayTagContainer UMounteaInventoryBaseUIStatics::GetInteractiveWidgetStates()
+{
+	const auto* config = GetGlobalUIConfig();
+	return IsValid(config) ? config->InteractiveWidgetStates : FGameplayTagContainer();
+}
+
 FGameplayTagContainer UMounteaInventoryBaseUIStatics::GetScreenWidgetStates()
 {
-	const UMounteaAdvancedInventoryGlobalUIConfig* globalUIConfig = GetGlobalUIConfig();
-	if (!IsValid(globalUIConfig))
-		return FGameplayTagContainer();
-	
-	return globalUIConfig->InteractiveWidgetStates;
+	const auto* config = GetGlobalUIConfig();
+	return IsValid(config) ? config->ScreenWidgetStates : FGameplayTagContainer();
+}
+
+FGameplayTagContainer UMounteaInventoryBaseUIStatics::GetStandaloneWidgetStates()
+{
+	const auto* config = GetGlobalUIConfig();
+	return IsValid(config) ? config->StandaloneWidgetStates : FGameplayTagContainer();
+}
+
+bool UMounteaInventoryBaseUIStatics::DoWidgetStatesRequireUIInput(const FGameplayTagContainer& States)
+{
+	const auto* config = GetGlobalUIConfig();
+	return IsValid(config) && States.HasAnyExact(config->InteractiveWidgetStates);
+}
+
+bool UMounteaInventoryBaseUIStatics::HasOpenScreen(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target)
+{
+	return HasWidgetStateTags(Target, GetScreenWidgetStates(), true, false);
+}
+
+bool UMounteaInventoryBaseUIStatics::IsStandaloneOnlyScreen(FGameplayTag ScreenState)
+{
+	const auto* config = GetGlobalUIConfig();
+	return IsValid(config) && config->ScreenWidgetStates.HasTagExact(ScreenState) && config->StandaloneWidgetStates.HasTagExact(ScreenState);
 }
 
 bool UMounteaInventoryBaseUIStatics::ApplyWidgetThemeByPrefix(UUserWidget* OwnerWidget, UMounteaAdvancedInventoryThemeConfig* Theme)

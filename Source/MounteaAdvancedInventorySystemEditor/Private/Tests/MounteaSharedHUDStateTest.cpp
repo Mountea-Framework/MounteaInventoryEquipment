@@ -32,15 +32,33 @@ bool FMounteaSharedHUDDefaultsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Defaults require explicit setup"), config->InteractiveWidgetStates.IsEmpty());
 	config->SetDefaultInteractiveWidgetStates();
 	const FGameplayTagContainer defaults = config->InteractiveWidgetStates;
-	if (!TestEqual(TEXT("Inventory, crafting and modal are registered"), defaults.Num(), 3))
+	if (!TestEqual(TEXT("Inventory, crafting, merchant and modal are registered"), defaults.Num(), 4))
 		return false;
 
+	using FUI = UMounteaInventoryBaseUIStatics;
+	auto* settings = GetMutableDefault<UMounteaAdvancedInventorySettings>();
+	TGuardValue<TSoftObjectPtr<UMounteaAdvancedInventoryGlobalUIConfig>> scopedConfig(settings->GlobalUIConfig, config);
+	const auto modal = FGameplayTag::RequestGameplayTag(TEXT("Mountea_Inventory.WidgetState.Modal"));
+	const auto merchant = FGameplayTag::RequestGameplayTag(TEXT("Mountea_Inventory.WidgetState.Merchant"));
+	const auto crafting = FGameplayTag::RequestGameplayTag(TEXT("Mountea_Inventory.WidgetState.Crafting"));
+	const auto standalone = FGameplayTag::RequestGameplayTag(TEXT("Mountea_Inventory.WidgetState.Standalone"));
+	TestTrue(TEXT("Interactive states match config"), FUI::GetInteractiveWidgetStates() == defaults);
+	TestTrue(TEXT("Modal requires input"), FUI::DoWidgetStatesRequireUIInput(FGameplayTagContainer(modal)));
+	TestFalse(TEXT("Modal is not a screen"), FUI::GetScreenWidgetStates().HasTagExact(modal));
+	TestEqual(TEXT("Three root screens"), FUI::GetScreenWidgetStates().Num(), 3);
+	TestTrue(TEXT("Merchant is standalone only"), FUI::IsStandaloneOnlyScreen(merchant));
+	TestTrue(TEXT("Merchant is the only restricted screen"), FUI::GetStandaloneWidgetStates() == FGameplayTagContainer(merchant));
+	TestFalse(TEXT("Crafting also supports tab access"), FUI::IsStandaloneOnlyScreen(crafting));
+	TestFalse(TEXT("Mode alone never activates input"), FUI::DoWidgetStatesRequireUIInput(FGameplayTagContainer(standalone)));
 	const FGameplayTag custom = defaults.First().RequestDirectParent();
 	TestTrue(TEXT("Parent is available as a custom state"), custom.IsValid() && !defaults.HasTagExact(custom));
 	config->InteractiveWidgetStates.RemoveTag(defaults.First());
 	config->InteractiveWidgetStates.AddTag(custom);
+	config->ScreenWidgetStates.AddTag(custom);
+	config->StandaloneWidgetStates.AddTag(custom);
 	config->SetDefaultInteractiveWidgetStates();
 	config->SetDefaultInteractiveWidgetStates();
+	TestTrue(TEXT("Setup preserves custom screen rules"), FUI::IsStandaloneOnlyScreen(custom));
 	TestTrue(TEXT("Setup restores the missing state"), config->InteractiveWidgetStates.HasAllExact(defaults));
 	TestTrue(TEXT("Setup preserves custom states"), config->InteractiveWidgetStates.HasTagExact(custom));
 	TestEqual(TEXT("Repeated setup adds no duplicates"), config->InteractiveWidgetStates.Num(), defaults.Num() + 1);
@@ -100,10 +118,13 @@ bool FMounteaSharedHUDStateTest::RunTest(const FString& Parameters)
 
 	config->InteractiveWidgetStates.AddTag(first);
 	config->InteractiveWidgetStates.AddTag(second);
+	config->ScreenWidgetStates.AddTag(first);
 	TestFalse(TEXT("Reject invalid tag"), FUI::AddWidgetStateTag(hud, FGameplayTag()));
 	TestTrue(TEXT("Child state is tracked"), FUI::AddWidgetStateTag(hud, child));
+	TestFalse(TEXT("A child alone is not an open screen"), FUI::HasOpenScreen(hud));
 	TestTrue(TEXT("An implicit parent is not interactive"), listener->Received.IsEmpty());
 	TestTrue(TEXT("Explicit parent can be added after its child"), FUI::AddWidgetStateTag(hud, first));
+	TestTrue(TEXT("The root screen is open"), FUI::HasOpenScreen(hud));
 	TestFalse(TEXT("Reject duplicate state"), FUI::AddWidgetStateTag(hud, first));
 	TestTrue(TEXT("First interactive state activates the HUD once"), listener->Received == TArray<bool>{true});
 

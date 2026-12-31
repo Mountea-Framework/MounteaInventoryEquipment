@@ -28,6 +28,8 @@ class UMounteaAdvancedInventoryGlobalUIConfig;
 class UMounteaAdvancedInventorySharedHUDSubsystem;
 class UUserWidget;
 class UWidget;
+class UWidgetSwitcher;
+class UNamedSlot;
 class UUIComponent;
 class UMounteaInventoryWidgetTagsComponent;
 class UMounteaJsonObject;
@@ -97,7 +99,7 @@ public:
 		meta=(DefaultToSelf="RootWidget"),
 		meta=(DeterminesOutputType = "WidgetClassFilter"),
 		DisplayName="Find First Widget With Tag")
-	static UWidget* FindFirstWidgetWithTag(UWidget* RootWidget, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups")) FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, bool& bResult, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
+	static UWidget* FindFirstWidgetWithTag(UWidget* RootWidget, UPARAM(meta=(Categories="Mountea_Inventory.UI.ActionGroups,Mountea_Inventory.WidgetState,State")) FGameplayTag Tag, UMounteaInventoryWidgetTagsComponent*& MatchingComponent, bool& bResult, TSubclassOf<UWidget> WidgetClassFilter = nullptr);
 
 	/**
 	 * Resolves a category texture from the selected screen theme, inheriting the parent texture for unset children.
@@ -136,15 +138,115 @@ public:
 	static UMounteaAdvancedInventoryThemeConfig* GetWidgetTheme(UUserWidget* OwnerWidget);
 
 	/**
-	 * Read from Global UI Config what Base Widget States are stored.
-	 * Those are root states, like "Inventory", or "Crafting", which define that the wrapper has the screens open.
-	 * 
-	 * @return List of Global UI Base Widget States if any defined
+	 * Reads the tags attached directly to a widget, excluding all nested widgets.
+	 * @param Target Widget or named slot to inspect.
+	 * @return Combined component tags, or an empty container for a missing or untagged widget.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Components",
+		meta=(MounteaGetter),
+		DisplayName="Get Widget Component Tags")
+	static FGameplayTagContainer GetWidgetComponentTags(UWidget* Target);
+
+	/**
+	 * Finds the unique direct slot for a screen, including screens opened independently.
+	 * @param Switcher Switcher containing tagged Named Slots in Designer order.
+	 * @param ScreenState Exact configured screen state to find.
+	 * @return The matching slot, or null for a missing or ambiguous screen.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaGetter),
+		DisplayName="Find Screen Slot")
+	static UNamedSlot* FindScreenSlot(UWidgetSwitcher* Switcher, UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) FGameplayTag ScreenState);
+
+	/**
+	 * Searches once around the switcher for a different tab, skipping invalid and standalone-only slots.
+	 * @param Switcher Switcher whose active child is the starting position.
+	 * @param Step Positive for next, negative for previous. Zero leaves the current screen unchanged.
+	 * @return The destination state, or an empty tag if there is no eligible destination.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaGetter),
+		DisplayName="Get Adjacent Screen State")
+	static FGameplayTag GetAdjacentScreenState(UWidgetSwitcher* Switcher, int32 Step);
+
+	/**
+	 * Builds the JSON context for a screen opening request.
+	 * @param Target Object that owns the payload.
+	 * @param bStandalone Whether the screen should open outside normal tab navigation.
+	 * @return The presentation payload, or null if its definition is unavailable.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaGetter),
+		meta=(DefaultToSelf="Target"),
+		DisplayName="Create Screen Presentation")
+	static UMounteaJsonObject* CreateScreenPresentation(UObject* Target, bool bStandalone);
+
+	/**
+	 * Reads the standalone flag from a screen command's optional JSON context.
+	 * @param Payload Optional context received by the Wrapper.
+	 * @return True only when the payload explicitly requests standalone presentation.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaValidate),
+		DisplayName="Is Standalone Presentation")
+	static bool IsStandalonePresentation(UObject* Payload);
+
+	/**
+	 * Reads the configured states that require UI input.
+	 * @return Exact interactive state tags, or an empty container without a global UI config.
 	 */
 	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager",
 		meta=(MounteaGetter),
-		DisplayName="Get Base Widget States")
+		DisplayName="Get Interactive Widget States")
+	static FGameplayTagContainer GetInteractiveWidgetStates();
+
+	/**
+	 * Reads the configured root screen states independently of the current HUD.
+	 * @return Screen tags, or an empty container without a global UI config.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaGetter),
+		DisplayName="Get Screen Widget States")
 	static FGameplayTagContainer GetScreenWidgetStates();
+
+	/**
+	 * Reads the configured screens that always open outside normal tab navigation.
+	 * @return Standalone-only screen tags, or an empty container without a global UI config.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Manager",
+		meta=(MounteaGetter),
+		DisplayName="Get Standalone Widget States")
+	static FGameplayTagContainer GetStandaloneWidgetStates();
+
+	/**
+	 * Tests a supplied set of states against the global UI input configuration.
+	 * @param States Current or proposed widget states.
+	 * @return True when at least one exact state requires UI input.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaValidate),
+		DisplayName="Do Widget States Require UI Input")
+	static bool DoWidgetStatesRequireUIInput(const FGameplayTagContainer& States);
+
+	/**
+	 * Checks whether a player has a root screen open, ignoring modal-only states.
+	 * @param Target Shared HUD for the local player.
+	 * @return True if the HUD contains an exact configured screen state.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaValidate),
+		DisplayName="Has Open Screen")
+	static bool HasOpenScreen(const TScriptInterface<IMounteaAdvancedInventorySharedHUDInterface>& Target);
+
+	/**
+	 * Tests whether a screen is restricted to standalone use regardless of how it was opened.
+	 * @param ScreenState Exact root screen tag to test.
+	 * @return True only for configured screens that always open independently.
+	 */
+	UFUNCTION(BlueprintPure, Category="Mountea|Inventory & Equipment|UI|Wrapper",
+		meta=(MounteaValidate),
+		DisplayName="Is Standalone Only Screen")
+	static bool IsStandaloneOnlyScreen(UPARAM(meta=(Categories="Mountea_Inventory.WidgetState,State")) FGameplayTag ScreenState);
 
 	/** Invalidates the per-config prefix index after editor changes. */
 	static void InvalidateWidgetThemePrefixCache(const UMounteaAdvancedInventoryGlobalUIConfig* Config);
@@ -588,6 +690,8 @@ public:
 		bool bSizeToContent = true);
 
 private:
+
+	static TArray<FGameplayTag> ResolveScreenSlots(UWidgetSwitcher* Switcher);
 
 	static void VisitWidgetComponents(UWidget* RootWidget, TSubclassOf<UUIComponent> ComponentClass, TSubclassOf<UWidget> WidgetClassFilter,
 		TFunctionRef<bool(UWidget*, UUIComponent*)> ShouldStop);
