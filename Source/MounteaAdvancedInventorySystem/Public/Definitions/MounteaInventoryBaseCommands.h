@@ -12,6 +12,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Definitions/MounteaInventoryJsonKeys.h"
 
 namespace InventoryUICommands
 {
@@ -212,13 +213,12 @@ namespace InventoryUICommands
 	}
 }
 
-// JSON Object Definition keys (UMounteaAdvancedInventoryGlobalConfig::JsonObjectDefinitions) for widget command payloads
+// Keep the original public names available to projects using the widget command API.
 namespace InventoryUIPayloadDefinitions
 {
-	// Item-level events/actions payloads
 	namespace Items
 	{
-		inline const FString ItemChange(TEXT("InventoryItemChangePayload"));
-		inline const FString ItemQuantityChange(TEXT("InventoryItemQuantityChangePayload"));
+		inline const FString& ItemChange = FMounteaInventoryItemChangePayloadJson::Definition;
+		inline const FString& ItemQuantityChange = FMounteaInventoryItemQuantityChangePayloadJson::Definition;
 	}
 }

@@ -11,6 +11,8 @@
 
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 
+#include "Definitions/MounteaInventoryJsonKeys.h"
+
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Helpers/MounteaJsonObject.h"
@@ -24,24 +26,6 @@
 #include "UObject/Script.h"
 #include "UObject/StructOnScope.h"
 
-namespace MounteaJsonDefinitionPinTypes
-{
-	static const FName Boolean(TEXT("bool"));
-	static const FName Byte(TEXT("byte"));
-	static const FName Class(TEXT("class"));
-	static const FName Int(TEXT("int"));
-	static const FName Int64(TEXT("int64"));
-	static const FName Interface(TEXT("interface"));
-	static const FName Name(TEXT("name"));
-	static const FName Object(TEXT("object"));
-	static const FName Real(TEXT("real"));
-	static const FName SoftClass(TEXT("softclass"));
-	static const FName SoftObject(TEXT("softobject"));
-	static const FName String(TEXT("string"));
-	static const FName Struct(TEXT("struct"));
-	static const FName Text(TEXT("text"));
-}
-
 bool UMounteaAdvancedInventoryJsonStatics::IsSupportedJsonDefinitionFieldPinType(const FEdGraphPinType& PinType)
 {
 	if (PinType.ContainerType == EPinContainerType::Map)
@@ -50,20 +34,20 @@ bool UMounteaAdvancedInventoryJsonStatics::IsSupportedJsonDefinitionFieldPinType
 	FEdGraphPinType valuePinType = PinType;
 	valuePinType.ContainerType = EPinContainerType::None;
 
-	return valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Int ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Int64 ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Real ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Boolean ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::String ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Name ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Text ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Byte ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Object ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Interface ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::SoftObject ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Class ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::SoftClass ||
-		valuePinType.PinCategory == MounteaJsonDefinitionPinTypes::Struct;
+	return valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Int ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Int64 ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Real ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Boolean ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::String ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Name ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Text ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Byte ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Object ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Interface ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::SoftObject ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Class ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::SoftClass ||
+		valuePinType.PinCategory == FMounteaJsonDefinitionPinTypes::Struct;
 }
 
 static UObject* ResolveStaticsJsonOuter(UObject* Target)
@@ -97,7 +81,7 @@ static UScriptStruct* GetDefinitionFieldStruct(const FEdGraphPinType& PinType)
 static bool IsJsonObjectDefinitionField(const FEdGraphPinType& PinType)
 {
 	const UClass* fieldClass = GetDefinitionFieldClass(PinType);
-	return PinType.PinCategory == MounteaJsonDefinitionPinTypes::Object && fieldClass && fieldClass->IsChildOf(UMounteaJsonObject::StaticClass());
+	return PinType.PinCategory == FMounteaJsonDefinitionPinTypes::Object && fieldClass && fieldClass->IsChildOf(UMounteaJsonObject::StaticClass());
 }
 
 static EJson GetJsonTypeForDefinitionField(const FMounteaJsonObjectDefinitionField& Field)
@@ -109,30 +93,30 @@ static EJson GetJsonTypeForDefinitionField(const FMounteaJsonObjectDefinitionFie
 	if (pinType.ContainerType != EPinContainerType::None)
 		return EJson::None;
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int64 ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Real ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Byte)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Int ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Int64 ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Real ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Byte)
 	{
 		return EJson::Number;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Boolean)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Boolean)
 		return EJson::Boolean;
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::String ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Name ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Text ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::SoftObject ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Interface ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Class ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::SoftClass ||
-		(pinType.PinCategory == MounteaJsonDefinitionPinTypes::Object && !IsJsonObjectDefinitionField(pinType)))
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::String ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Name ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Text ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::SoftObject ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Interface ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Class ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::SoftClass ||
+		(pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Object && !IsJsonObjectDefinitionField(pinType)))
 	{
 		return EJson::String;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Struct || IsJsonObjectDefinitionField(pinType))
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Struct || IsJsonObjectDefinitionField(pinType))
 		return EJson::Object;
 
 	return EJson::None;
@@ -189,27 +173,27 @@ static void SetDefinitionFieldDefaultValue(UMounteaJsonObject* Target, const FMo
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Int)
 	{
 		jsonObject->SetNumberField(fieldName, Field.DefaultIntValue);
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Int64 ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Real ||
-		pinType.PinCategory == MounteaJsonDefinitionPinTypes::Byte)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Int64 ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Real ||
+		pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Byte)
 	{
 		jsonObject->SetNumberField(fieldName, 0.0);
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Boolean)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Boolean)
 	{
 		jsonObject->SetBoolField(fieldName, false);
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Struct || IsJsonObjectDefinitionField(pinType))
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Struct || IsJsonObjectDefinitionField(pinType))
 	{
 		jsonObject->SetObjectField(fieldName, MakeShared<FJsonObject>());
 		return;
@@ -317,25 +301,25 @@ static void ValidateDefinitionFieldMetadata(const FMounteaJsonObjectDefinitionFi
 	if (pinType.ContainerType == EPinContainerType::Array || pinType.ContainerType == EPinContainerType::Set)
 		return;
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Struct)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Struct)
 	{
 		ValidateDefinitionStructField(Field, FieldValue, Errors);
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Object && !IsJsonObjectDefinitionField(pinType))
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Object && !IsJsonObjectDefinitionField(pinType))
 	{
 		ValidateDefinitionObjectField(Field, FieldValue->AsString(), Errors);
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::SoftObject || pinType.PinCategory == MounteaJsonDefinitionPinTypes::Interface)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::SoftObject || pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Interface)
 	{
 		ValidateDefinitionObjectField(Field, FieldValue->AsString(), Errors);
 		return;
 	}
 
-	if (pinType.PinCategory == MounteaJsonDefinitionPinTypes::Class || pinType.PinCategory == MounteaJsonDefinitionPinTypes::SoftClass)
+	if (pinType.PinCategory == FMounteaJsonDefinitionPinTypes::Class || pinType.PinCategory == FMounteaJsonDefinitionPinTypes::SoftClass)
 		ValidateDefinitionClassField(Field, FieldValue->AsString(), Errors);
 }
 
