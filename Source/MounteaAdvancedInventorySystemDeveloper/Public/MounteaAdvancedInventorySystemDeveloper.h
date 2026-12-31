@@ -15,8 +15,6 @@
 
 class FMounteaInventoryPinFactory;
 
-DECLARE_LOG_CATEGORY_EXTERN(MounteaAdvancedInventorySystemDeveloper, All, All);
-
 class FMounteaAdvancedInventorySystemDeveloper : public IModuleInterface
 {
 public:
