@@ -58,7 +58,9 @@ namespace MounteaInventoryTest
 		UMounteaInventoryComponent* inventory = fixture.AddComponent<UMounteaInventoryComponent>(actor);
 		// These loadouts grant items only (no equipment); the UI parent logs this warning by design.
 		Test.AddExpectedError(TEXT("Cannot find 'Equipment' component in Parent"), EAutomationExpectedErrorFlags::Contains, 0);
-		UMounteaAdvancedInventoryLoadoutComponent* loadout = fixture.AddComponent<UMounteaAdvancedInventoryLoadoutComponent>(actor);
+		// Registered only after setup: registering runs BeginPlay, which would auto-load before the config is assigned.
+		UMounteaAdvancedInventoryLoadoutComponent* loadout = NewObject<UMounteaAdvancedInventoryLoadoutComponent>(actor);
+		actor->AddInstanceComponent(loadout);
 		if (Test.TestNotNull(TEXT("Inventory component created"), inventory) && Test.TestNotNull(TEXT("Loadout component created"), loadout))
 		{
 			// LoadoutConfiguration is protected with no setter, so assign via reflection.
@@ -67,7 +69,8 @@ namespace MounteaInventoryTest
 			{
 				*configProperty->ContainerPtrToValuePtr<TSoftObjectPtr<UMounteaAdvancedInventoryLoadoutConfig>>(loadout) = Config;
 				IMounteaAdvancedInventoryLoadoutsInterface::Execute_SetAutomaticLoad(loadout, false);
-				fixture.Tick(1); // BeginPlay resolves the inventory
+				loadout->RegisterComponent(); // BeginPlay resolves the inventory
+				fixture.Tick(1);
 
 				Body(loadout, inventory);
 			}
