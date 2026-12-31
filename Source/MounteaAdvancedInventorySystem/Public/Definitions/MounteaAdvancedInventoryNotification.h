@@ -36,6 +36,8 @@ namespace MounteaInventoryNotificationBaseTypes
 	const FString DurabilityDecreased(TEXT("Item Durability Decreased"));
 	const FString DurabilityMax(TEXT("Item Durability Max"));
 	const FString DurabilityZero(TEXT("Item Durability Zero"));
+	const FString CraftingSucceeded(TEXT("Crafting Succeeded"));
+	const FString CraftingFailed(TEXT("Crafting Failed"));
 
 	inline const TMap<FString, FString> NotificationMap = {
 		{ TEXT("ItemNotFound"), ItemNotFound },
@@ -49,7 +51,9 @@ namespace MounteaInventoryNotificationBaseTypes
 		{ TEXT("DurabilityIncreased"), DurabilityIncreased },
 		{ TEXT("DurabilityDecreased"), DurabilityDecreased },
 		{ TEXT("DurabilityMax"), DurabilityMax },
-		{ TEXT("DurabilityZero"), DurabilityZero }
+		{ TEXT("DurabilityZero"), DurabilityZero },
+		{ TEXT("CraftingSucceeded"), CraftingSucceeded },
+		{ TEXT("CraftingFailed"), CraftingFailed }
 	};
 
 	inline TArray<FString> GetAllNotificationTypes()

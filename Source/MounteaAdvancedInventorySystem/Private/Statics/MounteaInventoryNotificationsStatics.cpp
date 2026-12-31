@@ -12,6 +12,8 @@
 
 #include "Statics/MounteaInventoryNotificationsStatics.h"
 
+#include "Definitions/MounteaInventoryJsonKeys.h"
+
 #include "Interfaces/Widgets/Notification/MounteaInventoryNotificationContainerWidgetInterface.h"
 #include "Dom/JsonObject.h"
 #include "Components/Image.h"
@@ -43,16 +45,16 @@ void UMounteaInventoryNotificationsStatics::GetNotificationAppearance(const FInv
 	FString color;
 	bool flag;
 
-	if (Data.Payload->GetIntField(TEXT("severity"), severity) && severity >= 0 && severity < static_cast<int32>(EInventoryNotificationCategory::Default))
+	if (Data.Payload->GetIntField(FMounteaNotificationBasePayloadJson::Severity, severity) && severity >= 0 && severity < static_cast<int32>(EInventoryNotificationCategory::Default))
 		Category = static_cast<EInventoryNotificationCategory>(severity);
 
-	if (Data.Payload->GetStringField(TEXT("backgroundColor"), color))
+	if (Data.Payload->GetStringField(FMounteaNotificationBasePayloadJson::BackgroundColor, color))
 		BackgroundColor.InitFromString(color);
 
-	if (Data.Payload->GetBoolField(TEXT("showProgressBar"), flag))
+	if (Data.Payload->GetBoolField(FMounteaNotificationBasePayloadJson::ShowProgressBar, flag))
 		bShowProgressBar = flag;
 
-	if (Data.Payload->GetBoolField(TEXT("canBeClosed"), flag))
+	if (Data.Payload->GetBoolField(FMounteaNotificationBasePayloadJson::CanBeClosed, flag))
 		bCanBeClosed = flag;
 }
 
@@ -68,8 +70,8 @@ void UMounteaInventoryNotificationsStatics::ApplyNotificationIcon(UImage* Image,
 	{
 		FString categoryId;
 		FString subCategoryId;
-		Data.Payload->GetStringField(TEXT("categoryId"), categoryId);
-		Data.Payload->GetStringField(TEXT("subCategoryId"), subCategoryId);
+		Data.Payload->GetStringField(FMounteaNotificationItemContextJson::CategoryId, categoryId);
+		Data.Payload->GetStringField(FMounteaNotificationItemContextJson::SubCategoryId, subCategoryId);
 		const auto* theme = UMounteaInventoryBaseUIStatics::GetWidgetTheme(OwnerWidget);
 
 		if (!theme)
@@ -92,7 +94,7 @@ void UMounteaInventoryNotificationsStatics::ApplyNotificationIcon(UImage* Image,
 	{
 		FString thumbnail;
 
-		if (Data.Payload->GetStringField(TEXT("thumbnail"), thumbnail) && !thumbnail.IsEmpty())
+		if (Data.Payload->GetStringField(FMounteaNotificationItemContextJson::Thumbnail, thumbnail) && !thumbnail.IsEmpty())
 			texture = TSoftObjectPtr<UTexture2D>(FSoftObjectPath(thumbnail)).LoadSynchronous();
 	}
 

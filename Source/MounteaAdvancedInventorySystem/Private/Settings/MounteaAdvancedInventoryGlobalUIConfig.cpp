@@ -12,6 +12,7 @@
 #include "Settings/MounteaAdvancedInventoryGlobalUIConfig.h"
 
 #include "Definitions/MounteaInventoryBaseCommands.h"
+#include "Definitions/MounteaInventoryJsonKeys.h"
 #include "Statics/MounteaInventoryBaseUIStatics.h"
 #include "Statics/MounteaAdvancedInventoryJsonStatics.h"
 #include "Settings/MounteaAdvancedInventoryGlobalConfig.h"
@@ -89,9 +90,6 @@ TArray<FString> UMounteaAdvancedInventoryGlobalUIConfig::GetNotificationTypes() 
 	{
 		notificationTypes.Add(notificationType);
 	}
-
-	notificationTypes.Add(TEXT("Crafting Succeeded"));
-	notificationTypes.Add(TEXT("Crafting Failed"));
 
 	for (const TPair<FString, FInventoryNotificationConfig>& notification : this->NotificationConfigs)
 	{
@@ -181,7 +179,11 @@ void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultNotificationConfig()
 		notificationConfig.SubText = SubText;
 		notificationConfig.bFireAndForget = true;
 		notificationConfig.ExpireDuration = Duration;
-		notificationConfig.PayloadDefinitionKey = Type.StartsWith(TEXT("Crafting ")) ? TEXT("CraftingNotificationPayload") : TEXT("InventoryNotificationPayload");
+		const bool isCraftingNotification = Type == MounteaInventoryNotificationBaseTypes::CraftingSucceeded
+			|| Type == MounteaInventoryNotificationBaseTypes::CraftingFailed;
+		notificationConfig.PayloadDefinitionKey = isCraftingNotification
+			? FMounteaCraftingNotificationPayloadJson::Definition
+			: FMounteaInventoryNotificationPayloadJson::Definition;
 		this->NotificationConfigs.FindOrAdd(Type, MoveTemp(notificationConfig));
 	};
 
@@ -197,8 +199,8 @@ void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultNotificationConfig()
 	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityDecreased, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityDecreased", "{itemName} durability decreased by {quantity}"));
 	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityMax, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityMax", "{itemName} fully repaired"));
 	addDefault(MounteaInventoryNotificationBaseTypes::DurabilityZero, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "DurabilityZero", "{itemName} is broken"));
-	addDefault(TEXT("Crafting Succeeded"), NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingSucceeded", "Crafting completed."));
-	addDefault(TEXT("Crafting Failed"), NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingFailed", "Crafting failed."));
+	addDefault(MounteaInventoryNotificationBaseTypes::CraftingSucceeded, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingSucceeded", "Crafting completed."));
+	addDefault(MounteaInventoryNotificationBaseTypes::CraftingFailed, NSLOCTEXT("MounteaAdvancedInventoryGlobalUIConfig", "CraftingFailed", "Crafting failed."));
 }
 
 void UMounteaAdvancedInventoryGlobalUIConfig::SetDefaultModalTypes()
@@ -350,7 +352,14 @@ void UMounteaAdvancedInventoryGlobalUIConfig::ValidateNotifications(FDataValidat
 	for (const TPair<FString, FInventoryNotificationConfig>& notification : this->NotificationConfigs)
 	{
 		const FInventoryNotificationConfig& notificationConfig = notification.Value;
-		TSet<FString> placeholders { TEXT("quantity"), TEXT("itemName"), TEXT("type"), TEXT("recipeName"), TEXT("reason") };
+		TSet<FString> placeholders
+		{
+			FMounteaInventoryJsonFields::Quantity.ToString(),
+			FMounteaInventoryJsonFields::ItemName.ToString(),
+			FMounteaInventoryJsonFields::Type.ToString(),
+			FMounteaInventoryJsonFields::RecipeName.ToString(),
+			FMounteaInventoryJsonFields::Reason.ToString()
+		};
 
 		if (notification.Key.IsEmpty())
 			Context.AddError(FText::FromString(TEXT("Notification configuration requires a non-empty type key.")));

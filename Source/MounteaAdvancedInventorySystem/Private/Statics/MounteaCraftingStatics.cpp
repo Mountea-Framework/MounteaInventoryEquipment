@@ -12,11 +12,14 @@
 
 #include "Statics/MounteaCraftingStatics.h"
 
+#include "Definitions/MounteaInventoryJsonKeys.h"
+
 #include "Algo/Copy.h"
 #include "Algo/ForEach.h"
 #include "Algo/MaxElement.h"
 #include "Algo/MinElement.h"
 #include "Algo/Transform.h"
+#include "Definitions/MounteaAdvancedInventoryNotification.h"
 #include "Definitions/MounteaCraftingBaseDataTypes.h"
 #include "Definitions/MounteaCraftingBaseEnums.h"
 #include "Definitions/MounteaInventoryBaseDataTypes.h"
@@ -34,34 +37,34 @@
 
 FInventoryNotificationData UMounteaCraftingStatics::CreateNotificationData(UMounteaRecipeTemplate* Recipe, const FMounteaCraftingResult& Result)
 {
-	const FString type = Result.bCraftingSuccess ? TEXT("Crafting Succeeded") : TEXT("Crafting Failed");
+	const FString& type = Result.bCraftingSuccess ? MounteaInventoryNotificationBaseTypes::CraftingSucceeded : MounteaInventoryNotificationBaseTypes::CraftingFailed;
 	auto* payload = NewObject<UMounteaJsonObject>();
 	FFormatNamedArguments arguments;
-	payload->SetStringField(TEXT("type"), type, payload);
+	payload->SetStringField(FMounteaCraftingNotificationPayloadJson::Type, type, payload);
 
 	if (!Result.bCraftingSuccess)
-		payload->SetIntField(TEXT("severity"), static_cast<int32>(EInventoryNotificationCategory::EINC_Error), payload);
+		payload->SetIntField(FMounteaCraftingNotificationPayloadJson::Severity, static_cast<int32>(EInventoryNotificationCategory::EINC_Error), payload);
 
 	if (!Result.FailureReason.IsEmpty())
 	{
-		payload->SetTextField(TEXT("reason"), Result.FailureReason, payload);
-		arguments.Add(TEXT("reason"), Result.FailureReason);
+		payload->SetTextField(FMounteaCraftingNotificationPayloadJson::Reason, Result.FailureReason, payload);
+		arguments.Add(FMounteaCraftingNotificationPayloadJson::Reason.ToString(), Result.FailureReason);
 	}
 
 	if (IsValid(Recipe))
 	{
-		payload->SetGuidField(TEXT("recipeGuid"), Recipe->RecipeGuid, payload);
-		payload->SetStringField(TEXT("recipeName"), Recipe->GetName(), payload);
-		payload->SetIntField(TEXT("quantity"), Recipe->QuantityPerCreation, payload);
+		payload->SetGuidField(FMounteaCraftingNotificationPayloadJson::RecipeGuid, Recipe->RecipeGuid, payload);
+		payload->SetStringField(FMounteaCraftingNotificationPayloadJson::RecipeName, Recipe->GetName(), payload);
+		payload->SetIntField(FMounteaCraftingNotificationPayloadJson::Quantity, Recipe->QuantityPerCreation, payload);
 		const auto* output = Recipe->ResultItem.LoadSynchronous();
 
 		if (IsValid(output))
 		{
-			payload->SetTextField(TEXT("itemName"), output->DisplayName, payload);
-			payload->SetStringField(TEXT("categoryId"), output->ItemCategory, payload);
-			payload->SetStringField(TEXT("subCategoryId"), output->ItemSubCategory, payload);
-			payload->SetStringField(TEXT("thumbnail"), output->ItemThumbnail.ToSoftObjectPath().ToString(), payload);
-			arguments.Add(TEXT("itemName"), output->DisplayName);
+			payload->SetTextField(FMounteaCraftingNotificationPayloadJson::ItemName, output->DisplayName, payload);
+			payload->SetStringField(FMounteaCraftingNotificationPayloadJson::CategoryId, output->ItemCategory, payload);
+			payload->SetStringField(FMounteaCraftingNotificationPayloadJson::SubCategoryId, output->ItemSubCategory, payload);
+			payload->SetStringField(FMounteaCraftingNotificationPayloadJson::Thumbnail, output->ItemThumbnail.ToSoftObjectPath().ToString(), payload);
+			arguments.Add(FMounteaCraftingNotificationPayloadJson::ItemName.ToString(), output->DisplayName);
 		}
 	}
 
