@@ -85,7 +85,7 @@
 #include "AssetActions/MounteaAdvancedInventoryRecipeTemplate_AssetAction.h"
 #include "AssetActions/MounteaAdvancedInventoryRecipeIngredient_AssetAction.h"
 #include "Settings/MounteaAdvancedInventorySettings.h"
-#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Logs/MounteaAdvancedInventoryEditorLog.h"
 #include "WebBrowserModule.h"
 
 #define LOCTEXT_NAMESPACE "FMounteaAdvancedInventorySystemEditor"
@@ -107,7 +107,7 @@ void FMounteaAdvancedInventorySystemEditor::StartupModule()
 	// (normally done by the WebBrowserWidget plugin, which we do not want to require)
 	{
 		if (!IWebBrowserModule::Get().IsWebModuleAvailable())
-			LOG_WARNING(TEXT("[MAI-EDT-002] [StartupModule] Web browser module is not available, HTML pages will not render."))
+			EDITORLOG_WARNING(TEXT("[MAI-EDT-002] [StartupModule] Web browser module is not available, HTML pages will not render."));
 	}
 
 	// Register Style

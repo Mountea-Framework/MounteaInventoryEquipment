@@ -37,7 +37,7 @@ void AMounteaPickupCollectorTestProbe::GetLifetimeReplicatedProps(TArray<FLifeti
 #include "Engine/NetConnection.h"
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
-#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Logs/MounteaAdvancedInventoryEditorLog.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
@@ -426,7 +426,7 @@ namespace MounteaPickupNetworkTest
 		{
 			Stage = NextStage;
 			StageStarted = FPlatformTime::Seconds();
-			LOG_INFO(TEXT("[MAI-EDT-005] [Pickup Verification] Pickup multiplayer verification reached stage %d."), Stage)
+			EDITORLOG_INFO(TEXT("[MAI-EDT-005] [Pickup Verification] Pickup multiplayer verification reached stage %d."), Stage);
 		}
 
 		void RestoreFixtures()

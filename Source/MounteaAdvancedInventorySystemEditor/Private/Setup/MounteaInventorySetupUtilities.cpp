@@ -33,7 +33,7 @@
 #include "InputMappingContext.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 #include "Kismet2/KismetEditorUtilities.h"
-#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Logs/MounteaAdvancedInventoryEditorLog.h"
 #include "Settings/MounteaAdvancedCraftingConfig.h"
 #include "Settings/MounteaAdvancedCraftingUIConfig.h"
 #include "Settings/MounteaAdvancedEquipmentSettingsConfig.h"
@@ -94,7 +94,7 @@ namespace MounteaInventorySetupDefaults
 				PropertyName,
 				FString::Printf(TEXT("Missing default asset: %s."), ObjectPath)
 			));
-			LOG_WARNING(TEXT("[MAI-SET-001] [Setup Defaults] Missing default asset for '%s': %s"), PropertyName, ObjectPath);
+			EDITORLOG_WARNING(TEXT("[MAI-SET-001] [Setup Defaults] Missing default asset for '%s': %s"), PropertyName, ObjectPath);
 			return false;
 		}
 
@@ -106,7 +106,7 @@ namespace MounteaInventorySetupDefaults
 				PropertyName,
 				FString::Printf(TEXT("Default asset has incompatible type: %s."), ObjectPath)
 			));
-			LOG_WARNING(TEXT("[MAI-SET-002] [Setup Defaults] Asset type mismatch for '%s': %s"), PropertyName, ObjectPath);
+			EDITORLOG_WARNING(TEXT("[MAI-SET-002] [Setup Defaults] Asset type mismatch for '%s': %s"), PropertyName, ObjectPath);
 			return false;
 		}
 
@@ -117,7 +117,7 @@ namespace MounteaInventorySetupDefaults
 			PropertyName,
 			FString::Printf(TEXT("Assigned %s."), ObjectPath)
 		));
-		LOG_INFO(TEXT("[MAI-SET-003] [Setup Defaults] Applied default '%s' from %s"), PropertyName, ObjectPath);
+		EDITORLOG_INFO(TEXT("[MAI-SET-003] [Setup Defaults] Applied default '%s' from %s"), PropertyName, ObjectPath);
 		return true;
 	}
 
@@ -281,7 +281,7 @@ void FMounteaInventorySetupUtilities::ApplySettingsDefaults(FMAISSetupDefaultsRe
 			TEXT("Mountea Advanced Inventory Settings"),
 			TEXT("Failed to access inventory settings.")
 		));
-		LOG_ERROR(TEXT("[MAI-SET-004] [Setup Defaults] Failed to access inventory settings."));
+		EDITORLOG_ERROR(TEXT("[MAI-SET-004] [Setup Defaults] Failed to access inventory settings."));
 		return;
 	}
 
@@ -299,7 +299,7 @@ void FMounteaInventorySetupUtilities::ApplySettingsDefaults(FMAISSetupDefaultsRe
 	{
 		settings->SaveConfig();
 		Report.bSettingsSaved = true;
-		LOG_INFO(TEXT("[MAI-SET-005] [Setup Defaults] Saved updated inventory defaults to config."));
+		EDITORLOG_INFO(TEXT("[MAI-SET-005] [Setup Defaults] Saved updated inventory defaults to config."));
 	}
 }
 

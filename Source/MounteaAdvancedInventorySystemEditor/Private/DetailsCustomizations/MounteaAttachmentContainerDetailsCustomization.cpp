@@ -16,7 +16,7 @@
 #include "DetailLayoutBuilder.h"
 #include "DetailWidgetRow.h"
 #include "Components/MounteaAttachmentContainerComponent.h"
-#include "Logs/MounteaAdvancedInventoryLog.h"
+#include "Logs/MounteaAdvancedInventoryEditorLog.h"
 
 void FMounteaAttachmentContainerDetailsCustomization::CustomizeDetails(IDetailLayoutBuilder& DetailBuilder)
 {
@@ -35,7 +35,7 @@ void FMounteaAttachmentContainerDetailsCustomization::CustomizeDetails(IDetailLa
 			ownerActor = Cast<AActor>(bpClass->GetDefaultObject());
 	if (!IsValid(ownerActor))
 	{
-		//LOG_WARNING(TEXT("[%s] Could not find owner actor or class default"), *Comp->GetName());
+		//EDITORLOG_WARNING(TEXT("[%s] Could not find owner actor or class default"), *Comp->GetName());
 	}
 
 	TArray<TSharedPtr<FName>> Options;
