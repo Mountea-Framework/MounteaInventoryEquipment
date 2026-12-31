@@ -38,6 +38,15 @@ bool FMounteaNotificationSwitchTest::RunTest(const FString& Parameters)
 	auto* config = NewObject<UMounteaAdvancedInventoryGlobalUIConfig>();
 	TGuardValue<TSoftObjectPtr<UMounteaAdvancedInventoryGlobalUIConfig>> configGuard(settings->GlobalUIConfig, config);
 	config->NotificationTypes = {TEXT("Custom.Active"), TEXT("Custom.Inactive"), TEXT("Selection"), TEXT("Default"), TEXT("NotEqual_StriStri")};
+	config->NotificationConfigs.Add(TEXT("Custom.Configured"), FInventoryNotificationConfig());
+	const TArray<FString> notificationTypes = config->GetNotificationTypes();
+	TestTrue(TEXT("Built-in crafting success is available to switches"), notificationTypes.Contains(TEXT("Crafting Succeeded")));
+	TestTrue(TEXT("Built-in crafting failure is available to switches"), notificationTypes.Contains(TEXT("Crafting Failed")));
+	TestTrue(TEXT("Custom notification type is available to switches"), notificationTypes.Contains(TEXT("Custom.Active")));
+	TestTrue(TEXT("Notification config type is available to switches"), notificationTypes.Contains(TEXT("Custom.Configured")));
+	TArray<FString> sortedTypes = notificationTypes;
+	sortedTypes.Sort();
+	TestTrue(TEXT("Notification switch options are sorted"), notificationTypes == sortedTypes);
 
 	auto* blueprint = NewObject<UBlueprint>();
 	auto* graph = NewObject<UEdGraph>(blueprint);
@@ -47,7 +56,7 @@ bool FMounteaNotificationSwitchTest::RunTest(const FString& Parameters)
 	graph->AddNode(node);
 	node->AllocateDefaultPins();
 
-	for (const FString& type : config->GetNotificationTypes())
+	for (const FString& type : notificationTypes)
 	{
 		if (type == TEXT("Selection") || type == TEXT("Default") || type == TEXT("NotEqual_StriStri"))
 			continue;

@@ -126,6 +126,28 @@ bool FMounteaNotificationDeliveryTest::RunTest(const FString& Parameters)
 	{
 		return Option.ValueString == TEXT("CustomBody");
 	}));
+	const TArray<FPropertyTextString> definitionOptions = config->GetNotificationPayloadDefinitionKeys();
+	TestTrue(TEXT("Payload definition dropdown begins with None"), !definitionOptions.IsEmpty() && definitionOptions[0].ValueString.IsEmpty() && !definitionOptions[0].DisplayName.IsEmpty());
+	TestTrue(TEXT("Dropdown includes the built-in inventory definition"), definitionOptions.ContainsByPredicate([](const FPropertyTextString& Option)
+	{
+		return Option.ValueString == TEXT("InventoryNotificationPayload");
+	}));
+	TestTrue(TEXT("Dropdown includes the built-in crafting definition"), definitionOptions.ContainsByPredicate([](const FPropertyTextString& Option)
+	{
+		return Option.ValueString == TEXT("CraftingNotificationPayload");
+	}));
+	TArray<FString> sortedDefinitionKeys;
+	for (int32 index = 1; index < definitionOptions.Num(); ++index)
+		sortedDefinitionKeys.Add(definitionOptions[index].ValueString);
+	TArray<FString> expectedDefinitionKeys = sortedDefinitionKeys;
+	expectedDefinitionKeys.Sort();
+	TestTrue(TEXT("Payload definition options are sorted after None"), sortedDefinitionKeys == expectedDefinitionKeys);
+	registry->JsonObjectDefinitions.Remove(TEXT("CraftingNotificationPayload"));
+	TestFalse(TEXT("Removed definitions disappear from the dropdown"), config->GetNotificationPayloadDefinitionKeys().ContainsByPredicate([](const FPropertyTextString& Option)
+	{
+		return Option.ValueString == TEXT("CraftingNotificationPayload");
+	}));
+	registry->SetupNotificationDefinitions();
 	const auto* field = FInventoryNotificationConfig::StaticStruct()->FindPropertyByName(TEXT("PayloadDefinitionKey"));
 	const FString optionsPath = field ? field->GetMetaData(TEXT("GetOptions")) : FString();
 	TestNotNull(TEXT("Details panel can find the external options function"), FindObject<UFunction>(nullptr, *optionsPath));
