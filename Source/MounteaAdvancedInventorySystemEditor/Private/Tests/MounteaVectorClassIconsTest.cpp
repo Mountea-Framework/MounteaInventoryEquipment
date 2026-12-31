@@ -40,7 +40,7 @@ bool FMounteaVectorClassIconsTest::RunTest(const FString& Parameters)
 	const FString iconDirectory = plugin->GetBaseDir() / TEXT("Resources/ClassIcons");
 	TArray<FString> files;
 	IFileManager::Get().FindFiles(files, *(iconDirectory / TEXT("*.svg")), true, false);
-	TestEqual(TEXT("All approved SVGs are installed"), files.Num(), 38);
+	TestEqual(TEXT("All approved SVGs are installed"), files.Num(), 40);
 
 	const TMap<FString, FString> structTypes =
 	{
